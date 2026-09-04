@@ -1,37 +1,12 @@
-import os
-import re
-import uuid
 from typing import Dict, Any, List, Optional
+from src.utils.normalizer import limpiar_texto, generar_nombre_unico_archivo, normalizar_nombre_archivo
 
 
 def generar_nombre_imagen_destacado(nombre_archivo: str) -> str:
     """
-    Mezcla el nombre base del archivo de imagen con un código identificador único (UUID).
-    Evita sobreescritura de archivos si se suben imágenes con el mismo nombre.
-    
-    Ejemplo:
-        'portada.png' -> 'portada_a8f3b1c2.png'
-        'mi foto (1).jpeg' -> 'mi_foto__1__4c9d7e10.jpeg'
+    Genera un nombre de archivo seguro y único para imágenes en 'imagenes/destacados/'.
     """
-    if not nombre_archivo:
-        return f"destacado_{uuid.uuid4().hex[:8]}.png"
-
-    # Extraer el nombre base y su extensión
-    nombre_limpio = os.path.basename(nombre_archivo)
-    base, extension = os.path.splitext(nombre_limpio)
-
-    # Limpiar caracteres conflictivos o espacios
-    base_segura = re.sub(r"[^a-zA-Z0-9_\-]", "_", base).strip("_")
-    if not base_segura:
-        base_segura = "destacado"
-
-    # Generar código identificador único (8 caracteres hexadecimales)
-    codigo_identificador = uuid.uuid4().hex[:8]
-
-    # Normalizar extensión
-    ext = extension.lower() if extension else ".png"
-
-    return f"{base_segura}_{codigo_identificador}{ext}"
+    return generar_nombre_unico_archivo(nombre_archivo, prefijo="destacado")
 
 
 def transform_destacado_input(
@@ -39,18 +14,22 @@ def transform_destacado_input(
     renombrar_imagen: bool = True
 ) -> Dict[str, Any]:
     """
-    Prepara y normaliza los datos de entrada de un destacado antes de almacenarlos.
-    Si renombrar_imagen=True, transforma el nombre de la imagen anexando el código identificador único.
+    Prepara y normaliza los datos de entrada de un destacado:
+    - Conserva tildes y eñes en 'categoria' y 'tipo'.
+    - Genera o normaliza el nombre de archivo seguro para la imagen.
     """
     imagen = str(datos.get("imagen", "")).strip()
 
-    if renombrar_imagen and imagen:
-        imagen = generar_nombre_imagen_destacado(imagen)
+    if imagen:
+        if renombrar_imagen:
+            imagen = generar_nombre_imagen_destacado(imagen)
+        else:
+            imagen = normalizar_nombre_archivo(imagen)
 
     resultado: Dict[str, Any] = {
-        "categoria": str(datos.get("categoria", "")).strip(),
+        "categoria": limpiar_texto(datos.get("categoria")),
         "imagen": imagen,
-        "tipo": str(datos.get("tipo", "")).strip(),
+        "tipo": limpiar_texto(datos.get("tipo")),
         "personaje_id": int(datos["personaje_id"]) if datos.get("personaje_id") is not None else None,
     }
 
@@ -66,7 +45,6 @@ def transform_destacado(
 ) -> Optional[Dict[str, Any]]:
     """
     Transforma un registro de destacado de la base de datos para la respuesta de la API.
-    Incluye tanto el nombre de la imagen como la ruta relativa construida.
     """
     if not destacado:
         return None
@@ -76,10 +54,10 @@ def transform_destacado(
 
     return {
         "id": int(destacado["id"]) if destacado.get("id") is not None else None,
-        "categoria": destacado.get("categoria"),
+        "categoria": limpiar_texto(destacado.get("categoria")),
         "imagen": nombre_imagen,
         "imagen_url": url_imagen,
-        "tipo": destacado.get("tipo"),
+        "tipo": limpiar_texto(destacado.get("tipo")),
         "personaje_id": int(destacado["personaje_id"]) if destacado.get("personaje_id") is not None else None,
     }
 

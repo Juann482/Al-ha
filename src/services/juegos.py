@@ -88,3 +88,23 @@ def eliminar_juego_service(juego_id: int) -> Dict[str, str]:
 
     DELETE_juego_db(juego_id)
     return {"mensaje": f"Juego con id {juego_id} eliminado exitosamente."}
+
+
+def recalcular_puntos_juego_service(juego_id: int) -> float:
+    """
+    Recalcula los puntos del juego promediando los totales de sus personajes
+    y actualiza el campo 'puntos' en la base de datos.
+    """
+    from src.loaders import GET_personajes_by_juego_id_db
+    from src.transformers.juegos_transformer import calcular_puntos_juego
+
+    juego_actual = GET_juego_db(juego_id)
+    if not juego_actual:
+        raise HTTPException(status_code=404, detail=f"Juego con id {juego_id} no encontrado.")
+
+    personajes = GET_personajes_by_juego_id_db(juego_id)
+    nuevos_puntos = calcular_puntos_juego(personajes)
+
+    UPDATE_juego_db(juego_id, {"puntos": nuevos_puntos})
+    return nuevos_puntos
+

@@ -11,13 +11,19 @@ from src.loaders import (
     GET_juego_db,
 )
 from src.schemas import PersonajeInput, PersonajeUpdate
+from src.transformers.personaje_transformer import transform_personaje_input
+from src.utils.file_storage import eliminar_imagen_personaje
 
 
 def crear_personaje_service(datos: Union[PersonajeInput, Dict[str, Any]]) -> Dict[str, Any]:
     """
-    Servicio para crear un nuevo personaje validando juego_id y unicidad de puesto.
+    Servicio para crear un nuevo personaje:
+    - Normaliza datos, asigna default.png si falta y calcula total ponderado.
+    - Valida que juego_id exista y que el puesto sea único.
+    - Recalcula automáticamente los puntos promedio del juego asociado.
     """
-    payload = datos.model_dump() if hasattr(datos, "model_dump") else dict(datos)
+    raw_payload = datos.model_dump() if hasattr(datos, "model_dump") else dict(datos)
+    payload = transform_personaje_input(raw_payload)
 
     # Validar existencia de juego_id
     juego_id = payload.get("juego_id")
@@ -35,7 +41,13 @@ def crear_personaje_service(datos: Union[PersonajeInput, Dict[str, Any]]) -> Dic
             detail=f"El puesto {puesto} ya está ocupado por otro personaje."
         )
 
-    return CREATE_personaje_db(payload)
+    nuevo_personaje = CREATE_personaje_db(payload)
+
+    # Recalcular puntos del juego asociado automáticamente
+    from src.services.juegos import recalcular_puntos_juego_service
+    recalcular_puntos_juego_service(juego_id)
+
+    return nuevo_personaje
 
 
 def obtener_personaje_por_id_service(personaje_id: int) -> Dict[str, Any]:
@@ -77,7 +89,7 @@ def obtener_personajes_por_juego_service(juego_id: int) -> List[Dict[str, Any]]:
 
 def actualizar_personaje_service(personaje_id: int, datos: Union[PersonajeUpdate, Dict[str, Any]]) -> Dict[str, Any]:
     """
-    Servicio para actualizar los datos de un personaje existente.
+    Servicio para actualizar los datos de un personaje existente y actualizar puntos del juego.
     """
     personaje_actual = GET_personaje_db(personaje_id)
     if not personaje_actual:
@@ -87,13 +99,21 @@ def actualizar_personaje_service(personaje_id: int, datos: Union[PersonajeUpdate
         k: v for k, v in datos.items() if v is not None
     }
 
+    # Si se actualizan valor1, valor2 o valor3, recalcular el total
+    if any(k in payload for k in ("valor1", "valor2", "valor3")):
+        from src.transformers.personaje_transformer import calcular_total_personaje
+        v1 = payload.get("valor1", personaje_actual.get("valor1", 0))
+        v2 = payload.get("valor2", personaje_actual.get("valor2", 0))
+        v3 = payload.get("valor3", personaje_actual.get("valor3", 0))
+        payload["total"] = calcular_total_personaje(v1, v2, v3)
+
     # Si se actualiza el juego_id, validar que exista
-    if "juego_id" in payload and payload["juego_id"]:
-        if not GET_juego_db(payload["juego_id"]):
-            raise HTTPException(
-                status_code=400,
-                detail=f"El nuevo juego con id {payload['juego_id']} no existe."
-            )
+    nuevo_juego_id = payload.get("juego_id")
+    if nuevo_juego_id and not GET_juego_db(nuevo_juego_id):
+        raise HTTPException(
+            status_code=400,
+            detail=f"El nuevo juego con id {nuevo_juego_id} no existe."
+        )
 
     # Si se actualiza el puesto, validar que no esté ocupado por otro personaje
     if "puesto" in payload and payload["puesto"] != personaje_actual["puesto"]:
@@ -104,16 +124,36 @@ def actualizar_personaje_service(personaje_id: int, datos: Union[PersonajeUpdate
                 detail=f"El puesto {payload['puesto']} ya está ocupado por otro personaje."
             )
 
-    return UPDATE_personaje_db(personaje_id, payload)
+    personaje_actualizado = UPDATE_personaje_db(personaje_id, payload)
+
+    # Recalcular puntos del juego (o de ambos si cambió de juego)
+    from src.services.juegos import recalcular_puntos_juego_service
+    juego_original_id = personaje_actual.get("juego_id")
+    if juego_original_id:
+        recalcular_puntos_juego_service(juego_original_id)
+    if nuevo_juego_id and nuevo_juego_id != juego_original_id:
+        recalcular_puntos_juego_service(nuevo_juego_id)
+
+    return personaje_actualizado
 
 
-def eliminar_personaje_service(personaje_id: int) -> Dict[str, str]:
+def eliminar_personaje_service(personaje_id: int, borrar_imagen_disco: bool = True) -> Dict[str, str]:
     """
-    Servicio para eliminar un personaje por su ID.
+    Servicio para eliminar un personaje por su ID y recalcular los puntos de su juego.
     """
     personaje_actual = GET_personaje_db(personaje_id)
     if not personaje_actual:
         raise HTTPException(status_code=404, detail=f"Personaje con id {personaje_id} no encontrado.")
 
+    if borrar_imagen_disco and personaje_actual.get("imagen"):
+        eliminar_imagen_personaje(personaje_actual["imagen"])
+
     DELETE_personaje_db(personaje_id)
+
+    # Recalcular puntos del juego asociado
+    juego_id = personaje_actual.get("juego_id")
+    if juego_id:
+        from src.services.juegos import recalcular_puntos_juego_service
+        recalcular_puntos_juego_service(juego_id)
+
     return {"mensaje": f"Personaje con id {personaje_id} eliminado exitosamente."}

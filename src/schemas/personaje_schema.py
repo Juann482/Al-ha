@@ -5,7 +5,7 @@ class PersonajeBase(BaseModel):
     cabello: str = Field(..., max_length=50, description="Tipo/color de cabello")
     caracteristica: str = Field(..., max_length=255, description="Características del personaje")
     cuerpo: str = Field(..., max_length=50, description="Tipo de cuerpo")
-    imagen: str = Field(..., max_length=255, description="Ruta o URL de la imagen")
+    imagen: str = Field(default="default.png", max_length=255, description="Nombre o ruta de la imagen del personaje")
     nombre: str = Field(..., max_length=100, description="Nombre del personaje")
     piel: str = Field(..., max_length=50, description="Tono/color de piel")
     puesto: int = Field(..., description="Puesto único del personaje")

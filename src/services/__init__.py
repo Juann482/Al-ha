@@ -13,6 +13,7 @@ from .juegos import (
     obtener_juegos_por_correo_service,
     actualizar_juego_service,
     eliminar_juego_service,
+    recalcular_puntos_juego_service,
 )
 from .personaje import (
     crear_personaje_service,
@@ -49,6 +50,7 @@ __all__ = [
     "obtener_juegos_por_correo_service",
     "actualizar_juego_service",
     "eliminar_juego_service",
+    "recalcular_puntos_juego_service",
     # Personaje
     "crear_personaje_service",
     "obtener_personaje_por_id_service",
