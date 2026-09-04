@@ -1,0 +1,181 @@
+from typing import Any, Optional, Dict, List
+from database import GET_DB_CONNECTION
+
+def CREATE_personaje_db(personaje: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Inserta un nuevo personaje en la tabla 'personaje'.
+    Retorna el diccionario del personaje incluyendo el 'id' generado.
+    """
+    try:
+        with GET_DB_CONNECTION() as conexion:
+            with conexion.cursor() as cursor:
+                sql = """
+                    INSERT INTO personaje (
+                        cabello, caracteristica, cuerpo, imagen, nombre, piel, 
+                        puesto, sex, `tamCulo`, `tamTetas`, tamano, total, 
+                        valor1, valor2, valor3, juego_id
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """
+                cursor.execute(
+                    sql,
+                    (
+                        personaje["cabello"],
+                        personaje["caracteristica"],
+                        personaje["cuerpo"],
+                        personaje["imagen"],
+                        personaje["nombre"],
+                        personaje["piel"],
+                        personaje["puesto"],
+                        personaje["sex"],
+                        personaje["tamCulo"],
+                        personaje["tamTetas"],
+                        personaje["tamano"],
+                        personaje["total"],
+                        personaje["valor1"],
+                        personaje["valor2"],
+                        personaje["valor3"],
+                        personaje["juego_id"],
+                    ),
+                )
+                conexion.commit()
+                personaje_id = cursor.lastrowid
+                return {"id": personaje_id, **personaje}
+    except Exception as e:
+        print(f"❌ Error al crear personaje en la base de datos: {e}")
+        raise e
+
+
+def GET_personaje_db(personaje_id: int) -> Optional[Dict[str, Any]]:
+    """
+    Obtiene un personaje por su ID.
+    """
+    try:
+        with GET_DB_CONNECTION() as conexion:
+            with conexion.cursor() as cursor:
+                sql = """
+                    SELECT id, cabello, caracteristica, cuerpo, imagen, nombre, 
+                           piel, puesto, sex, `tamCulo`, `tamTetas`, tamano, total, 
+                           valor1, valor2, valor3, juego_id
+                    FROM personaje
+                    WHERE id = %s
+                """
+                cursor.execute(sql, (personaje_id,))
+                return cursor.fetchone()
+    except Exception as e:
+        print(f"❌ Error al obtener personaje con id {personaje_id}: {e}")
+        raise e
+
+
+def GET_personaje_by_puesto_db(puesto: int) -> Optional[Dict[str, Any]]:
+    """
+    Obtiene un personaje por su puesto único.
+    """
+    try:
+        with GET_DB_CONNECTION() as conexion:
+            with conexion.cursor() as cursor:
+                sql = """
+                    SELECT id, cabello, caracteristica, cuerpo, imagen, nombre, 
+                           piel, puesto, sex, `tamCulo`, `tamTetas`, tamano, total, 
+                           valor1, valor2, valor3, juego_id
+                    FROM personaje
+                    WHERE puesto = %s
+                """
+                cursor.execute(sql, (puesto,))
+                return cursor.fetchone()
+    except Exception as e:
+        print(f"❌ Error al obtener personaje por puesto {puesto}: {e}")
+        raise e
+
+
+def GETALL_personajes_db() -> List[Dict[str, Any]]:
+    """
+    Obtiene todos los registros de la tabla 'personaje'.
+    """
+    try:
+        with GET_DB_CONNECTION() as conexion:
+            with conexion.cursor() as cursor:
+                sql = """
+                    SELECT id, cabello, caracteristica, cuerpo, imagen, nombre, 
+                           piel, puesto, sex, `tamCulo`, `tamTetas`, tamano, total, 
+                           valor1, valor2, valor3, juego_id
+                    FROM personaje
+                    ORDER BY id DESC
+                """
+                cursor.execute(sql)
+                return cursor.fetchall()
+    except Exception as e:
+        print(f"❌ Error al listar personajes: {e}")
+        raise e
+
+
+def GET_personajes_by_juego_id_db(juego_id: int) -> List[Dict[str, Any]]:
+    """
+    Obtiene todos los personajes asociados a un juego_id específico.
+    """
+    try:
+        with GET_DB_CONNECTION() as conexion:
+            with conexion.cursor() as cursor:
+                sql = """
+                    SELECT id, cabello, caracteristica, cuerpo, imagen, nombre, 
+                           piel, puesto, sex, `tamCulo`, `tamTetas`, tamano, total, 
+                           valor1, valor2, valor3, juego_id
+                    FROM personaje
+                    WHERE juego_id = %s
+                    ORDER BY puesto ASC
+                """
+                cursor.execute(sql, (juego_id,))
+                return cursor.fetchall()
+    except Exception as e:
+        print(f"❌ Error al obtener personajes del juego_id {juego_id}: {e}")
+        raise e
+
+
+def UPDATE_personaje_db(personaje_id: int, datos: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """
+    Actualiza dinámicamente los campos enviados de un personaje por su ID.
+    """
+    campos_permitidos = {
+        "cabello", "caracteristica", "cuerpo", "imagen", "nombre", 
+        "piel", "puesto", "sex", "tamCulo", "tamTetas", "tamano", 
+        "total", "valor1", "valor2", "valor3", "juego_id"
+    }
+    updates = []
+    valores = []
+
+    for clave, valor in datos.items():
+        if clave in campos_permitidos and valor is not None:
+            updates.append(f"`{clave}` = %s")
+            valores.append(valor)
+
+    if not updates:
+        return GET_personaje_db(personaje_id)
+
+    valores.append(personaje_id)
+
+    try:
+        with GET_DB_CONNECTION() as conexion:
+            with conexion.cursor() as cursor:
+                sql = f"UPDATE personaje SET {', '.join(updates)} WHERE id = %s"
+                cursor.execute(sql, tuple(valores))
+                conexion.commit()
+        return GET_personaje_db(personaje_id)
+    except Exception as e:
+        print(f"❌ Error al actualizar personaje {personaje_id}: {e}")
+        raise e
+
+
+def DELETE_personaje_db(personaje_id: int) -> bool:
+    """
+    Elimina un personaje por su ID. Retorna True si se eliminó, False si no existía.
+    """
+    try:
+        with GET_DB_CONNECTION() as conexion:
+            with conexion.cursor() as cursor:
+                sql = "DELETE FROM personaje WHERE id = %s"
+                cursor.execute(sql, (personaje_id,))
+                conexion.commit()
+                return cursor.rowcount > 0
+    except Exception as e:
+        print(f"❌ Error al eliminar personaje {personaje_id}: {e}")
+        raise e
