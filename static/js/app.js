@@ -113,3 +113,133 @@ function closeLightbox(e, force = false) {
     holder.innerHTML = '';
   }
 }
+
+// =============================================================================
+// Sistema Universal de Tooltips Estilizados (Reemplazo moderno de [title])
+// =============================================================================
+(function initCustomTooltips() {
+  let tooltipEl = null;
+  let currentTarget = null;
+  let hideTimer = null;
+
+  function ensureTooltipElement() {
+    if (!tooltipEl || !document.contains(tooltipEl)) {
+      tooltipEl = document.getElementById('app-custom-tooltip');
+      if (!tooltipEl) {
+        tooltipEl = document.createElement('div');
+        tooltipEl.id = 'app-custom-tooltip';
+        tooltipEl.className = 'app-custom-tooltip';
+        tooltipEl.setAttribute('role', 'tooltip');
+        tooltipEl.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(tooltipEl);
+      }
+    }
+    return tooltipEl;
+  }
+
+  function positionTooltip(target, tip) {
+    const targetRect = target.getBoundingClientRect();
+    const tipRect = tip.getBoundingClientRect();
+    const pad = 10;
+
+    // Calcular posición horizontal centrada respecto al elemento
+    let left = targetRect.left + (targetRect.width - tipRect.width) / 2;
+
+    // Ajustar si se desborda por los laterales de la ventana
+    if (left < pad) left = pad;
+    if (left + tipRect.width > window.innerWidth - pad) {
+      left = window.innerWidth - tipRect.width - pad;
+    }
+
+    // Por defecto arriba del elemento
+    let top = targetRect.top - tipRect.height - 8;
+    let isBottom = false;
+
+    // Si no cabe arriba o está muy cerca del borde superior, ubicarlo abajo
+    if (top < pad) {
+      top = targetRect.bottom + 8;
+      isBottom = true;
+    }
+
+    if (isBottom) {
+      tip.classList.add('pos-bottom');
+      tip.classList.remove('pos-top');
+    } else {
+      tip.classList.add('pos-top');
+      tip.classList.remove('pos-bottom');
+    }
+
+    tip.style.top = `${Math.round(top)}px`;
+    tip.style.left = `${Math.round(left)}px`;
+  }
+
+  function show(target) {
+    clearTimeout(hideTimer);
+
+    // Extraer texto de title si está presente y removerlo para evitar el popup nativo del navegador
+    if (target.hasAttribute('title')) {
+      const t = target.getAttribute('title');
+      if (t && t.trim()) {
+        target.setAttribute('data-tooltip', t.trim());
+      }
+      target.removeAttribute('title');
+      if (!target.getAttribute('aria-label')) {
+        target.setAttribute('aria-label', target.getAttribute('data-tooltip') || '');
+      }
+    }
+
+    const text = target.getAttribute('data-tooltip');
+    if (!text || !text.trim()) return;
+
+    currentTarget = target;
+    const tip = ensureTooltipElement();
+    tip.textContent = text;
+
+    // Si hay un elemento en pantalla completa nativa, asegurar que el tooltip esté dentro
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl && !fsEl.contains(tip)) {
+      fsEl.appendChild(tip);
+    } else if (!fsEl && tip.parentElement !== document.body) {
+      document.body.appendChild(tip);
+    }
+
+    tip.classList.add('visible');
+    tip.setAttribute('aria-hidden', 'false');
+    positionTooltip(target, tip);
+  }
+
+  function hide() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (tooltipEl) {
+        tooltipEl.classList.remove('visible');
+        tooltipEl.setAttribute('aria-hidden', 'true');
+      }
+      currentTarget = null;
+    }, 40);
+  }
+
+  // Delegación de eventos global en document
+  document.addEventListener('mouseover', (e) => {
+    const target = e.target.closest('[title], [data-tooltip]');
+    if (target) {
+      show(target);
+    } else if (currentTarget && !e.target.closest('#app-custom-tooltip')) {
+      hide();
+    }
+  }, { passive: true });
+
+  document.addEventListener('mouseout', (e) => {
+    if (!currentTarget) return;
+    if (!currentTarget.contains(e.relatedTarget)) {
+      hide();
+    }
+  }, { passive: true });
+
+  // Cerrar al hacer clic, scroll o presionar Escape
+  document.addEventListener('click', hide, { passive: true });
+  window.addEventListener('scroll', hide, { passive: true });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') hide();
+  }, { passive: true });
+})();
