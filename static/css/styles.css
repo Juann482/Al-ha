@@ -317,69 +317,107 @@ tbody tr:last-child td{border-bottom:none;}
 
 /* ---------- ranking table refinements ---------- */
 /* Puesto badge limpio (sin punto y sin #) */
+/* Puesto badge: Medalla a la izquierda y número a la derecha, sin recuadro */
 .tbl-puesto-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 32px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 8px;
+  gap: 6px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0;
   font-family: 'Bricolage Grotesque', sans-serif;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  background: var(--surface-2);
-  border: 1px solid var(--border-2);
-  color: var(--text-2);
-  transition: all 0.2s ease;
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), filter 0.22s ease;
   user-select: none;
 }
-/* Puestos según puntos (Oro >= 80, Plata >= 60, Bronce >= 40, Normal < 40) */
+.tbl-puesto-badge .tbl-puesto-medal {
+  font-size: 14.5px;
+  flex-shrink: 0;
+  transition: transform 0.22s ease;
+}
+.tbl-puesto-badge .tbl-puesto-num {
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+/* Colores según puntos (Oro >= 80, Plata >= 60, Bronce >= 40, Normal < 40) */
+/* Oro (>= 80 pts) */
 .tbl-puesto-badge.puesto-oro,
 .tbl-puesto-badge.top-1,
 .tbl-puesto-badge.puesto-top10 {
-  background: linear-gradient(135deg, #f59e0b 0%, #eab308 55%, #fde047 100%);
-  color: #1a1200;
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  box-shadow: 0 2px 12px rgba(245, 158, 11, 0.4);
-  font-weight: 800;
+  color: #fbbf24 !important;
+  filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.45));
 }
+.tbl-puesto-badge.puesto-oro .tbl-puesto-medal {
+  color: #f59e0b;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.65));
+}
+.tbl-puesto-badge.puesto-oro .tbl-puesto-num {
+  color: #fde047;
+}
+
+/* Plata (>= 60 pts) */
 .tbl-puesto-badge.puesto-plata,
 .tbl-puesto-badge.top-2,
 .tbl-puesto-badge.puesto-top50 {
-  background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 55%, #cbd5e1 100%);
-  color: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 2px 12px rgba(226, 232, 240, 0.35);
-  font-weight: 800;
+  color: #f1f5f9 !important;
+  filter: drop-shadow(0 2px 8px rgba(241, 245, 249, 0.35));
 }
+.tbl-puesto-badge.puesto-plata .tbl-puesto-medal {
+  color: #cbd5e1;
+  filter: drop-shadow(0 0 6px rgba(203, 213, 225, 0.55));
+}
+.tbl-puesto-badge.puesto-plata .tbl-puesto-num {
+  color: #ffffff;
+}
+
+/* Bronce (>= 40 pts) */
 .tbl-puesto-badge.puesto-bronce,
 .tbl-puesto-badge.top-3 {
-  background: linear-gradient(135deg, #fb923c 0%, #ea580c 55%, #c2410c 100%);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 2px 12px rgba(234, 88, 12, 0.4);
-  font-weight: 800;
+  color: #fb923c !important;
+  filter: drop-shadow(0 2px 8px rgba(251, 146, 60, 0.45));
 }
+.tbl-puesto-badge.puesto-bronce .tbl-puesto-medal {
+  color: #ea580c;
+  filter: drop-shadow(0 0 6px rgba(234, 88, 12, 0.6));
+}
+.tbl-puesto-badge.puesto-bronce .tbl-puesto-num {
+  color: #fed7aa;
+}
+
+/* Normal (< 40 pts) */
 .tbl-puesto-badge.puesto-normal,
 .tbl-puesto-badge.top-other {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-1);
-  color: var(--text-3);
-  font-weight: 700;
+  color: #94a3b8 !important;
 }
+.tbl-puesto-badge.puesto-normal .tbl-puesto-medal {
+  color: #64748b;
+}
+.tbl-puesto-badge.puesto-normal .tbl-puesto-num {
+  color: #94a3b8;
+}
+
+/* Hover interactivo sobre la fila */
 tbody tr:hover .tbl-puesto-badge {
-  transform: scale(1.12);
+  transform: scale(1.15);
+}
+tbody tr:hover .tbl-puesto-badge .tbl-puesto-medal {
+  transform: rotate(-10deg) scale(1.12);
 }
 tbody tr:hover .tbl-puesto-badge.puesto-oro {
-  box-shadow: 0 4px 18px rgba(245, 158, 11, 0.6);
+  filter: drop-shadow(0 3px 12px rgba(251, 191, 36, 0.7));
 }
 tbody tr:hover .tbl-puesto-badge.puesto-plata {
-  box-shadow: 0 4px 18px rgba(226, 232, 240, 0.55);
+  filter: drop-shadow(0 3px 12px rgba(241, 245, 249, 0.6));
 }
 tbody tr:hover .tbl-puesto-badge.puesto-bronce {
-  box-shadow: 0 4px 18px rgba(234, 88, 12, 0.55);
+  filter: drop-shadow(0 3px 12px rgba(251, 146, 60, 0.65));
 }
 
 /* Retrato / Avatar separado */
