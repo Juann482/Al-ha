@@ -171,6 +171,7 @@ def transform_personaje(
         "imagen": nombre_imagen,
         "imagen_url": url_imagen,
         "juego_id": int(personaje["juego_id"]) if personaje.get("juego_id") is not None else None,
+        "juego_nombre": limpiar_texto(personaje.get("juego_nombre")) if personaje.get("juego_nombre") else "Sin juego asignado",
     }
 
 

@@ -32,55 +32,107 @@
     <table>
       <thead>
         <tr>
-          <th style="width: 80px;" data-sort="puesto">Puesto</th>
+          <th style="width: 70px; text-align: center;" data-sort="puesto">Puesto</th>
+          <th style="width: 65px; text-align: center;">Retrato</th>
           <th data-sort="nombre">Personaje</th>
           <th data-sort="total">Total Ponderado</th>
-          <th>Valores (20% / 35% / 45%)</th>
+          <th data-sort="juego">Juego</th>
           <th>Atributos</th>
-          <th style="text-align: right;">Acciones</th>
+          <th style="text-align: right; width: 150px;">Acciones</th>
         </tr>
       </thead>
       <tbody id="table-body">
         {% for p in personajes %}
-        <tr data-name="{{ p.nombre | lower }} {{ p.caracteristica | lower }}" data-puesto="{{ p.puesto }}" data-total="{{ p.total }}">
-          <!-- Puesto -->
-          <td>
-            <span class="pill {% if p.puesto <= 10 %}active{% elif p.puesto <= 50 %}pending{% else %}off{% endif %}" style="font-weight:700; font-size:12px;">
-              <span class="dot"></span>#{{ p.puesto }}
+        <tr 
+          data-name="{{ p.nombre | lower }} {{ p.caracteristica | lower }}" 
+          data-puesto="{{ p.puesto }}" 
+          data-total="{{ p.total }}"
+          data-juego="{{ p.juego_nombre | default('') | lower }}"
+        >
+          <!-- Puesto (Sin punto y sin #) -->
+          <td style="text-align: center;">
+            <span class="tbl-puesto-badge {% if p.puesto <= 10 %}puesto-top10{% elif p.puesto <= 50 %}puesto-top50{% else %}puesto-normal{% endif %}">
+              {{ p.puesto }}
             </span>
           </td>
 
-          <!-- Personaje y Retrato -->
-          <td>
-            <div class="cell-user">
+          <!-- Retrato (Separado de la columna de nombre) -->
+          <td style="text-align: center;">
+            <div 
+              class="tbl-avatar-box" 
+              onclick="openLightbox('{{ p.imagen_url }}', 'image')" 
+              data-tooltip="Ver retrato de {{ p.nombre }}"
+            >
               <img 
                 src="{{ p.imagen_url }}" 
                 alt="{{ p.nombre }}" 
-                style="width:34px; height:34px; border-radius:50%; object-fit:cover; border:1px solid var(--border-2); background:var(--surface-3);"
+                class="tbl-avatar-img"
+                loading="lazy"
                 onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';"
               >
-              <div>
-                <div style="font-weight:600; color:var(--text-1);">{{ p.nombre }}</div>
-                <div class="cell-sub">{{ p.caracteristica | default('Sin descripción') }}</div>
+              <div class="tbl-avatar-overlay">
+                <i class="fa-solid fa-expand"></i>
               </div>
             </div>
           </td>
 
-          <!-- Puntaje Total -->
+          <!-- Personaje (Nombre y características) -->
           <td>
-            <span style="font-family:'Bricolage Grotesque',sans-serif; font-size:15px; font-weight:700; color:var(--text-1);">
-              {{ p.total }}
-            </span>
-            <span style="font-size:11px; color:var(--text-3);">pts</span>
+            <div class="tbl-personaje-info">
+              <div class="tbl-personaje-name">{{ p.nombre }}</div>
+              <div class="tbl-personaje-sub">{{ p.caracteristica | default('Sin descripción') }}</div>
+            </div>
           </td>
 
-          <!-- Desglose de Valores -->
+          <!-- Total Ponderado con Estrellas y Puntos debajo -->
           <td>
-            <div style="font-size:12px; color:var(--text-2);">
-              <span title="Valor 1 (20%)">V1: <strong>{{ p.valor1 }}</strong></span> ·
-              <span title="Valor 2 (35%)">V2: <strong>{{ p.valor2 }}</strong></span> ·
-              <span title="Valor 3 (45%)">V3: <strong>{{ p.valor3 }}</strong></span>
+            <div class="total-rating-cell">
+              <div class="tbl-stars-row" data-tooltip="{% if p.total >= 80 %}5 estrellas (≥80 pts){% elif p.total >= 60 %}4 estrellas (≥60 pts){% elif p.total >= 40 %}3 estrellas (≥40 pts){% elif p.total >= 20 %}2 estrellas (≥20 pts){% else %}1 estrella (<20 pts){% endif %}">
+                {% if p.total >= 80 %}
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                {% elif p.total >= 60 %}
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% elif p.total >= 40 %}
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% elif p.total >= 20 %}
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% else %}
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% endif %}
+              </div>
+              <div class="tbl-score-val">
+                <span class="score-num">{{ p.total }}</span>
+                <span class="score-unit">pts</span>
+              </div>
             </div>
+          </td>
+
+          <!-- Juego asignado (reemplaza a columna valores) -->
+          <td>
+            <span class="tbl-game-pill" data-tooltip="Juego: {{ p.juego_nombre | default('Sin juego') }}">
+              <i class="fa-solid fa-gamepad"></i>
+              <span class="tbl-game-name">{{ p.juego_nombre | default('Sin juego asignado') }}</span>
+            </span>
           </td>
 
           <!-- Atributos -->
@@ -90,15 +142,46 @@
             </div>
           </td>
 
-          <!-- Acciones -->
+          <!-- Botones de Acción -->
           <td style="text-align: right;">
-            <button 
-              class="btn btn-ghost" 
-              style="padding:5px 10px; font-size:11.5px;"
-              onclick="openLightbox('{{ p.imagen_url }}', 'image')"
-            >
-              Ver retrato
-            </button>
+            <div class="table-actions-group">
+              <button 
+                type="button" 
+                class="tbl-action-btn action-view" 
+                data-tooltip="Ver retrato en grande"
+                onclick="openLightbox('{{ p.imagen_url }}', 'image')"
+                aria-label="Ver retrato"
+              >
+                <i class="fa-solid fa-expand"></i>
+              </button>
+              <button 
+                type="button" 
+                class="tbl-action-btn action-gallery" 
+                data-tooltip="Buscar en Galería"
+                onclick="location.href='/galeria?q={{ p.nombre | urlencode }}'"
+                aria-label="Ver en Galería"
+              >
+                <i class="fa-solid fa-images"></i>
+              </button>
+              <button 
+                type="button" 
+                class="tbl-action-btn action-info" 
+                data-tooltip="Ver ficha técnica"
+                onclick="abrirModalDetalles('{{ p.id }}', '{{ p.nombre | escape }}', '{{ p.imagen_url }}', '{{ p.puesto }}', '{{ p.total }}', '{{ p.juego_nombre | default('Sin juego') | escape }}', '{{ p.caracteristica | default('Sin descripción') | escape }}', '{{ p.cuerpo | default('-') }}', '{{ p.cabello | default('-') }}', '{{ p.piel | default('-') }}', '{{ p.valor1 }}', '{{ p.valor2 }}', '{{ p.valor3 }}')"
+                aria-label="Ver detalles"
+              >
+                <i class="fa-solid fa-circle-info"></i>
+              </button>
+              <button 
+                type="button" 
+                class="tbl-action-btn action-copy" 
+                data-tooltip="Copiar nombre"
+                onclick="copiarNombrePersonaje('{{ p.nombre | escape }}', this)"
+                aria-label="Copiar nombre"
+              >
+                <i class="fa-regular fa-copy"></i>
+              </button>
+            </div>
           </td>
         </tr>
         {% endfor %}
@@ -133,6 +216,93 @@
     </svg>
   </button>
   <div id="lightbox-media"></div>
+</div>
+
+<!-- Modal interactivo de detalles de personaje -->
+<div class="modal-overlay" id="modal-detalles" onclick="cerrarModalDetalles(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-id-card" style="color:var(--text-3); font-size:14px;"></i>
+        <span id="modal-char-title">Ficha del Personaje</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalDetalles()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; gap:18px; align-items:flex-start; margin-bottom:18px;">
+        <img 
+          id="modal-char-img" 
+          src="" 
+          alt="Retrato" 
+          style="width:84px; height:84px; border-radius:14px; object-fit:cover; border:1px solid var(--border-2); background:var(--surface-3); flex-shrink:0; cursor:pointer;"
+          onclick="verRetratoDesdeModal()"
+          title="Clic para ampliar retrato"
+        >
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+            <span id="modal-char-puesto" class="tbl-puesto-badge puesto-top10" style="font-size:12px; height:24px; padding:0 6px;">1</span>
+            <h2 id="modal-char-name" style="margin:0; font-size:18px; font-weight:700; color:var(--text-1); line-height:1.2;"></h2>
+          </div>
+          <p id="modal-char-desc" style="margin:0 0 8px; font-size:12.5px; color:var(--text-3); line-height:1.4;"></p>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="modal-char-game" class="tbl-game-pill" style="font-size:11.5px; padding:3px 8px;">
+              <i class="fa-solid fa-gamepad"></i>
+              <span></span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Métricas y Valores Ponderados -->
+      <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:var(--radius-m); padding:14px 16px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span style="font-size:12px; font-weight:600; color:var(--text-2); text-transform:uppercase; letter-spacing:0.04em;">Puntuación General</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span id="modal-char-total" style="font-family:'Bricolage Grotesque',sans-serif; font-size:18px; font-weight:800; color:var(--text-1);"></span>
+            <span style="font-size:11px; color:var(--text-3);">pts</span>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; text-align:center;">
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:8px 4px;">
+            <div style="font-size:10.5px; color:var(--text-3); margin-bottom:2px;">V1 (20%)</div>
+            <div id="modal-char-v1" style="font-size:14px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:8px 4px;">
+            <div style="font-size:10.5px; color:var(--text-3); margin-bottom:2px;">V2 (35%)</div>
+            <div id="modal-char-v2" style="font-size:14px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:8px 4px;">
+            <div style="font-size:10.5px; color:var(--text-3); margin-bottom:2px;">V3 (45%)</div>
+            <div id="modal-char-v3" style="font-size:14px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atributos Físicos -->
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; font-size:12px;">
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Cuerpo</span>
+          <strong id="modal-char-cuerpo" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Cabello</span>
+          <strong id="modal-char-cabello" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Piel</span>
+          <strong id="modal-char-piel" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="cerrarModalDetalles()">Cerrar</button>
+      <button type="button" class="btn btn-primary" id="modal-btn-galeria" onclick="irAGaleriaDesdeModal()">
+        <i class="fa-solid fa-images" style="margin-right:6px;"></i>Ver en Galería
+      </button>
+    </div>
+  </div>
 </div>
 {% endblock %}
 
@@ -292,12 +462,12 @@
     return pages;
   }
 
-  // Filtrado reactivo en vivo
+  // Filtrado reactivo en vivo (busca en nombre, características y juego)
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
       const q = e.target.value.toLowerCase().trim();
       filteredRows = allRows.filter(r => {
-        const text = (r.dataset.name || '') + ' ' + (r.textContent || '').toLowerCase();
+        const text = (r.dataset.name || '') + ' ' + (r.dataset.juego || '') + ' ' + (r.textContent || '').toLowerCase();
         return !q || text.includes(q);
       });
       currentPage = 1;
@@ -333,6 +503,10 @@
         valA = parseFloat(a.dataset.total || '0');
         valB = parseFloat(b.dataset.total || '0');
         return dir === 'asc' ? valA - valB : valB - valA;
+      } else if (key === 'juego') {
+        valA = (a.dataset.juego || '').toLowerCase();
+        valB = (b.dataset.juego || '').toLowerCase();
+        return dir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
       } else {
         valA = (a.dataset.name || '').toLowerCase();
         valB = (b.dataset.name || '').toLowerCase();
@@ -348,6 +522,106 @@
 
   // Inicializar paginación al cargar la página
   renderPagination();
+
+  // Gestión del Modal de Detalles
+  let activeModalImg = '';
+  let activeModalName = '';
+
+  function abrirModalDetalles(id, nombre, imagenUrl, puesto, total, juego, caracteristica, cuerpo, cabello, piel, v1, v2, v3) {
+    activeModalImg = imagenUrl;
+    activeModalName = nombre;
+
+    const modal = document.getElementById('modal-detalles');
+    const imgEl = document.getElementById('modal-char-img');
+    const nameEl = document.getElementById('modal-char-name');
+    const puestoEl = document.getElementById('modal-char-puesto');
+    const descEl = document.getElementById('modal-char-desc');
+    const gameSpan = document.querySelector('#modal-char-game span');
+    const totalEl = document.getElementById('modal-char-total');
+    const v1El = document.getElementById('modal-char-v1');
+    const v2El = document.getElementById('modal-char-v2');
+    const v3El = document.getElementById('modal-char-v3');
+    const cuerpoEl = document.getElementById('modal-char-cuerpo');
+    const cabelloEl = document.getElementById('modal-char-cabello');
+    const pielEl = document.getElementById('modal-char-piel');
+
+    if (imgEl) imgEl.src = imagenUrl || '/imagenes/retratos/default.png';
+    if (nameEl) nameEl.textContent = nombre;
+    if (puestoEl) {
+      puestoEl.textContent = puesto;
+      puestoEl.className = 'tbl-puesto-badge ' + (parseInt(puesto) <= 10 ? 'puesto-top10' : parseInt(puesto) <= 50 ? 'puesto-top50' : 'puesto-normal');
+    }
+    if (descEl) descEl.textContent = caracteristica || 'Sin descripción';
+    if (gameSpan) gameSpan.textContent = juego || 'Sin juego asignado';
+    if (totalEl) totalEl.textContent = total;
+    if (v1El) v1El.textContent = v1 || '0';
+    if (v2El) v2El.textContent = v2 || '0';
+    if (v3El) v3El.textContent = v3 || '0';
+    if (cuerpoEl) cuerpoEl.textContent = cuerpo || '-';
+    if (cabelloEl) cabelloEl.textContent = cabello || '-';
+    if (pielEl) pielEl.textContent = piel || '-';
+
+    if (modal) modal.classList.add('open');
+  }
+
+  function cerrarModalDetalles(e) {
+    if (e && e.target !== e.currentTarget && !e.target.closest('.modal-header button') && !e.target.closest('.modal-footer button')) {
+      return;
+    }
+    const modal = document.getElementById('modal-detalles');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function verRetratoDesdeModal() {
+    if (activeModalImg) {
+      openLightbox(activeModalImg, 'image');
+    }
+  }
+
+  function irAGaleriaDesdeModal() {
+    if (activeModalName) {
+      location.href = `/galeria?q=${encodeURIComponent(activeModalName)}`;
+    } else {
+      location.href = '/galeria';
+    }
+  }
+
+  function copiarNombrePersonaje(nombre, btn) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(nombre).then(() => {
+        mostrarFeedbackCopia(btn);
+      }).catch(() => {
+        promptCopiar(nombre);
+      });
+    } else {
+      promptCopiar(nombre);
+    }
+  }
+
+  function mostrarFeedbackCopia(btn) {
+    if (!btn) return;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-check" style="color:#10b981;"></i>';
+    btn.setAttribute('data-tooltip', '¡Copiado!');
+    setTimeout(() => {
+      btn.innerHTML = originalHtml;
+      btn.setAttribute('data-tooltip', 'Copiar nombre');
+    }, 1500);
+  }
+
+  function promptCopiar(texto) {
+    window.prompt('Copia el nombre con Ctrl+C:', texto);
+  }
+
+  // Cerrar modal con tecla Escape
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('modal-detalles');
+      if (modal && modal.classList.contains('open')) {
+        modal.classList.remove('open');
+      }
+    }
+  });
 
   // Acción para sincronizar/reorganizar puestos vía API
   async function reorganizarPuestos() {

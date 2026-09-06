@@ -96,11 +96,13 @@ def GETALL_personajes_db() -> List[Dict[str, Any]]:
         with GET_DB_CONNECTION() as conexion:
             with conexion.cursor() as cursor:
                 sql = """
-                    SELECT id, cabello, caracteristica, cuerpo, imagen, nombre, 
-                           piel, puesto, sex, `tamCulo`, `tamTetas`, tamano, total, 
-                           valor1, valor2, valor3, juego_id
-                    FROM personaje
-                    ORDER BY puesto ASC, id ASC
+                    SELECT p.id, p.cabello, p.caracteristica, p.cuerpo, p.imagen, p.nombre, 
+                           p.piel, p.puesto, p.sex, p.`tamCulo`, p.`tamTetas`, p.tamano, p.total, 
+                           p.valor1, p.valor2, p.valor3, p.juego_id,
+                           j.nombre as juego_nombre
+                    FROM personaje p
+                    LEFT JOIN juegos j ON p.juego_id = j.id
+                    ORDER BY p.puesto ASC, p.id ASC
                 """
                 cursor.execute(sql)
                 return cursor.fetchall()
