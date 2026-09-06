@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Nimbus — Aléha{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+  <!-- Barra de navegación principal -->
+  <nav class="navbar">
+    <a href="/dashboard" class="brand"><span class="dot"></span>Nimbus</a>
+
+    <button class="icon-btn nav-toggle" aria-label="Abrir menú">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <div class="nav-links">
+      <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="/dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/>
+          <rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/>
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/>
+          <rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/>
+        </svg>
+        Panel
+      </a>
+
+      <a class="nav-link {% if active_page == 'tablas' %}active{% endif %}" href="/tablas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <rect x="3.5" y="4.5" width="17" height="15" rx="1.6"/>
+          <path d="M3.5 9.5h17M9 9.5V19.5"/>
+        </svg>
+        Tablas
+      </a>
+
+      <a class="nav-link {% if active_page == 'formularios' %}active{% endif %}" href="/formularios">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M6 4.5h12v15H6z"/>
+          <path d="M9 9h6M9 12.5h6M9 16h3.5" stroke-linecap="round"/>
+        </svg>
+        Formularios
+      </a>
+
+      <a class="nav-link {% if active_page == 'galeria' %}active{% endif %}" href="/galeria">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <rect x="3.5" y="4.5" width="17" height="15" rx="1.6"/>
+          <circle cx="9" cy="10" r="1.6"/>
+          <path d="M20.5 16l-5-4.5-4 3.5-2.5-2L3.5 17.5"/>
+        </svg>
+        Galería
+      </a>
+    </div>
+
+    <div class="nav-spacer"></div>
+
+    <div class="nav-right">
+      <button class="icon-btn" aria-label="Buscar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/>
+          <path d="M20 20l-4.3-4.3" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <button class="icon-btn" aria-label="Notificaciones">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M12 3.5c-3.6 0-5.5 2.4-5.5 5.8 0 4.3-1.7 5.3-1.7 6.4 0 .6.5 1 1.1 1h12.2c.6 0 1.1-.4 1.1-1 0-1.1-1.7-2.1-1.7-6.4 0-3.4-1.9-5.8-5.5-5.8z"/>
+          <path d="M10 19.5a2 2 0 0 0 4 0"/>
+        </svg>
+      </button>
+
+      <a href="/login" class="avatar" title="Cerrar sesión">
+        {{ usuario_iniciales | default('AR') }}
+      </a>
+    </div>
+  </nav>
+
+  <!-- Contenedor dinámico de página -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Modales y overlays opcionales -->
+  {% block extra_modals %}{% endblock %}
+
+  <!-- Scripts base y scripts específicos de cada vista -->
+  <script src="{{ url_for('static', path='js/app.js') }}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

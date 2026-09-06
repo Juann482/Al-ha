@@ -1,5 +1,5 @@
-from typing import Dict, Any, List, Union
-from fastapi import HTTPException
+from typing import Dict, Any, List, Union, Optional
+from fastapi import HTTPException, UploadFile
 from src.loaders import (
     CREATE_juego_db,
     GET_juego_db,
@@ -10,13 +10,17 @@ from src.loaders import (
     GET_correo_db,
 )
 from src.schemas import JuegoInput, JuegoUpdate
+from src.transformers.juegos_transformer import transform_juego_input
+from src.utils.file_storage import guardar_imagen_juego, eliminar_imagen_juego
 
 
 def crear_juego_service(datos: Union[JuegoInput, Dict[str, Any]]) -> Dict[str, Any]:
     """
     Servicio para crear un nuevo juego verificando la existencia del correo_id.
+    Normaliza el texto y conserva tildes y eñes en la base de datos.
     """
-    payload = datos.model_dump() if hasattr(datos, "model_dump") else dict(datos)
+    raw_payload = datos.model_dump() if hasattr(datos, "model_dump") else dict(datos)
+    payload = transform_juego_input(raw_payload)
 
     correo_id = payload.get("correo_id")
     if not correo_id or not GET_correo_db(correo_id):
@@ -26,6 +30,33 @@ def crear_juego_service(datos: Union[JuegoInput, Dict[str, Any]]) -> Dict[str, A
         )
 
     return CREATE_juego_db(payload)
+
+
+async def crear_juego_con_archivo_service(
+    nombre: str,
+    puesto: str,
+    calificacion: float,
+    enlaceAlbum: str,
+    enlaceDrive: str,
+    correo_id: int,
+    vJugados: int,
+    archivo: UploadFile
+) -> Dict[str, Any]:
+    """
+    Guarda físicamente la imagen del juego en 'imagenes/retratos/' y registra el juego en la BD.
+    """
+    nombre_imagen = await guardar_imagen_juego(archivo)
+
+    return crear_juego_service({
+        "nombre": nombre,
+        "puesto": puesto,
+        "calificacion": calificacion,
+        "enlaceAlbum": enlaceAlbum,
+        "enlaceDrive": enlaceDrive,
+        "correo_id": correo_id,
+        "vJugados": vJugados,
+        "imagen": nombre_imagen,
+    })
 
 
 def obtener_juego_por_id_service(juego_id: int) -> Dict[str, Any]:
@@ -78,13 +109,38 @@ def actualizar_juego_service(juego_id: int, datos: Union[JuegoUpdate, Dict[str, 
     return UPDATE_juego_db(juego_id, payload)
 
 
-def eliminar_juego_service(juego_id: int) -> Dict[str, str]:
+async def actualizar_juego_con_archivo_service(
+    juego_id: int,
+    datos: Dict[str, Any],
+    archivo: Optional[UploadFile] = None
+) -> Dict[str, Any]:
     """
-    Servicio para eliminar un juego por su ID.
+    Actualiza los datos de un juego y opcionalmente reemplaza su imagen en 'imagenes/retratos/'.
     """
     juego_actual = GET_juego_db(juego_id)
     if not juego_actual:
         raise HTTPException(status_code=404, detail=f"Juego con id {juego_id} no encontrado.")
+
+    payload = {k: v for k, v in datos.items() if v is not None}
+
+    if archivo is not None and archivo.filename:
+        nueva_imagen = await guardar_imagen_juego(archivo)
+        eliminar_imagen_juego(juego_actual.get("imagen"))
+        payload["imagen"] = nueva_imagen
+
+    return actualizar_juego_service(juego_id, payload)
+
+
+def eliminar_juego_service(juego_id: int, borrar_imagen_disco: bool = True) -> Dict[str, str]:
+    """
+    Servicio para eliminar un juego por su ID y su imagen en 'imagenes/retratos/'.
+    """
+    juego_actual = GET_juego_db(juego_id)
+    if not juego_actual:
+        raise HTTPException(status_code=404, detail=f"Juego con id {juego_id} no encontrado.")
+
+    if borrar_imagen_disco and juego_actual.get("imagen"):
+        eliminar_imagen_juego(juego_actual["imagen"])
 
     DELETE_juego_db(juego_id)
     return {"mensaje": f"Juego con id {juego_id} eliminado exitosamente."}
@@ -107,4 +163,3 @@ def recalcular_puntos_juego_service(juego_id: int) -> float:
 
     UPDATE_juego_db(juego_id, {"puntos": nuevos_puntos})
     return nuevos_puntos
-

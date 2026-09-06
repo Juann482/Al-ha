@@ -8,6 +8,7 @@ from src.loaders import (
     GET_personajes_by_juego_id_db,
     UPDATE_personaje_db,
     DELETE_personaje_db,
+    REORGANIZAR_PUESTOS_DB,
     GET_juego_db,
 )
 from src.schemas import PersonajeInput, PersonajeUpdate
@@ -157,3 +158,17 @@ def eliminar_personaje_service(personaje_id: int, borrar_imagen_disco: bool = Tr
         recalcular_puntos_juego_service(juego_id)
 
     return {"mensaje": f"Personaje con id {personaje_id} eliminado exitosamente."}
+
+
+def reorganizar_puestos_personajes_service() -> Dict[str, Any]:
+    """
+    Reorganiza y sincroniza en la base de datos los puestos de todos los personajes (1 a N)
+    de forma secuencial y sin huecos, ordenados por total descendente.
+    """
+    total_actualizados = REORGANIZAR_PUESTOS_DB()
+    return {
+        "exito": True,
+        "mensaje": f"Se reorganizaron los puestos de {total_actualizados} personajes correctamente (1 a {total_actualizados}).",
+        "total_personajes": total_actualizados,
+    }
+

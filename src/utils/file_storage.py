@@ -124,3 +124,43 @@ def eliminar_imagen_personaje(nombre_archivo: Optional[str]) -> bool:
             print(f"❌ Error al eliminar retrato {ruta_archivo}: {e}")
             return False
     return False
+
+
+async def guardar_imagen_juego(archivo: UploadFile) -> str:
+    """
+    Recibe un UploadFile de FastAPI, genera su nombre único seguro y
+    lo guarda físicamente en la carpeta 'imagenes/retratos/' (misma carpeta que personajes).
+    Retorna el nombre final del archivo guardado.
+    """
+    if not archivo or not archivo.filename:
+        raise HTTPException(status_code=400, detail="No se proporcionó ningún archivo de imagen para el juego.")
+
+    extension = Path(archivo.filename).suffix.lower()
+    if extension not in EXTENSIONES_PERMITIDAS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Formato no permitido. Las extensiones válidas son: {', '.join(EXTENSIONES_PERMITIDAS)}"
+        )
+
+    nombre_unico = generar_nombre_unico_archivo(archivo.filename, prefijo="juego")
+    destino = RETRATOS_DIR / nombre_unico
+
+    try:
+        with open(destino, "wb") as buffer:
+            shutil.copyfileobj(archivo.file, buffer)
+    except Exception as e:
+        print(f"❌ Error al guardar imagen de juego en {destino}: {e}")
+        raise HTTPException(status_code=500, detail="Error interno al guardar la imagen del juego en el servidor.")
+    finally:
+        await archivo.close()
+
+    return nombre_unico
+
+
+def eliminar_imagen_juego(nombre_archivo: Optional[str]) -> bool:
+    """
+    Elimina físicamente una imagen de juego de la carpeta 'imagenes/retratos/' si existe.
+    Protege 'default.png' para que nunca sea eliminado.
+    """
+    return eliminar_imagen_personaje(nombre_archivo)
+

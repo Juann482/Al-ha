@@ -4,6 +4,8 @@ from .file_storage import (
     eliminar_imagen_destacado,
     guardar_imagen_personaje,
     eliminar_imagen_personaje,
+    guardar_imagen_juego,
+    eliminar_imagen_juego,
     DESTACADOS_DIR,
     RETRATOS_DIR,
 )
@@ -22,6 +24,8 @@ __all__ = [
     "eliminar_imagen_destacado",
     "guardar_imagen_personaje",
     "eliminar_imagen_personaje",
+    "guardar_imagen_juego",
+    "eliminar_imagen_juego",
     "DESTACADOS_DIR",
     "RETRATOS_DIR",
     # Normalización

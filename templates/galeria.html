@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Galería — Nimbus{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="page-head">
+    <div>
+      <h1>Galería Multimedia</h1>
+      <p id="gallery-desc">Explorando personajes, juegos y momentos destacados.</p>
+    </div>
+    <div class="head-actions">
+      <span class="btn btn-ghost" id="gallery-counter" style="pointer-events:none; font-size:12.5px; color:var(--text-2);">
+        Cargando elementos...
+      </span>
+      <button class="btn btn-primary" onclick="location.href='/formularios'">+ Subir archivos</button>
+    </div>
+  </div>
+
+  <!-- Selector de Categorías Solicitadas -->
+  <div class="gallery-toolbar">
+    <div class="chip-row">
+      <button class="chip on" data-value="personajes">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px; vertical-align:-1px;">
+          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        Personajes {% if conteos and conteos.personajes %}({{ conteos.personajes }}){% endif %}
+      </button>
+
+      <button class="chip" data-value="juegos">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px; vertical-align:-1px;">
+          <rect x="2" y="6" width="20" height="12" rx="2"/>
+          <path d="M6 12h4m-2-2v4m7-2h.01m3 0h.01"/>
+        </svg>
+        Juegos {% if conteos and conteos.juegos %}({{ conteos.juegos }}){% endif %}
+      </button>
+
+      <button class="chip" data-value="destacados">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px; vertical-align:-1px;">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+        Destacados {% if conteos and conteos.destacados %}({{ conteos.destacados }}){% endif %}
+      </button>
+
+      <button class="chip" data-value="todos">
+        Todos {% if conteos and conteos.todos %}({{ conteos.todos }}){% endif %}
+      </button>
+    </div>
+  </div>
+
+  <!-- Rejilla y centinela para scroll infinito gestionado por gallery.js -->
+  <div class="g-grid" id="gallery-grid"></div>
+  <div class="g-sentinel" id="gallery-sentinel"></div>
+</section>
+{% endblock %}
+
+{% block extra_modals %}
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button class="icon-btn lightbox-close" aria-label="Cerrar visor">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div id="lightbox-media"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', path='js/gallery.js') }}"></script>
+{% endblock %}

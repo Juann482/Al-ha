@@ -32,6 +32,7 @@ from .personaje_loader import (
     GET_personajes_by_juego_id_db,
     UPDATE_personaje_db,
     DELETE_personaje_db,
+    REORGANIZAR_PUESTOS_DB,
 )
 
 __all__ = [
@@ -66,4 +67,5 @@ __all__ = [
     "GET_personajes_by_juego_id_db",
     "UPDATE_personaje_db",
     "DELETE_personaje_db",
+    "REORGANIZAR_PUESTOS_DB",
 ]

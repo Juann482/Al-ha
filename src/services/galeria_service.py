@@ -1,0 +1,207 @@
+import sys
+from typing import Dict, Any, List, Optional
+from database import GET_DB_CONNECTION
+
+
+def obtener_conteos_galeria_db() -> Dict[str, int]:
+    """
+    Retorna el total de elementos existentes para cada categoría de la galería.
+    """
+    conteos = {"personajes": 0, "juegos": 0, "destacados": 0, "todos": 0}
+    try:
+        with GET_DB_CONNECTION() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT COUNT(*) as c FROM personaje")
+                conteos["personajes"] = int(cur.fetchone()["c"] or 0)
+
+                cur.execute("SELECT COUNT(*) as c FROM juegos")
+                conteos["juegos"] = int(cur.fetchone()["c"] or 0)
+
+                cur.execute("SELECT COUNT(*) as c FROM destacados")
+                conteos["destacados"] = int(cur.fetchone()["c"] or 0)
+
+                conteos["todos"] = conteos["personajes"] + conteos["juegos"] + conteos["destacados"]
+    except Exception as e:
+        print(f"[Error] Fallo al consultar conteos de galeria: {e}")
+    return conteos
+
+
+def obtener_media_galeria_service(
+    category: str = "personajes",
+    page: int = 1,
+    per_page: int = 40
+) -> Dict[str, Any]:
+    """
+    Consulta paginada para la galería multimedia según la categoría solicitada:
+    - 'personajes': Todos los personajes con sus retratos y puntajes.
+    - 'juegos': Todos los juegos con sus portadas y calificaciones.
+    - 'destacados': Todos los momentos destacados (imágenes y videos) de los personajes.
+    - 'todos': Colección combinada de todas las categorías.
+    """
+    page = max(1, page)
+    per_page = max(1, min(100, per_page))
+    offset = (page - 1) * per_page
+    cat = (category or "personajes").strip().lower()
+
+    items: List[Dict[str, Any]] = []
+    total_count = 0
+    conteos = obtener_conteos_galeria_db()
+
+    try:
+        with GET_DB_CONNECTION() as conn:
+            with conn.cursor() as cur:
+                if cat in ("personajes", "personaje"):
+                    total_count = conteos["personajes"]
+                    cur.execute(
+                        """
+                        SELECT p.id, p.nombre, p.imagen, p.puesto, p.total, j.nombre as juego_nombre
+                        FROM personaje p
+                        LEFT JOIN juegos j ON p.juego_id = j.id
+                        ORDER BY p.puesto ASC, p.id ASC
+                        LIMIT %s OFFSET %s
+                        """,
+                        (per_page, offset),
+                    )
+                    rows = cur.fetchall()
+                    for r in rows:
+                        img = (r.get("imagen") or "default.png").strip()
+                        juego = (r.get("juego_nombre") or "").strip()
+                        items.append({
+                            "id": f"personaje-{r['id']}",
+                            "type": "image",
+                            "thumbnail_url": f"/imagenes/retratos/{img}",
+                            "url": f"/imagenes/retratos/{img}",
+                            "title": r.get("nombre") or f"Personaje #{r['id']}",
+                            "subtitle": f"Puesto #{r.get('puesto', '-')} · Puntos: {r.get('total', 0)}",
+                            "meta": juego or "Sin juego asignado",
+                            "category": "personajes",
+                            "badge": juego or "Personaje",
+                            "puesto": r.get("puesto"),
+                        })
+
+                elif cat in ("juegos", "juego"):
+                    total_count = conteos["juegos"]
+                    cur.execute(
+                        """
+                        SELECT id, nombre, imagen, puesto, calificacion, puntos
+                        FROM juegos
+                        ORDER BY CAST(puesto AS UNSIGNED) ASC, id ASC
+                        LIMIT %s OFFSET %s
+                        """,
+                        (per_page, offset),
+                    )
+                    rows = cur.fetchall()
+                    for r in rows:
+                        img = (r.get("imagen") or "default.png").strip()
+                        calif = r.get("calificacion")
+                        puntos = r.get("puntos")
+                        puntos_str = f"{round(float(puntos), 1)}" if puntos is not None else "-"
+                        items.append({
+                            "id": f"juego-{r['id']}",
+                            "type": "image",
+                            "thumbnail_url": f"/imagenes/retratos/{img}",
+                            "url": f"/imagenes/retratos/{img}",
+                            "title": r.get("nombre") or f"Juego #{r['id']}",
+                            "subtitle": f"Puesto #{r.get('puesto', '-')} · Calificación: {calif or '-'}/5",
+                            "meta": f"Puntos: {puntos_str}",
+                            "category": "juegos",
+                            "badge": "Juego",
+                            "puesto": r.get("puesto"),
+                        })
+
+                elif cat in ("destacados", "destacado"):
+                    total_count = conteos["destacados"]
+                    cur.execute(
+                        """
+                        SELECT d.id, d.categoria, d.imagen, d.tipo, d.personaje_id, p.nombre as personaje_nombre
+                        FROM destacados d
+                        LEFT JOIN personaje p ON d.personaje_id = p.id
+                        ORDER BY d.id DESC
+                        LIMIT %s OFFSET %s
+                        """,
+                        (per_page, offset),
+                    )
+                    rows = cur.fetchall()
+                    for r in rows:
+                        img = (r.get("imagen") or "default.png").strip()
+                        tipo_raw = str(r.get("tipo") or "").strip().lower()
+                        is_video = tipo_raw == "video" or img.lower().endswith((".webm", ".mp4", ".mov", ".mkv"))
+                        p_nom = r.get("personaje_nombre")
+                        cat_nom = r.get("categoria", "Destacado")
+                        items.append({
+                            "id": f"destacado-{r['id']}",
+                            "type": "video" if is_video else "image",
+                            "thumbnail_url": f"/imagenes/destacados/{img}",
+                            "url": f"/imagenes/destacados/{img}",
+                            "title": f"{p_nom} ({cat_nom})" if p_nom else f"Destacado #{r['id']} — {cat_nom}",
+                            "subtitle": f"Categoría: {cat_nom}",
+                            "meta": f"Personaje: {p_nom}" if p_nom else "Destacado general",
+                            "category": "destacados",
+                            "badge": "Video" if is_video else "Destacado",
+                            "puesto": r.get("id"),
+                        })
+
+                else:  # "todos"
+                    total_count = conteos["todos"]
+                    cur.execute(
+                        """
+                        (SELECT 'personajes' as origen, p.id, p.nombre as titulo, p.imagen, 
+                                CONCAT('Puesto #', p.puesto, ' · Puntos: ', p.total) as subtitulo,
+                                'image' as tipo, '/imagenes/retratos/' as ruta_base,
+                                COALESCE(j.nombre, 'Personaje') as badge,
+                                p.puesto as puesto
+                         FROM personaje p
+                         LEFT JOIN juegos j ON p.juego_id = j.id)
+                        UNION ALL
+                        (SELECT 'juegos' as origen, j.id, j.nombre as titulo, j.imagen,
+                                CONCAT('Puesto #', j.puesto, ' · Calificación: ', j.calificacion) as subtitulo,
+                                'image' as tipo, '/imagenes/retratos/' as ruta_base,
+                                'Juego' as badge,
+                                j.puesto as puesto
+                         FROM juegos j)
+                        UNION ALL
+                        (SELECT 'destacados' as origen, d.id, 
+                                CONCAT('Destacado #', d.id, ' — ', d.categoria) as titulo, 
+                                d.imagen, CONCAT('Categoría: ', d.categoria) as subtitulo,
+                                IF(d.tipo = 'video', 'video', 'image') as tipo,
+                                '/imagenes/destacados/' as ruta_base,
+                                'Destacado' as badge,
+                                d.id as puesto
+                         FROM destacados d)
+                        LIMIT %s OFFSET %s
+                        """,
+                        (per_page, offset),
+                    )
+                    rows = cur.fetchall()
+                    for r in rows:
+                        img = (r.get("imagen") or "default.png").strip()
+                        ruta_base = r.get("ruta_base") or "/imagenes/retratos/"
+                        tipo_raw = str(r.get("tipo") or "image").lower()
+                        is_video = tipo_raw == "video" or img.lower().endswith((".webm", ".mp4", ".mov", ".mkv"))
+                        items.append({
+                            "id": f"{r['origen']}-{r['id']}",
+                            "type": "video" if is_video else "image",
+                            "thumbnail_url": f"{ruta_base}{img}",
+                            "url": f"{ruta_base}{img}",
+                            "title": r.get("titulo") or f"Item #{r['id']}",
+                            "subtitle": r.get("subtitulo") or "",
+                            "meta": r.get("badge"),
+                            "category": r.get("origen"),
+                            "badge": r.get("badge"),
+                            "puesto": r.get("puesto"),
+                        })
+
+    except Exception as e:
+        print(f"[Error] Fallo al consultar galeria multimedia: {e}")
+
+    has_more = (offset + len(items)) < total_count
+
+    return {
+        "items": items,
+        "page": page,
+        "per_page": per_page,
+        "total": total_count,
+        "has_more": has_more,
+        "category": cat,
+        "counts": conteos,
+    }

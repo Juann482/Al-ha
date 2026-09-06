@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Panel — Nimbus{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="page-head">
+    <div>
+      <h1>Buenas tardes, {{ nombre_usuario | default('Ana') }}</h1>
+      <p>Esto es lo que sucede en tu estudio hoy, {{ fecha_hoy | default('4 de septiembre') }}.</p>
+    </div>
+    <div class="head-actions">
+      <button class="btn btn-ghost">Últimos 30 días</button>
+      <button class="btn btn-primary">+ Nuevo proyecto</button>
+    </div>
+  </div>
+
+  <!-- Rejilla de Métricas Principales (Stats) -->
+  <div class="stat-grid">
+    {% set default_stats = [
+      {'label': 'Ingresos', 'delta': '+12.4%', 'delta_class': 'up', 'valor': '$48.2k', 'spark_d': 'M0,22 L14,17 L28,19 L42,10 L56,13 L70,6 L84,9 L100,3', 'fill_d': 'M0,22 L14,17 L28,19 L42,10 L56,13 L70,6 L84,9 L100,3 L100,28 L0,28 Z', 'has_gradient': true},
+      {'label': 'Proyectos activos', 'delta': '+3', 'delta_class': 'up', 'valor': '27', 'spark_d': 'M0,20 L14,20 L28,15 L42,16 L56,11 L70,12 L84,7 L100,8', 'fill_d': 'M0,20 L14,20 L28,15 L42,16 L56,11 L70,12 L84,7 L100,8 L100,28 L0,28 Z'},
+      {'label': 'Clientes nuevos', 'delta': '−2', 'delta_class': '', 'valor': '14', 'spark_d': 'M0,10 L14,14 L28,12 L42,18 L56,15 L70,19 L84,17 L100,21', 'fill_d': 'M0,10 L14,14 L28,12 L42,18 L56,15 L70,19 L84,17 L100,21 L100,28 L0,28 Z'},
+      {'label': 'Horas facturadas', 'delta': '+8.1%', 'delta_class': 'up', 'valor': '312', 'spark_d': 'M0,18 L14,12 L28,15 L42,9 L56,12 L70,7 L84,11 L100,5', 'fill_d': 'M0,18 L14,12 L28,15 L42,9 L56,12 L70,7 L84,11 L100,5 L100,28 L0,28 Z'}
+    ] %}
+
+    {% for stat in stats | default(default_stats) %}
+    <div class="card stat-card">
+      <div class="stat-top">
+        <span class="stat-label">{{ stat.label }}</span>
+        <span class="stat-delta {{ stat.delta_class }}">{{ stat.delta }}</span>
+      </div>
+      <div class="stat-value">{{ stat.valor }}</div>
+      <svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none">
+        {% if stat.has_gradient %}
+        <defs>
+          <linearGradient id="sparkfade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#8a8a8a" stop-opacity=".35"/>
+            <stop offset="1" stop-color="#8a8a8a" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        {% endif %}
+        <path class="fill" d="{{ stat.fill_d }}"/>
+        <path d="{{ stat.spark_d }}"/>
+      </svg>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Paneles de Gráficos y Actividad Reciente -->
+  <div class="grid-2">
+    <div class="card panel">
+      <div class="panel-head">
+        <h3>Facturación semanal</h3>
+        <button class="btn btn-ghost">Ver informe</button>
+      </div>
+      <div class="bars">
+        {% set default_barras = [
+          {'dia': 'Lun', 'altura': '52%', 'delay': '.02s', 'is_peak': false},
+          {'dia': 'Mar', 'altura': '68%', 'delay': '.08s', 'is_peak': false},
+          {'dia': 'Mié', 'altura': '41%', 'delay': '.14s', 'is_peak': false},
+          {'dia': 'Jue', 'altura': '79%', 'delay': '.20s', 'is_peak': false},
+          {'dia': 'Vie', 'altura': '96%', 'delay': '.26s', 'is_peak': true},
+          {'dia': 'Sáb', 'altura': '33%', 'delay': '.32s', 'is_peak': false},
+          {'dia': 'Dom', 'altura': '22%', 'delay': '.38s', 'is_peak': false}
+        ] %}
+
+        {% for bar in barras | default(default_barras) %}
+        <div class="bar-col">
+          <div class="bar {% if bar.is_peak %}peak{% endif %}" style="height:{{ bar.altura }}; animation-delay:{{ bar.delay }}"></div>
+          <span class="bar-lbl">{{ bar.dia }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card panel">
+      <div class="panel-head">
+        <h3>Actividad reciente</h3>
+      </div>
+      <div class="activity-list">
+        {% set default_actividades = [
+          {'texto': 'Camila aprobó la propuesta «Rediseño Aura».', 'tiempo': 'Hace 12 min', 'activa': true},
+          {'texto': 'Nueva factura enviada a Estudio Norte.', 'tiempo': 'Hace 1 h', 'activa': false},
+          {'texto': 'Se completó la fase «Investigación».', 'tiempo': 'Hace 3 h', 'activa': true},
+          {'texto': 'Diego comentó en «Sistema tipográfico».', 'tiempo': 'Ayer', 'activa': false}
+        ] %}
+
+        {% for act in actividades | default(default_actividades) %}
+        <div class="activity-item {% if act.activa %}on{% endif %}">
+          <span class="activity-dot"></span>
+          <div>
+            <div class="activity-text">{{ act.texto }}</div>
+            <div class="activity-time">{{ act.tiempo }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

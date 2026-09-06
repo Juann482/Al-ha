@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Configuración — Nimbus{% endblock %}
+
+{% block content %}
+{% set p = proyecto | default({
+  'nombre': 'Rediseño Aura — Fase 2',
+  'cliente': 'Aura Estudio',
+  'presupuesto': '$12,000',
+  'descripcion': 'Rediseño del sistema visual y la plataforma web para la nueva colección otoño-invierno.',
+  'alcance': 'diseno',
+  'notif_comentarios': 'on',
+  'notif_resumen': 'on',
+  'notif_facturacion': 'off',
+  'rol': 'Editor'
+}, true) %}
+
+<section class="page">
+  <div class="page-head">
+    <div>
+      <h1>Configuración del proyecto</h1>
+      <p>Define los datos generales y las preferencias del equipo.</p>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ form_action | default('/proyectos/actualizar') }}">
+    <div class="form-grid">
+      <div>
+        <div class="card form-section">
+          <h3>Información general</h3>
+          <p class="hint">Estos datos aparecen en la propuesta enviada al cliente.</p>
+
+          <div class="f-group">
+            <label for="nombre">Nombre del proyecto</label>
+            <input type="text" id="nombre" name="nombre" value="{{ p.nombre }}">
+          </div>
+
+          <div class="f-row">
+            <div class="f-group">
+              <label for="cliente">Cliente</label>
+              <select id="cliente" name="cliente">
+                {% set clientes_lista = clientes_opciones | default(['Aura Estudio', 'Norte Creativo', 'Lumbre']) %}
+                {% for cli in clientes_lista %}
+                <option value="{{ cli }}" {% if p.cliente == cli %}selected{% endif %}>{{ cli }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="f-group">
+              <label for="presupuesto">Presupuesto</label>
+              <input type="text" id="presupuesto" name="presupuesto" value="{{ p.presupuesto }}">
+            </div>
+          </div>
+
+          <div class="f-group">
+            <label for="descripcion">Descripción</label>
+            <textarea id="descripcion" name="descripcion">{{ p.descripcion }}</textarea>
+          </div>
+        </div>
+
+        <div class="card form-section">
+          <h3>Alcance</h3>
+          <p class="hint">Selecciona el tipo de entrega principal.</p>
+          {% set alcance_actual = p.alcance | default('diseno') %}
+          <input type="hidden" name="alcance" id="alcance-input" value="{{ alcance_actual }}">
+          <div class="radio-group" data-input="#alcance-input">
+            <div class="radio-opt {% if alcance_actual == 'diseno' %}on{% endif %}" data-value="diseno">Diseño</div>
+            <div class="radio-opt {% if alcance_actual == 'desarrollo' %}on{% endif %}" data-value="desarrollo">Desarrollo</div>
+            <div class="radio-opt {% if alcance_actual == 'ambos' %}on{% endif %}" data-value="ambos">Diseño + desarrollo</div>
+            <div class="radio-opt {% if alcance_actual == 'consultoria' %}on{% endif %}" data-value="consultoria">Consultoría</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card form-section">
+          <h3>Notificaciones</h3>
+          <p class="hint">Elige cómo quieres enterarte de los cambios.</p>
+
+          {% set notif_comentarios = p.notif_comentarios | default('on') %}
+          <input type="hidden" name="notif_comentarios" id="notif-1" value="{{ notif_comentarios }}">
+          <div class="switch-row">
+            <div class="switch-text">
+              <div class="t1">Comentarios nuevos</div>
+              <div class="t2">Recibe un aviso por cada mención</div>
+            </div>
+            <div class="switch {% if notif_comentarios == 'on' %}on{% endif %}" data-input="#notif-1">
+              <div class="knob"></div>
+            </div>
+          </div>
+
+          {% set notif_resumen = p.notif_resumen | default('on') %}
+          <input type="hidden" name="notif_resumen" id="notif-2" value="{{ notif_resumen }}">
+          <div class="switch-row">
+            <div class="switch-text">
+              <div class="t1">Resumen semanal</div>
+              <div class="t2">Un correo cada lunes por la mañana</div>
+            </div>
+            <div class="switch {% if notif_resumen == 'on' %}on{% endif %}" data-input="#notif-2">
+              <div class="knob"></div>
+            </div>
+          </div>
+
+          {% set notif_facturacion = p.notif_facturacion | default('off') %}
+          <input type="hidden" name="notif_facturacion" id="notif-3" value="{{ notif_facturacion }}">
+          <div class="switch-row">
+            <div class="switch-text">
+              <div class="t1">Alertas de facturación</div>
+              <div class="t2">Avisos cuando vence un pago</div>
+            </div>
+            <div class="switch {% if notif_facturacion == 'on' %}on{% endif %}" data-input="#notif-3">
+              <div class="knob"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card form-section">
+          <h3>Acceso del equipo</h3>
+          <p class="hint">Quién puede ver y editar este proyecto.</p>
+
+          <div class="f-group">
+            <label for="invitar">Añadir por correo</label>
+            <input type="text" id="invitar" name="invitar" placeholder="nombre@estudio.com">
+          </div>
+
+          <div class="f-group">
+            <label for="rol">Rol por defecto</label>
+            <select id="rol" name="rol">
+              {% set roles_lista = roles_opciones | default(['Editor', 'Solo lectura', 'Administrador']) %}
+              {% for r in roles_lista %}
+              <option value="{{ r }}" {% if (p.rol | default('Editor')) == r %}selected{% endif %}>{{ r }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="/dashboard" class="btn btn-ghost">Cancelar</a>
+      <button type="submit" class="btn btn-primary">Guardar cambios</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll('.switch[data-input]').forEach(s => {
+    s.addEventListener('click', () => {
+      document.querySelector(s.dataset.input).value = s.classList.contains('on') ? 'on' : 'off';
+    });
+  });
+  document.querySelectorAll('.radio-group[data-input]').forEach(group => {
+    group.querySelectorAll('.radio-opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        document.querySelector(group.dataset.input).value = opt.dataset.value;
+      });
+    });
+  });
+</script>
+{% endblock %}

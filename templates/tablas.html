@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Ranking de Personajes — Nimbus{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="page-head">
+    <div>
+      <h1>Ranking de Personajes</h1>
+      <p>{{ total_personajes | default(355) }} personajes organizados por puesto oficial.</p>
+    </div>
+    <div class="head-actions">
+      <button class="btn btn-ghost" onclick="location.href='/galeria'">Ver en Galería</button>
+      <button class="btn btn-primary" onclick="reorganizarPuestos()">Sincronizar Puestos</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+        </svg>
+        <input type="text" id="table-search" placeholder="Buscar personaje por nombre o característica...">
+      </div>
+      <span class="btn btn-ghost" id="rows-count" style="pointer-events:none; font-size:12px; color:var(--text-3);">
+        Mostrando {{ total_personajes | default(355) }} registros
+      </span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 80px;" data-sort="puesto">Puesto</th>
+          <th data-sort="nombre">Personaje</th>
+          <th data-sort="total">Total Ponderado</th>
+          <th>Valores (20% / 35% / 45%)</th>
+          <th>Atributos</th>
+          <th style="text-align: right;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+        {% for p in personajes %}
+        <tr data-name="{{ p.nombre | lower }} {{ p.caracteristica | lower }}">
+          <!-- Puesto -->
+          <td>
+            <span class="pill {% if p.puesto <= 10 %}active{% elif p.puesto <= 50 %}pending{% else %}off{% endif %}" style="font-weight:700; font-size:12px;">
+              <span class="dot"></span>#{{ p.puesto }}
+            </span>
+          </td>
+
+          <!-- Personaje y Retrato -->
+          <td>
+            <div class="cell-user">
+              <img 
+                src="{{ p.imagen_url }}" 
+                alt="{{ p.nombre }}" 
+                style="width:34px; height:34px; border-radius:50%; object-fit:cover; border:1px solid var(--border-2); background:var(--surface-3);"
+                onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';"
+              >
+              <div>
+                <div style="font-weight:600; color:var(--text-1);">{{ p.nombre }}</div>
+                <div class="cell-sub">{{ p.caracteristica | default('Sin descripción') }}</div>
+              </div>
+            </div>
+          </td>
+
+          <!-- Puntaje Total -->
+          <td>
+            <span style="font-family:'Bricolage Grotesque',sans-serif; font-size:15px; font-weight:700; color:var(--text-1);">
+              {{ p.total }}
+            </span>
+            <span style="font-size:11px; color:var(--text-3);">pts</span>
+          </td>
+
+          <!-- Desglose de Valores -->
+          <td>
+            <div style="font-size:12px; color:var(--text-2);">
+              <span title="Valor 1 (20%)">V1: <strong>{{ p.valor1 }}</strong></span> ·
+              <span title="Valor 2 (35%)">V2: <strong>{{ p.valor2 }}</strong></span> ·
+              <span title="Valor 3 (45%)">V3: <strong>{{ p.valor3 }}</strong></span>
+            </div>
+          </td>
+
+          <!-- Atributos -->
+          <td>
+            <div style="font-size:11.5px; color:var(--text-3);">
+              {{ p.cuerpo | default('-') }} · {{ p.cabello | default('-') }} · {{ p.piel | default('-') }}
+            </div>
+          </td>
+
+          <!-- Acciones -->
+          <td style="text-align: right;">
+            <button 
+              class="btn btn-ghost" 
+              style="padding:5px 10px; font-size:11.5px;"
+              onclick="openLightbox('{{ p.imagen_url }}', 'image')"
+            >
+              Ver retrato
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="table-foot">
+      <span>Total: {{ total_personajes | default(355) }} personajes cargados</span>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_modals %}
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button class="icon-btn lightbox-close" aria-label="Cerrar visor">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div id="lightbox-media"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Búsqueda en tiempo real por nombre o característica
+  const searchInput = document.getElementById('table-search');
+  const tableBody = document.getElementById('table-body');
+  const rowsCount = document.getElementById('rows-count');
+
+  if (searchInput && tableBody) {
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      const rows = tableBody.querySelectorAll('tr');
+      let visibles = 0;
+
+      rows.forEach(r => {
+        const text = r.dataset.name || '';
+        if (!q || text.includes(q)) {
+          r.style.display = '';
+          visibles++;
+        } else {
+          r.style.display = 'none';
+        }
+      });
+
+      if (rowsCount) {
+        rowsCount.textContent = `Mostrando ${visibles} de ${rows.length} registros`;
+      }
+    });
+  }
+
+  // Acción para sincronizar/reorganizar puestos vía API
+  async function reorganizarPuestos() {
+    if (!confirm('¿Deseas recalcular y sincronizar los puestos en la base de datos de 1 a N según el total ponderado?')) {
+      return;
+    }
+    try {
+      const res = await fetch('/personajes/reorganizar-puestos', { method: 'POST' });
+      const data = await res.json();
+      alert(data.mensaje || 'Puestos sincronizados correctamente.');
+      location.reload();
+    } catch (err) {
+      alert('Error al sincronizar puestos.');
+    }
+  }
+</script>
+{% endblock %}

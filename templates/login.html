@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar sesión — Nimbus</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}">
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-mark"><span></span></div>
+      <h2 class="auth-title">Bienvenido de nuevo</h2>
+      <p class="auth-sub">Ingresa tus datos para acceder al panel.</p>
+
+      {% if error %}
+      <div class="auth-error">{{ error }}</div>
+      {% endif %}
+
+      {% if mensaje %}
+      <div class="auth-error" style="border-color: rgba(16, 185, 129, 0.4); color: #34d399;">
+        {{ mensaje }}
+      </div>
+      {% endif %}
+
+      <form method="POST" action="{{ form_action | default('/login') }}">
+        <div class="field">
+          <label for="email">Correo electrónico</label>
+          <input type="email" id="email" name="email" value="{{ email | default('') }}" placeholder="tú@correo.com" required>
+        </div>
+        <div class="field">
+          <label for="pass">Contraseña</label>
+          <input type="password" id="pass" name="password" placeholder="••••••••" required>
+        </div>
+        <div class="field-row">
+          <label class="check">
+            <input type="checkbox" name="remember" {% if remember %}checked{% endif %}>
+            <span class="box"></span>Recordarme
+          </label>
+          <a href="#">¿Olvidaste tu contraseña?</a>
+        </div>
+        <button type="submit" class="btn btn-primary">Iniciar sesión</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

@@ -90,7 +90,7 @@ def GET_personaje_by_puesto_db(puesto: int) -> Optional[Dict[str, Any]]:
 
 def GETALL_personajes_db() -> List[Dict[str, Any]]:
     """
-    Obtiene todos los registros de la tabla 'personaje'.
+    Obtiene todos los registros de la tabla 'personaje' ordenados por puesto.
     """
     try:
         with GET_DB_CONNECTION() as conexion:
@@ -100,7 +100,7 @@ def GETALL_personajes_db() -> List[Dict[str, Any]]:
                            piel, puesto, sex, `tamCulo`, `tamTetas`, tamano, total, 
                            valor1, valor2, valor3, juego_id
                     FROM personaje
-                    ORDER BY id DESC
+                    ORDER BY puesto ASC, id ASC
                 """
                 cursor.execute(sql)
                 return cursor.fetchall()
@@ -178,4 +178,50 @@ def DELETE_personaje_db(personaje_id: int) -> bool:
                 return cursor.rowcount > 0
     except Exception as e:
         print(f"❌ Error al eliminar personaje {personaje_id}: {e}")
+        raise e
+
+
+def REORGANIZAR_PUESTOS_DB() -> int:
+    """
+    Reorganiza y asigna secuencialmente los puestos (1, 2, 3... N) a todos los personajes
+    en la base de datos según su total ponderado descendente (y valores de desempate).
+    Retorna la cantidad de personajes actualizados.
+    """
+    from src.transformers.personaje_transformer import calcular_total_personaje
+    try:
+        with GET_DB_CONNECTION() as conexion:
+            with conexion.cursor() as cursor:
+                cursor.execute("""
+                    SELECT id, puesto, total, valor1, valor2, valor3 
+                    FROM personaje
+                """)
+                personajes = cursor.fetchall()
+                if not personajes:
+                    return 0
+
+                for p in personajes:
+                    if p.get("total") is None:
+                        p["total"] = calcular_total_personaje(p.get("valor1", 0), p.get("valor2", 0), p.get("valor3", 0))
+
+                personajes.sort(
+                    key=lambda p: (
+                        float(p.get("total", 0)),
+                        float(p.get("valor3", 0)),
+                        float(p.get("valor2", 0)),
+                        float(p.get("valor1", 0)),
+                        -int(p.get("id", 0))
+                    ),
+                    reverse=True
+                )
+
+                # Desplazamiento temporal para no violar UNIQUE
+                cursor.execute("UPDATE personaje SET puesto = puesto + 100000;")
+
+                for index, p in enumerate(personajes, start=1):
+                    cursor.execute("UPDATE personaje SET puesto = %s WHERE id = %s;", (index, p["id"]))
+
+                conexion.commit()
+                return len(personajes)
+    except Exception as e:
+        print(f"❌ Error al reorganizar puestos de personajes: {e}")
         raise e

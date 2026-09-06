@@ -8,10 +8,12 @@ from .correo import (
 )
 from .juegos import (
     crear_juego_service,
+    crear_juego_con_archivo_service,
     obtener_juego_por_id_service,
     obtener_todos_los_juegos_service,
     obtener_juegos_por_correo_service,
     actualizar_juego_service,
+    actualizar_juego_con_archivo_service,
     eliminar_juego_service,
     recalcular_puntos_juego_service,
 )
@@ -23,6 +25,7 @@ from .personaje import (
     obtener_personajes_por_juego_service,
     actualizar_personaje_service,
     eliminar_personaje_service,
+    reorganizar_puestos_personajes_service,
 )
 from .destacado import (
     crear_destacado_service,
@@ -45,10 +48,12 @@ __all__ = [
     "autenticar_correo_service",
     # Juegos
     "crear_juego_service",
+    "crear_juego_con_archivo_service",
     "obtener_juego_por_id_service",
     "obtener_todos_los_juegos_service",
     "obtener_juegos_por_correo_service",
     "actualizar_juego_service",
+    "actualizar_juego_con_archivo_service",
     "eliminar_juego_service",
     "recalcular_puntos_juego_service",
     # Personaje
@@ -59,6 +64,7 @@ __all__ = [
     "obtener_personajes_por_juego_service",
     "actualizar_personaje_service",
     "eliminar_personaje_service",
+    "reorganizar_puestos_personajes_service",
     # Destacado
     "crear_destacado_service",
     "crear_destacado_con_archivo_service",

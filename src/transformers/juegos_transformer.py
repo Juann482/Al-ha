@@ -85,12 +85,13 @@ def transform_juego_input(
 def transform_juego(
     juego: Optional[Dict[str, Any]],
     personajes: Optional[List[Dict[str, Any]]] = None,
-    ruta_base: str = "/imagenes/juegos/"
+    ruta_base: str = "/imagenes/retratos/"
 ) -> Optional[Dict[str, Any]]:
     """
     Transforma un registro de juego para la respuesta de la API.
     Si se suministran sus personajes, calcula dinámicamente sus puntos promedio
     y agrega la cantidad de personajes asociados.
+    La imagen apunta a /imagenes/retratos/.
     """
     if not juego:
         return None
@@ -133,7 +134,7 @@ def transform_juego(
 
 def transform_juegos(
     juegos: List[Dict[str, Any]],
-    ruta_base: str = "/imagenes/juegos/"
+    ruta_base: str = "/imagenes/retratos/"
 ) -> List[Dict[str, Any]]:
     """
     Transforma una lista completa de juegos para la API.

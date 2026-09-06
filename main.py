@@ -1,0 +1,239 @@
+import os
+from pathlib import Path
+from typing import Optional, Union
+
+from fastapi import FastAPI, Request, status, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from src.routers import (
+    correo_router,
+    destacado_router,
+    juego_router,
+    personaje_router,
+)
+from src.services.galeria_service import (
+    obtener_media_galeria_service,
+    obtener_conteos_galeria_db,
+)
+
+# ------------------------------------------------------------------------------
+# 1. Configuración de Rutas y Directorios Base
+# ------------------------------------------------------------------------------
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
+TEMPLATES_DIR = BASE_DIR / "templates"
+IMAGENES_DIR = BASE_DIR / "imagenes"
+
+# Asegurar directorios de almacenamiento de multimedia
+IMAGENES_DIR.mkdir(parents=True, exist_ok=True)
+(IMAGENES_DIR / "destacados").mkdir(parents=True, exist_ok=True)
+(IMAGENES_DIR / "retratos").mkdir(parents=True, exist_ok=True)
+
+# ------------------------------------------------------------------------------
+# 2. Inicialización de la Aplicación FastAPI
+# ------------------------------------------------------------------------------
+app = FastAPI(
+    title="Aléha API",
+    version="1.0.0",
+    description="API REST modular para la gestión de Correos, Juegos, Personajes y Destacados.",
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
+
+# ------------------------------------------------------------------------------
+# 3. Configuración de Middleware (CORS)
+# ------------------------------------------------------------------------------
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ------------------------------------------------------------------------------
+# 4. Montaje de Archivos Estáticos y Recursos Multimedia
+# ------------------------------------------------------------------------------
+if IMAGENES_DIR.exists():
+    app.mount("/imagenes", StaticFiles(directory=str(IMAGENES_DIR)), name="imagenes")
+
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    # Alias /assets para plantillas que referencian recursos como 'assets/styles.css'
+    app.mount("/assets", StaticFiles(directory=str(STATIC_DIR)), name="assets")
+
+# Configuración de motor de plantillas HTML
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR)) if TEMPLATES_DIR.exists() else None
+
+# ------------------------------------------------------------------------------
+# 5. Vistas Web / Plantillas HTML del Frontend
+# ------------------------------------------------------------------------------
+@app.get("/dashboard", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+@app.get("/dashboard.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+async def view_dashboard(request: Request):
+    if templates:
+        return templates.TemplateResponse(
+            request=request,
+            name="dashboard.html",
+            context={
+                "active_page": "dashboard",
+                "nombre_usuario": "Ana",
+                "fecha_hoy": "4 de septiembre",
+            },
+        )
+    return HTMLResponse("<h1>Dashboard</h1><p>Motor de plantillas no disponible.</p>")
+
+
+@app.get("/tablas", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+@app.get("/tablas.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+async def view_tablas(request: Request):
+    if templates:
+        from src.services.personaje import obtener_todos_los_personajes_service
+        from src.transformers.personaje_transformer import transform_personajes
+        raw_personajes = obtener_todos_los_personajes_service()
+        personajes = transform_personajes(raw_personajes)
+        return templates.TemplateResponse(
+            request=request,
+            name="tablas.html",
+            context={
+                "active_page": "tablas",
+                "personajes": personajes,
+                "total_personajes": len(personajes),
+            },
+        )
+    return HTMLResponse("<h1>Tablas</h1><p>Motor de plantillas no disponible.</p>")
+
+
+@app.get("/formularios", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+@app.get("/formularios.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+async def view_formularios(request: Request):
+    if templates:
+        return templates.TemplateResponse(
+            request=request,
+            name="formularios.html",
+            context={
+                "active_page": "formularios",
+            },
+        )
+    return HTMLResponse("<h1>Formularios</h1><p>Motor de plantillas no disponible.</p>")
+
+
+@app.get("/galeria", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+@app.get("/galeria.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+async def view_galeria(request: Request):
+    if templates:
+        conteos = obtener_conteos_galeria_db()
+        return templates.TemplateResponse(
+            request=request,
+            name="galeria.html",
+            context={
+                "active_page": "galeria",
+                "conteos": conteos,
+            },
+        )
+    return HTMLResponse("<h1>Galería</h1><p>Motor de plantillas no disponible.</p>")
+
+
+# ------------------------------------------------------------------------------
+# 5.1 Endpoint API: Galería Multimedia (Personajes, Juegos, Destacados)
+# ------------------------------------------------------------------------------
+@app.get("/api/media", tags=["Galería"])
+def get_galeria_media(
+    category: str = Query(
+        "personajes",
+        description="Filtro de categoría: 'personajes', 'juegos', 'destacados' o 'todos'",
+    ),
+    page: int = Query(1, ge=1, description="Número de página"),
+    per_page: int = Query(40, ge=1, le=100, description="Cantidad de elementos por lote"),
+):
+    """
+    Retorna la colección paginada de archivos multimedia dividida por:
+    - **personajes**: Todos los personajes con sus retratos, nombres y puntajes.
+    - **juegos**: Todos los juegos con sus portadas, calificaciones y puntos.
+    - **destacados**: Todos los momentos destacados (fotos y videos) de los personajes.
+    - **todos**: Colección combinada de todas las categorías.
+    """
+    return obtener_media_galeria_service(category=category, page=page, per_page=per_page)
+
+
+@app.get("/login", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+@app.get("/login.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+async def view_login(request: Request):
+    if templates:
+        return templates.TemplateResponse(
+            request=request,
+            name="login.html",
+            context={},
+        )
+    return HTMLResponse("<h1>Login</h1><p>Motor de plantillas no disponible.</p>")
+
+# ------------------------------------------------------------------------------
+# 6. Endpoint de Salud / Estado del Servidor
+# ------------------------------------------------------------------------------
+@app.get("/", tags=["Health"])
+def root():
+    return {
+        "mensaje": "Bienvenido a la API de Aléha",
+        "version": "1.0.0",
+        "docs": "/docs",
+        "redoc": "/redoc",
+        "panel": "/dashboard",
+        "modulos": {
+            "correos": "/correos",
+            "juegos": "/juegos",
+            "personajes": "/personajes",
+            "destacados": "/destacados",
+        },
+    }
+
+# ------------------------------------------------------------------------------
+# 7. Registro de Routers Modulares
+# ------------------------------------------------------------------------------
+app.include_router(correo_router)
+app.include_router(juego_router)
+app.include_router(personaje_router)
+app.include_router(destacado_router)
+
+# ------------------------------------------------------------------------------
+# 8. Mapeo y Resolución Dinámica de Routers
+# ------------------------------------------------------------------------------
+ROUTERS_MAP = {
+    "correos": correo_router,
+    "juegos": juego_router,
+    "personajes": personaje_router,
+    "destacados": destacado_router,
+}
+
+
+def get_module_router(path: str):
+    """
+    Determina y retorna el router de FastAPI correspondiente según el path o nombre de módulo.
+    Ejemplos:
+      - get_module_router('/correos/1') -> correo_router
+      - get_module_router('juegos') -> juego_router
+    """
+    if not path:
+        return None
+    segmento = path.strip("/").split("/")[0].lower()
+    return ROUTERS_MAP.get(segmento, None)
+
+
+# Alias con nombre original para mantener compatibilidad
+Get_module_router = get_module_router
+
+# ------------------------------------------------------------------------------
+# 9. Servidor de Ejecución Directa
+# ------------------------------------------------------------------------------
+if __name__ == "__main__":
+    import uvicorn
+
+    host = os.getenv("HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", 8001))
+    reload_mode = os.getenv("RELOAD", "True").lower() in ("true", "1", "yes")
+
+    print(f"🚀 Iniciando servidor Aléha en http://localhost:{port}")
+    uvicorn.run("main:app", host=host, port=port, reload=reload_mode)
+
