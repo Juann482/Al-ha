@@ -29,16 +29,15 @@
       </span>
     </div>
 
-    <table>
+    <table class="table-centered">
       <thead>
         <tr>
-          <th style="width: 70px; text-align: center;" data-sort="puesto">Puesto</th>
-          <th style="width: 65px; text-align: center;">Retrato</th>
+          <th style="width: 70px;" data-sort="puesto">Puesto</th>
+          <th style="width: 65px;">Retrato</th>
           <th data-sort="nombre">Personaje</th>
           <th data-sort="total">Total Ponderado</th>
           <th data-sort="juego">Juego</th>
-          <th>Atributos</th>
-          <th style="text-align: right; width: 150px;">Acciones</th>
+          <th style="width: 170px;">Acciones</th>
         </tr>
       </thead>
       <tbody id="table-body">
@@ -50,14 +49,14 @@
           data-juego="{{ p.juego_nombre | default('') | lower }}"
         >
           <!-- Puesto (Sin punto y sin #) -->
-          <td style="text-align: center;">
+          <td>
             <span class="tbl-puesto-badge {% if p.puesto <= 10 %}puesto-top10{% elif p.puesto <= 50 %}puesto-top50{% else %}puesto-normal{% endif %}">
               {{ p.puesto }}
             </span>
           </td>
 
           <!-- Retrato (Separado de la columna de nombre) -->
-          <td style="text-align: center;">
+          <td>
             <div 
               class="tbl-avatar-box" 
               onclick="openLightbox('{{ p.imagen_url }}', 'image')" 
@@ -135,34 +134,32 @@
             </span>
           </td>
 
-          <!-- Atributos -->
-          <td>
-            <div style="font-size:11.5px; color:var(--text-3);">
-              {{ p.cuerpo | default('-') }} · {{ p.cabello | default('-') }} · {{ p.piel | default('-') }}
-            </div>
-          </td>
-
           <!-- Botones de Acción -->
-          <td style="text-align: right;">
+          <td>
             <div class="table-actions-group">
+              <!-- Editar personaje -->
               <button 
                 type="button" 
-                class="tbl-action-btn action-view" 
-                data-tooltip="Ver retrato en grande"
-                onclick="openLightbox('{{ p.imagen_url }}', 'image')"
-                aria-label="Ver retrato"
+                class="tbl-action-btn action-edit" 
+                data-tooltip="Editar personaje"
+                onclick="abrirModalEditar('{{ p.id }}', '{{ p.nombre | escape }}', '{{ p.caracteristica | default('') | escape }}', '{{ p.puesto }}', '{{ p.valor1 }}', '{{ p.valor2 }}', '{{ p.valor3 }}', '{{ p.cuerpo | default('') | escape }}', '{{ p.cabello | default('') | escape }}', '{{ p.piel | default('') | escape }}', '{{ p.juego_id | default('') }}')"
+                aria-label="Editar personaje"
               >
-                <i class="fa-solid fa-expand"></i>
+                <i class="fa-solid fa-pen-to-square"></i>
               </button>
+
+              <!-- Ver sus destacados -->
               <button 
                 type="button" 
-                class="tbl-action-btn action-gallery" 
-                data-tooltip="Buscar en Galería"
-                onclick="location.href='/galeria?q={{ p.nombre | urlencode }}'"
-                aria-label="Ver en Galería"
+                class="tbl-action-btn action-destacados" 
+                data-tooltip="Ver momentos destacados"
+                onclick="abrirModalDestacados('{{ p.id }}', '{{ p.nombre | escape }}')"
+                aria-label="Ver destacados"
               >
-                <i class="fa-solid fa-images"></i>
+                <i class="fa-solid fa-photo-film"></i>
               </button>
+
+              <!-- Ficha técnica -->
               <button 
                 type="button" 
                 class="tbl-action-btn action-info" 
@@ -172,14 +169,16 @@
               >
                 <i class="fa-solid fa-circle-info"></i>
               </button>
+
+              <!-- Ver en Galería -->
               <button 
                 type="button" 
-                class="tbl-action-btn action-copy" 
-                data-tooltip="Copiar nombre"
-                onclick="copiarNombrePersonaje('{{ p.nombre | escape }}', this)"
-                aria-label="Copiar nombre"
+                class="tbl-action-btn action-gallery" 
+                data-tooltip="Ver en Galería"
+                onclick="location.href='/galeria?q={{ p.nombre | urlencode }}'"
+                aria-label="Ver en Galería"
               >
-                <i class="fa-regular fa-copy"></i>
+                <i class="fa-solid fa-images"></i>
               </button>
             </div>
           </td>
@@ -218,7 +217,7 @@
   <div id="lightbox-media"></div>
 </div>
 
-<!-- Modal interactivo de detalles de personaje -->
+<!-- Modal interactivo de detalles de personaje (Ficha técnica) -->
 <div class="modal-overlay" id="modal-detalles" onclick="cerrarModalDetalles(event)">
   <div class="modal-box" onclick="event.stopPropagation()">
     <div class="modal-header">
@@ -302,6 +301,103 @@
         <i class="fa-solid fa-images" style="margin-right:6px;"></i>Ver en Galería
       </button>
     </div>
+  </div>
+</div>
+
+<!-- Modal interactivo de Destacados del personaje -->
+<div class="modal-overlay" id="modal-destacados" onclick="cerrarModalDestacados(event)">
+  <div class="modal-box" style="max-width: 620px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-photo-film" style="color:#f43f5e; font-size:14px;"></i>
+        <span>Destacados de <strong id="modal-dest-char-name"></strong></span>
+        <span class="tbl-puesto-badge" id="modal-dest-count" style="font-size:11px; height:20px; padding:0 6px; margin-left:6px;">0</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalDestacados()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-dest-body">
+      <!-- Relleno dinámico por JS -->
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="cerrarModalDestacados()">Cerrar</button>
+      <button type="button" class="btn btn-primary" id="modal-dest-btn-galeria" onclick="irAGaleriaDestacados()">
+        <i class="fa-solid fa-images" style="margin-right:6px;"></i>Ver más en Galería
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal interactivo de Edición de personaje -->
+<div class="modal-overlay" id="modal-editar" onclick="cerrarModalEditar(event)">
+  <div class="modal-box" style="max-width: 520px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-pen-to-square" style="color:#38bdf8; font-size:14px;"></i>
+        <span>Editar Personaje</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalEditar()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <form id="form-editar-personaje" onsubmit="guardarEdicionPersonaje(event)">
+      <input type="hidden" id="edit-char-id">
+      <div class="modal-body">
+        <div class="modal-edit-grid">
+          <div class="modal-edit-group">
+            <label for="edit-char-name">Nombre</label>
+            <input type="text" id="edit-char-name" required>
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-char-puesto">Puesto</label>
+            <input type="number" id="edit-char-puesto" min="1" required>
+          </div>
+          <div class="modal-edit-group modal-edit-full">
+            <label for="edit-char-desc">Descripción / Rol</label>
+            <input type="text" id="edit-char-desc" placeholder="Ej: Hermana de Helen...">
+          </div>
+          <div class="modal-edit-group modal-edit-full">
+            <label for="edit-char-juego">Juego asignado</label>
+            <select id="edit-char-juego" required>
+              {% for j in juegos | default([]) %}
+              <option value="{{ j.id }}">{{ j.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-char-v1">Valor 1 (20%)</label>
+            <input type="number" id="edit-char-v1" min="0" max="100" required>
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-char-v2">Valor 2 (35%)</label>
+            <input type="number" id="edit-char-v2" min="0" max="100" required>
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-char-v3">Valor 3 (45%)</label>
+            <input type="number" id="edit-char-v3" min="0" max="100" required>
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-char-cuerpo">Cuerpo</label>
+            <input type="text" id="edit-char-cuerpo" placeholder="Ej: Delgado, Curvy...">
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-char-cabello">Cabello</label>
+            <input type="text" id="edit-char-cabello" placeholder="Ej: Pelirrojo, Rubio...">
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-char-piel">Piel</label>
+            <input type="text" id="edit-char-piel" placeholder="Ej: Pálida, Morena...">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="cerrarModalEditar()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-edit">
+          <i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>Guardar cambios
+        </button>
+      </div>
+    </form>
   </div>
 </div>
 {% endblock %}
@@ -523,7 +619,7 @@
   // Inicializar paginación al cargar la página
   renderPagination();
 
-  // Gestión del Modal de Detalles
+  // Gestión del Modal de Detalles (Ficha Técnica)
   let activeModalImg = '';
   let activeModalName = '';
 
@@ -586,40 +682,173 @@
     }
   }
 
-  function copiarNombrePersonaje(nombre, btn) {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(nombre).then(() => {
-        mostrarFeedbackCopia(btn);
-      }).catch(() => {
-        promptCopiar(nombre);
-      });
-    } else {
-      promptCopiar(nombre);
+  // Gestión del Modal de Destacados del Personaje
+  let activeDestacadosCharName = '';
+
+  async function abrirModalDestacados(personajeId, nombre) {
+    activeDestacadosCharName = nombre;
+    const modal = document.getElementById('modal-destacados');
+    const nameEl = document.getElementById('modal-dest-char-name');
+    const countEl = document.getElementById('modal-dest-count');
+    const bodyEl = document.getElementById('modal-dest-body');
+
+    if (nameEl) nameEl.textContent = nombre;
+    if (countEl) countEl.textContent = '...';
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div style="text-align:center; padding:36px 0; color:var(--text-3); font-size:13px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:24px; margin-bottom:12px; display:block; color:#f43f5e;"></i>
+          Buscando momentos destacados de ${nombre}...
+        </div>
+      `;
+    }
+    if (modal) modal.classList.add('open');
+
+    try {
+      const res = await fetch(`/destacados/personaje/${personajeId}`, { cache: 'no-store' });
+      const data = await res.json();
+      const items = Array.isArray(data) ? data : [];
+      if (countEl) countEl.textContent = items.length;
+
+      if (items.length === 0) {
+        bodyEl.innerHTML = `
+          <div style="text-align:center; padding:40px 16px; color:var(--text-3); font-size:13px;">
+            <i class="fa-regular fa-image" style="font-size:36px; opacity:0.35; margin-bottom:12px; display:block;"></i>
+            Este personaje aún no cuenta con momentos destacados registrados.
+          </div>
+        `;
+      } else {
+        let gridHtml = '<div class="modal-destacados-grid">';
+        items.forEach(item => {
+          const imgUrl = item.imagen_url || `/imagenes/destacados/${item.imagen}`;
+          const isVideo = item.tipo === 'video' || (item.imagen && (item.imagen.endsWith('.mp4') || item.imagen.endsWith('.webm')));
+          gridHtml += `
+            <div 
+              class="modal-destacado-item" 
+              onclick="openLightbox('${imgUrl}', '${isVideo ? 'video' : 'image'}')" 
+              data-tooltip="${isVideo ? 'Reproducir video destacado' : 'Ampliar imagen destacada'}"
+            >
+              ${isVideo ? `
+                <video src="${imgUrl}" muted preload="metadata"></video>
+                <div class="modal-destacado-play"><i class="fa-solid fa-play"></i></div>
+              ` : `
+                <img src="${imgUrl}" alt="Destacado" loading="lazy">
+              `}
+            </div>
+          `;
+        });
+        gridHtml += '</div>';
+        bodyEl.innerHTML = gridHtml;
+      }
+    } catch (err) {
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div style="text-align:center; padding:32px 16px; color:#ef4444; font-size:13px;">
+            <i class="fa-solid fa-triangle-exclamation" style="font-size:24px; margin-bottom:10px; display:block;"></i>
+            No se pudieron consultar los momentos destacados.
+          </div>
+        `;
+      }
     }
   }
 
-  function mostrarFeedbackCopia(btn) {
-    if (!btn) return;
-    const originalHtml = btn.innerHTML;
-    btn.innerHTML = '<i class="fa-solid fa-check" style="color:#10b981;"></i>';
-    btn.setAttribute('data-tooltip', '¡Copiado!');
-    setTimeout(() => {
-      btn.innerHTML = originalHtml;
-      btn.setAttribute('data-tooltip', 'Copiar nombre');
-    }, 1500);
+  function cerrarModalDestacados(e) {
+    if (e && e.target !== e.currentTarget && !e.target.closest('.modal-header button') && !e.target.closest('.modal-footer button')) {
+      return;
+    }
+    const modal = document.getElementById('modal-destacados');
+    if (modal) modal.classList.remove('open');
   }
 
-  function promptCopiar(texto) {
-    window.prompt('Copia el nombre con Ctrl+C:', texto);
+  function irAGaleriaDestacados() {
+    if (activeDestacadosCharName) {
+      location.href = `/galeria?category=destacados&q=${encodeURIComponent(activeDestacadosCharName)}`;
+    } else {
+      location.href = '/galeria?category=destacados';
+    }
   }
 
-  // Cerrar modal con tecla Escape
+  // Gestión del Modal de Edición
+  function abrirModalEditar(id, nombre, desc, puesto, v1, v2, v3, cuerpo, cabello, piel, juegoId) {
+    const modal = document.getElementById('modal-editar');
+    document.getElementById('edit-char-id').value = id;
+    document.getElementById('edit-char-name').value = nombre;
+    document.getElementById('edit-char-desc').value = desc || '';
+    document.getElementById('edit-char-puesto').value = puesto;
+    document.getElementById('edit-char-v1').value = v1 || 0;
+    document.getElementById('edit-char-v2').value = v2 || 0;
+    document.getElementById('edit-char-v3').value = v3 || 0;
+    document.getElementById('edit-char-cuerpo').value = (cuerpo && cuerpo !== '-') ? cuerpo : '';
+    document.getElementById('edit-char-cabello').value = (cabello && cabello !== '-') ? cabello : '';
+    document.getElementById('edit-char-piel').value = (piel && piel !== '-') ? piel : '';
+    
+    const juegoSelect = document.getElementById('edit-char-juego');
+    if (juegoSelect && juegoId) {
+      juegoSelect.value = juegoId;
+    }
+
+    if (modal) modal.classList.add('open');
+  }
+
+  function cerrarModalEditar(e) {
+    if (e && e.target !== e.currentTarget && !e.target.closest('.modal-header button') && !e.target.closest('.modal-footer button')) {
+      return;
+    }
+    const modal = document.getElementById('modal-editar');
+    if (modal) modal.classList.remove('open');
+  }
+
+  async function guardarEdicionPersonaje(e) {
+    e.preventDefault();
+    const id = document.getElementById('edit-char-id').value;
+    const btn = document.getElementById('btn-save-edit');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Guardando...';
+    }
+
+    const payload = {
+      nombre: document.getElementById('edit-char-name').value.trim(),
+      caracteristica: document.getElementById('edit-char-desc').value.trim(),
+      puesto: parseInt(document.getElementById('edit-char-puesto').value, 10),
+      valor1: parseInt(document.getElementById('edit-char-v1').value, 10),
+      valor2: parseInt(document.getElementById('edit-char-v2').value, 10),
+      valor3: parseInt(document.getElementById('edit-char-v3').value, 10),
+      cuerpo: document.getElementById('edit-char-cuerpo').value.trim(),
+      cabello: document.getElementById('edit-char-cabello').value.trim(),
+      piel: document.getElementById('edit-char-piel').value.trim(),
+      juego_id: parseInt(document.getElementById('edit-char-juego').value, 10),
+    };
+
+    try {
+      const res = await fetch(`/personajes/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.detail || 'Error al actualizar personaje');
+      }
+      location.reload();
+    } catch (err) {
+      alert(err.message || 'Error al guardar los cambios.');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>Guardar cambios';
+      }
+    }
+  }
+
+  // Cerrar modales con tecla Escape
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      const modal = document.getElementById('modal-detalles');
-      if (modal && modal.classList.contains('open')) {
-        modal.classList.remove('open');
-      }
+      ['modal-detalles', 'modal-destacados', 'modal-editar'].forEach(id => {
+        const m = document.getElementById(id);
+        if (m && m.classList.contains('open')) {
+          m.classList.remove('open');
+        }
+      });
     }
   });
 

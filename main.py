@@ -150,9 +150,11 @@ async def view_dashboard(request: Request):
 async def view_tablas(request: Request):
     if templates:
         from src.services.personaje import obtener_todos_los_personajes_service
+        from src.services.juegos import obtener_todos_los_juegos_service
         from src.transformers.personaje_transformer import transform_personajes
         raw_personajes = obtener_todos_los_personajes_service()
         personajes = transform_personajes(raw_personajes)
+        juegos = obtener_todos_los_juegos_service()
         return templates.TemplateResponse(
             request=request,
             name="tablas.html",
@@ -160,6 +162,7 @@ async def view_tablas(request: Request):
                 "active_page": "tablas",
                 "personajes": personajes,
                 "total_personajes": len(personajes),
+                "juegos": juegos,
             },
         )
     return HTMLResponse("<h1>Tablas</h1><p>Motor de plantillas no disponible.</p>")
