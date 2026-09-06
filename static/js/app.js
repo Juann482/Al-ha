@@ -58,7 +58,7 @@ function openLightbox(url, type) {
   if (type === 'video') {
     holder.innerHTML = `
       <div class="lightbox-video-wrapper">
-        <video src="${url}" autoplay loop muted playsinline></video>
+        <video src="${url}" autoplay loop muted playsinline controls></video>
         <button class="lightbox-fs-btn" type="button" title="Pantalla completa" aria-label="Pantalla completa" onclick="toggleFullscreenVideo(this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>

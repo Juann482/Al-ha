@@ -1350,7 +1350,7 @@ table.table-centered .table-actions-group {
   display: none;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 100000;
   padding: 30px;
 }
 
@@ -1364,7 +1364,7 @@ table.table-centered .table-actions-group {
   top: 22px;
   right: 26px;
   color: #fff;
-  z-index: 1010;
+  z-index: 100010;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.15);
   transition: background 0.18s ease, transform 0.18s ease;
@@ -1383,7 +1383,7 @@ table.table-centered .table-actions-group {
   max-width: 95vw;
   max-height: 90vh;
   position: relative;
-  z-index: 1005;
+  z-index: 100005;
 }
 
 .lightbox-main{

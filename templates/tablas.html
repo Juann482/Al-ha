@@ -210,12 +210,17 @@
 
 {% block extra_modals %}
 <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
-  <button class="icon-btn lightbox-close" aria-label="Cerrar visor">
+  <button class="icon-btn lightbox-close" id="lightbox-close-btn" aria-label="Cerrar visor" onclick="closeLightbox(null, true)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>
     </svg>
   </button>
-  <div id="lightbox-media"></div>
+  <div class="lightbox-container" id="lightbox-container" onclick="event.stopPropagation()">
+    <div class="lightbox-main" id="lightbox-main">
+      <div id="lightbox-media"></div>
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+  </div>
 </div>
 
 <!-- Modal interactivo de detalles de personaje (Ficha técnica) -->
@@ -847,9 +852,14 @@
     }
   }
 
-  // Cerrar modales con tecla Escape
+  // Cerrar modales con tecla Escape (priorizando lightbox)
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const lightbox = document.getElementById('lightbox');
+      if (lightbox && lightbox.classList.contains('open')) {
+        closeLightbox(null, true);
+        return;
+      }
       ['modal-detalles', 'modal-destacados', 'modal-editar'].forEach(id => {
         const m = document.getElementById(id);
         if (m && m.classList.contains('open')) {
