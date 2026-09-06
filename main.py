@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from typing import Optional, Union
 
-from fastapi import FastAPI, Request, status, Query
+from fastapi import FastAPI, Request, status, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -142,6 +142,7 @@ async def view_galeria(request: Request):
 # ------------------------------------------------------------------------------
 @app.get("/api/media", tags=["Galería"])
 def get_galeria_media(
+    response: Response,
     category: str = Query(
         "personajes",
         description="Filtro de categoría: 'personajes', 'juegos', 'destacados' o 'todos'",
@@ -157,6 +158,8 @@ def get_galeria_media(
     - **destacados**: Todos los momentos destacados (fotos y videos) de los personajes.
     - **todos**: Colección combinada de todas las categorías.
     """
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
     return obtener_media_galeria_service(category=category, page=page, per_page=per_page, search=q)
 
 

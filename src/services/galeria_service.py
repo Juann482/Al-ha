@@ -105,29 +105,48 @@ def obtener_media_galeria_service(
                             "category": "personajes",
                             "badge": juego or "Personaje",
                             "puesto": r.get("puesto"),
+                            "personaje_id": r["id"],
                         })
 
                 elif cat in ("juegos", "juego"):
                     if has_search:
-                        cur.execute("SELECT COUNT(*) as c FROM juegos WHERE nombre LIKE %s", (pattern,))
+                        cur.execute(
+                            """
+                            SELECT COUNT(*) as c 
+                            FROM juegos j 
+                            LEFT JOIN correo c ON j.correo_id = c.id 
+                            WHERE j.nombre LIKE %s OR c.email LIKE %s
+                            """,
+                            (pattern, pattern),
+                        )
                         total_count = int(cur.fetchone()["c"] or 0)
                         cur.execute(
                             """
-                            SELECT id, nombre, imagen, puesto, calificacion, puntos
-                            FROM juegos
-                            WHERE nombre LIKE %s
-                            ORDER BY CAST(puesto AS UNSIGNED) ASC, id ASC
+                            SELECT j.id, j.nombre, j.imagen, j.puesto, j.calificacion, j.puntos,
+                                   c.email as correo,
+                                   (SELECT COUNT(*) FROM personaje p WHERE p.juego_id = j.id) as cant_personajes,
+                                   (SELECT p2.nombre FROM personaje p2 WHERE p2.juego_id = j.id ORDER BY p2.total DESC, p2.id ASC LIMIT 1) as top_personaje,
+                                   (SELECT p2.total FROM personaje p2 WHERE p2.juego_id = j.id ORDER BY p2.total DESC, p2.id ASC LIMIT 1) as top_puntos
+                            FROM juegos j
+                            LEFT JOIN correo c ON j.correo_id = c.id
+                            WHERE j.nombre LIKE %s OR c.email LIKE %s
+                            ORDER BY CAST(j.puesto AS UNSIGNED) ASC, j.id ASC
                             LIMIT %s OFFSET %s
                             """,
-                            (pattern, per_page, offset),
+                            (pattern, pattern, per_page, offset),
                         )
                     else:
                         total_count = conteos["juegos"]
                         cur.execute(
                             """
-                            SELECT id, nombre, imagen, puesto, calificacion, puntos
-                            FROM juegos
-                            ORDER BY CAST(puesto AS UNSIGNED) ASC, id ASC
+                            SELECT j.id, j.nombre, j.imagen, j.puesto, j.calificacion, j.puntos,
+                                   c.email as correo,
+                                   (SELECT COUNT(*) FROM personaje p WHERE p.juego_id = j.id) as cant_personajes,
+                                   (SELECT p2.nombre FROM personaje p2 WHERE p2.juego_id = j.id ORDER BY p2.total DESC, p2.id ASC LIMIT 1) as top_personaje,
+                                   (SELECT p2.total FROM personaje p2 WHERE p2.juego_id = j.id ORDER BY p2.total DESC, p2.id ASC LIMIT 1) as top_puntos
+                            FROM juegos j
+                            LEFT JOIN correo c ON j.correo_id = c.id
+                            ORDER BY CAST(j.puesto AS UNSIGNED) ASC, j.id ASC
                             LIMIT %s OFFSET %s
                             """,
                             (per_page, offset),
@@ -138,6 +157,8 @@ def obtener_media_galeria_service(
                         calif = r.get("calificacion")
                         puntos = r.get("puntos")
                         puntos_str = f"{round(float(puntos), 1)}" if puntos is not None else "-"
+                        top_pts = r.get("top_puntos")
+                        top_pts_str = f"{round(float(top_pts), 1)}" if top_pts is not None else "-"
                         items.append({
                             "id": f"juego-{r['id']}",
                             "type": "image",
@@ -151,6 +172,10 @@ def obtener_media_galeria_service(
                             "puesto": r.get("puesto"),
                             "calificacion": calif,
                             "puntos": puntos_str,
+                            "correo": r.get("correo") or "Sin correo",
+                            "cant_personajes": int(r.get("cant_personajes") or 0),
+                            "top_personaje": r.get("top_personaje") or None,
+                            "top_puntos": top_pts_str,
                         })
 
                 elif cat in ("destacados", "destacado"):
@@ -206,6 +231,7 @@ def obtener_media_galeria_service(
                             "category": "destacados",
                             "badge": "Video" if is_video else "Destacado",
                             "puesto": r.get("id"),
+                            "personaje_id": r.get("personaje_id"),
                         })
 
                 else:  # "todos"
@@ -214,11 +240,11 @@ def obtener_media_galeria_service(
                             """
                             SELECT (
                                 (SELECT COUNT(*) FROM personaje p LEFT JOIN juegos j ON p.juego_id = j.id WHERE p.nombre LIKE %s OR j.nombre LIKE %s) +
-                                (SELECT COUNT(*) FROM juegos WHERE nombre LIKE %s) +
+                                (SELECT COUNT(*) FROM juegos j LEFT JOIN correo c ON j.correo_id = c.id WHERE j.nombre LIKE %s OR c.email LIKE %s) +
                                 (SELECT COUNT(*) FROM destacados d LEFT JOIN personaje p ON d.personaje_id = p.id WHERE p.nombre LIKE %s OR d.categoria LIKE %s)
                             ) as c
                             """,
-                            (pattern, pattern, pattern, pattern, pattern),
+                            (pattern, pattern, pattern, pattern, pattern, pattern),
                         )
                         total_count = int(cur.fetchone()["c"] or 0)
                         cur.execute(
@@ -229,7 +255,12 @@ def obtener_media_galeria_service(
                                     COALESCE(j.nombre, 'Personaje') as badge,
                                     p.puesto as puesto,
                                     NULL as calificacion,
-                                    p.total as puntos
+                                    p.total as puntos,
+                                    NULL as correo,
+                                    NULL as cant_personajes,
+                                    NULL as top_personaje,
+                                    NULL as top_puntos,
+                                    p.id as personaje_id
                              FROM personaje p
                              LEFT JOIN juegos j ON p.juego_id = j.id
                              WHERE p.nombre LIKE %s OR j.nombre LIKE %s)
@@ -240,9 +271,15 @@ def obtener_media_galeria_service(
                                     'Juego' as badge,
                                     j.puesto as puesto,
                                     j.calificacion as calificacion,
-                                    j.puntos as puntos
+                                    j.puntos as puntos,
+                                    c.email as correo,
+                                    (SELECT COUNT(*) FROM personaje p WHERE p.juego_id = j.id) as cant_personajes,
+                                    (SELECT p2.nombre FROM personaje p2 WHERE p2.juego_id = j.id ORDER BY p2.total DESC, p2.id ASC LIMIT 1) as top_personaje,
+                                    (SELECT p2.total FROM personaje p2 WHERE p2.juego_id = j.id ORDER BY p2.total DESC, p2.id ASC LIMIT 1) as top_puntos,
+                                    NULL as personaje_id
                              FROM juegos j
-                             WHERE j.nombre LIKE %s)
+                             LEFT JOIN correo c ON j.correo_id = c.id
+                             WHERE j.nombre LIKE %s OR c.email LIKE %s)
                             UNION ALL
                             (SELECT 'destacados' as origen, d.id, 
                                     CONCAT('Destacado #', d.id, ' — ', d.categoria) as titulo, 
@@ -252,13 +289,18 @@ def obtener_media_galeria_service(
                                     'Destacado' as badge,
                                     d.id as puesto,
                                     NULL as calificacion,
-                                    NULL as puntos
+                                    NULL as puntos,
+                                    NULL as correo,
+                                    NULL as cant_personajes,
+                                    NULL as top_personaje,
+                                    NULL as top_puntos,
+                                    d.personaje_id as personaje_id
                              FROM destacados d
                              LEFT JOIN personaje p ON d.personaje_id = p.id
                              WHERE p.nombre LIKE %s OR d.categoria LIKE %s)
                             LIMIT %s OFFSET %s
                             """,
-                            (pattern, pattern, pattern, pattern, pattern, per_page, offset),
+                            (pattern, pattern, pattern, pattern, pattern, pattern, per_page, offset),
                         )
                     else:
                         total_count = conteos["todos"]
@@ -270,7 +312,12 @@ def obtener_media_galeria_service(
                                     COALESCE(j.nombre, 'Personaje') as badge,
                                     p.puesto as puesto,
                                     NULL as calificacion,
-                                    p.total as puntos
+                                    p.total as puntos,
+                                    NULL as correo,
+                                    NULL as cant_personajes,
+                                    NULL as top_personaje,
+                                    NULL as top_puntos,
+                                    p.id as personaje_id
                              FROM personaje p
                              LEFT JOIN juegos j ON p.juego_id = j.id)
                             UNION ALL
@@ -280,8 +327,14 @@ def obtener_media_galeria_service(
                                     'Juego' as badge,
                                     j.puesto as puesto,
                                     j.calificacion as calificacion,
-                                    j.puntos as puntos
-                             FROM juegos j)
+                                    j.puntos as puntos,
+                                    c.email as correo,
+                                    (SELECT COUNT(*) FROM personaje p WHERE p.juego_id = j.id) as cant_personajes,
+                                    (SELECT p2.nombre FROM personaje p2 WHERE p2.juego_id = j.id ORDER BY p2.total DESC, p2.id ASC LIMIT 1) as top_personaje,
+                                    (SELECT p2.total FROM personaje p2 WHERE p2.juego_id = j.id ORDER BY p2.total DESC, p2.id ASC LIMIT 1) as top_puntos,
+                                    NULL as personaje_id
+                             FROM juegos j
+                             LEFT JOIN correo c ON j.correo_id = c.id)
                             UNION ALL
                             (SELECT 'destacados' as origen, d.id, 
                                     CONCAT('Destacado #', d.id, ' — ', d.categoria) as titulo, 
@@ -291,7 +344,12 @@ def obtener_media_galeria_service(
                                     'Destacado' as badge,
                                     d.id as puesto,
                                     NULL as calificacion,
-                                    NULL as puntos
+                                    NULL as puntos,
+                                    NULL as correo,
+                                    NULL as cant_personajes,
+                                    NULL as top_personaje,
+                                    NULL as top_puntos,
+                                    d.personaje_id as personaje_id
                              FROM destacados d)
                             LIMIT %s OFFSET %s
                             """,
@@ -305,6 +363,8 @@ def obtener_media_galeria_service(
                         is_video = tipo_raw == "video" or img.lower().endswith((".webm", ".mp4", ".mov", ".mkv"))
                         pts = r.get("puntos")
                         pts_str = f"{round(float(pts), 1)}" if pts is not None else "-"
+                        top_pts = r.get("top_puntos")
+                        top_pts_str = f"{round(float(top_pts), 1)}" if top_pts is not None else "-"
                         items.append({
                             "id": f"{r['origen']}-{r['id']}",
                             "type": "video" if is_video else "image",
@@ -318,6 +378,11 @@ def obtener_media_galeria_service(
                             "puesto": r.get("puesto"),
                             "calificacion": r.get("calificacion"),
                             "puntos": pts_str,
+                            "correo": r.get("correo") or "Sin correo",
+                            "cant_personajes": int(r.get("cant_personajes") or 0) if r.get("cant_personajes") is not None else None,
+                            "top_personaje": r.get("top_personaje"),
+                            "top_puntos": top_pts_str,
+                            "personaje_id": r.get("personaje_id"),
                         })
 
     except Exception as e:
