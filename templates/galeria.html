@@ -17,7 +17,7 @@
     </div>
   </div>
 
-  <!-- Selector de Categorías Solicitadas -->
+  <!-- Selector de Categorías y Buscador -->
   <div class="gallery-toolbar">
     <div class="chip-row">
       <button class="chip on" data-value="personajes">
@@ -45,6 +45,21 @@
 
       <button class="chip" data-value="todos">
         Todos {% if conteos and conteos.todos %}({{ conteos.todos }}){% endif %}
+      </button>
+    </div>
+
+    <!-- Buscador en tiempo real -->
+    <div class="gallery-search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" id="gallery-search" class="gallery-search-input" placeholder="Buscar por nombre, juego o categoría..." autocomplete="off" />
+      <button id="gallery-search-clear" class="search-clear-btn" type="button" aria-label="Limpiar búsqueda" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
       </button>
     </div>
   </div>

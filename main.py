@@ -148,6 +148,7 @@ def get_galeria_media(
     ),
     page: int = Query(1, ge=1, description="Número de página"),
     per_page: int = Query(40, ge=1, le=100, description="Cantidad de elementos por lote"),
+    q: Optional[str] = Query(None, description="Término de búsqueda opcional"),
 ):
     """
     Retorna la colección paginada de archivos multimedia dividida por:
@@ -156,7 +157,7 @@ def get_galeria_media(
     - **destacados**: Todos los momentos destacados (fotos y videos) de los personajes.
     - **todos**: Colección combinada de todas las categorías.
     """
-    return obtener_media_galeria_service(category=category, page=page, per_page=per_page)
+    return obtener_media_galeria_service(category=category, page=page, per_page=per_page, search=q)
 
 
 @app.get("/login", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)

@@ -29,7 +29,8 @@ def obtener_conteos_galeria_db() -> Dict[str, int]:
 def obtener_media_galeria_service(
     category: str = "personajes",
     page: int = 1,
-    per_page: int = 40
+    per_page: int = 40,
+    search: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Consulta paginada para la galería multimedia según la categoría solicitada:
@@ -37,11 +38,15 @@ def obtener_media_galeria_service(
     - 'juegos': Todos los juegos con sus portadas y calificaciones.
     - 'destacados': Todos los momentos destacados (imágenes y videos) de los personajes.
     - 'todos': Colección combinada de todas las categorías.
+    Soporta búsqueda opcional por texto (search / q).
     """
     page = max(1, page)
     per_page = max(1, min(100, per_page))
     offset = (page - 1) * per_page
     cat = (category or "personajes").strip().lower()
+    q = (search or "").strip()
+    has_search = bool(q)
+    pattern = f"%{q}%" if has_search else None
 
     items: List[Dict[str, Any]] = []
     total_count = 0
@@ -51,17 +56,40 @@ def obtener_media_galeria_service(
         with GET_DB_CONNECTION() as conn:
             with conn.cursor() as cur:
                 if cat in ("personajes", "personaje"):
-                    total_count = conteos["personajes"]
-                    cur.execute(
-                        """
-                        SELECT p.id, p.nombre, p.imagen, p.puesto, p.total, j.nombre as juego_nombre
-                        FROM personaje p
-                        LEFT JOIN juegos j ON p.juego_id = j.id
-                        ORDER BY p.puesto ASC, p.id ASC
-                        LIMIT %s OFFSET %s
-                        """,
-                        (per_page, offset),
-                    )
+                    if has_search:
+                        cur.execute(
+                            """
+                            SELECT COUNT(*) as c 
+                            FROM personaje p 
+                            LEFT JOIN juegos j ON p.juego_id = j.id 
+                            WHERE p.nombre LIKE %s OR j.nombre LIKE %s
+                            """,
+                            (pattern, pattern),
+                        )
+                        total_count = int(cur.fetchone()["c"] or 0)
+                        cur.execute(
+                            """
+                            SELECT p.id, p.nombre, p.imagen, p.puesto, p.total, j.nombre as juego_nombre
+                            FROM personaje p
+                            LEFT JOIN juegos j ON p.juego_id = j.id
+                            WHERE p.nombre LIKE %s OR j.nombre LIKE %s
+                            ORDER BY p.puesto ASC, p.id ASC
+                            LIMIT %s OFFSET %s
+                            """,
+                            (pattern, pattern, per_page, offset),
+                        )
+                    else:
+                        total_count = conteos["personajes"]
+                        cur.execute(
+                            """
+                            SELECT p.id, p.nombre, p.imagen, p.puesto, p.total, j.nombre as juego_nombre
+                            FROM personaje p
+                            LEFT JOIN juegos j ON p.juego_id = j.id
+                            ORDER BY p.puesto ASC, p.id ASC
+                            LIMIT %s OFFSET %s
+                            """,
+                            (per_page, offset),
+                        )
                     rows = cur.fetchall()
                     for r in rows:
                         img = (r.get("imagen") or "default.png").strip()
@@ -80,16 +108,30 @@ def obtener_media_galeria_service(
                         })
 
                 elif cat in ("juegos", "juego"):
-                    total_count = conteos["juegos"]
-                    cur.execute(
-                        """
-                        SELECT id, nombre, imagen, puesto, calificacion, puntos
-                        FROM juegos
-                        ORDER BY CAST(puesto AS UNSIGNED) ASC, id ASC
-                        LIMIT %s OFFSET %s
-                        """,
-                        (per_page, offset),
-                    )
+                    if has_search:
+                        cur.execute("SELECT COUNT(*) as c FROM juegos WHERE nombre LIKE %s", (pattern,))
+                        total_count = int(cur.fetchone()["c"] or 0)
+                        cur.execute(
+                            """
+                            SELECT id, nombre, imagen, puesto, calificacion, puntos
+                            FROM juegos
+                            WHERE nombre LIKE %s
+                            ORDER BY CAST(puesto AS UNSIGNED) ASC, id ASC
+                            LIMIT %s OFFSET %s
+                            """,
+                            (pattern, per_page, offset),
+                        )
+                    else:
+                        total_count = conteos["juegos"]
+                        cur.execute(
+                            """
+                            SELECT id, nombre, imagen, puesto, calificacion, puntos
+                            FROM juegos
+                            ORDER BY CAST(puesto AS UNSIGNED) ASC, id ASC
+                            LIMIT %s OFFSET %s
+                            """,
+                            (per_page, offset),
+                        )
                     rows = cur.fetchall()
                     for r in rows:
                         img = (r.get("imagen") or "default.png").strip()
@@ -105,22 +147,47 @@ def obtener_media_galeria_service(
                             "subtitle": f"Puesto #{r.get('puesto', '-')} · Calificación: {calif or '-'}/5",
                             "meta": f"Puntos: {puntos_str}",
                             "category": "juegos",
-                            "badge": "Juego",
+                            "badge": f"★ {calif}/5" if calif else "Juego",
                             "puesto": r.get("puesto"),
+                            "calificacion": calif,
+                            "puntos": puntos_str,
                         })
 
                 elif cat in ("destacados", "destacado"):
-                    total_count = conteos["destacados"]
-                    cur.execute(
-                        """
-                        SELECT d.id, d.categoria, d.imagen, d.tipo, d.personaje_id, p.nombre as personaje_nombre
-                        FROM destacados d
-                        LEFT JOIN personaje p ON d.personaje_id = p.id
-                        ORDER BY d.id DESC
-                        LIMIT %s OFFSET %s
-                        """,
-                        (per_page, offset),
-                    )
+                    if has_search:
+                        cur.execute(
+                            """
+                            SELECT COUNT(*) as c 
+                            FROM destacados d 
+                            LEFT JOIN personaje p ON d.personaje_id = p.id 
+                            WHERE p.nombre LIKE %s OR d.categoria LIKE %s
+                            """,
+                            (pattern, pattern),
+                        )
+                        total_count = int(cur.fetchone()["c"] or 0)
+                        cur.execute(
+                            """
+                            SELECT d.id, d.categoria, d.imagen, d.tipo, d.personaje_id, p.nombre as personaje_nombre
+                            FROM destacados d
+                            LEFT JOIN personaje p ON d.personaje_id = p.id
+                            WHERE p.nombre LIKE %s OR d.categoria LIKE %s
+                            ORDER BY d.id DESC
+                            LIMIT %s OFFSET %s
+                            """,
+                            (pattern, pattern, per_page, offset),
+                        )
+                    else:
+                        total_count = conteos["destacados"]
+                        cur.execute(
+                            """
+                            SELECT d.id, d.categoria, d.imagen, d.tipo, d.personaje_id, p.nombre as personaje_nombre
+                            FROM destacados d
+                            LEFT JOIN personaje p ON d.personaje_id = p.id
+                            ORDER BY d.id DESC
+                            LIMIT %s OFFSET %s
+                            """,
+                            (per_page, offset),
+                        )
                     rows = cur.fetchall()
                     for r in rows:
                         img = (r.get("imagen") or "default.png").strip()
@@ -142,42 +209,102 @@ def obtener_media_galeria_service(
                         })
 
                 else:  # "todos"
-                    total_count = conteos["todos"]
-                    cur.execute(
-                        """
-                        (SELECT 'personajes' as origen, p.id, p.nombre as titulo, p.imagen, 
-                                CONCAT('Puesto #', p.puesto, ' · Puntos: ', p.total) as subtitulo,
-                                'image' as tipo, '/imagenes/retratos/' as ruta_base,
-                                COALESCE(j.nombre, 'Personaje') as badge,
-                                p.puesto as puesto
-                         FROM personaje p
-                         LEFT JOIN juegos j ON p.juego_id = j.id)
-                        UNION ALL
-                        (SELECT 'juegos' as origen, j.id, j.nombre as titulo, j.imagen,
-                                CONCAT('Puesto #', j.puesto, ' · Calificación: ', j.calificacion) as subtitulo,
-                                'image' as tipo, '/imagenes/retratos/' as ruta_base,
-                                'Juego' as badge,
-                                j.puesto as puesto
-                         FROM juegos j)
-                        UNION ALL
-                        (SELECT 'destacados' as origen, d.id, 
-                                CONCAT('Destacado #', d.id, ' — ', d.categoria) as titulo, 
-                                d.imagen, CONCAT('Categoría: ', d.categoria) as subtitulo,
-                                IF(d.tipo = 'video', 'video', 'image') as tipo,
-                                '/imagenes/destacados/' as ruta_base,
-                                'Destacado' as badge,
-                                d.id as puesto
-                         FROM destacados d)
-                        LIMIT %s OFFSET %s
-                        """,
-                        (per_page, offset),
-                    )
+                    if has_search:
+                        cur.execute(
+                            """
+                            SELECT (
+                                (SELECT COUNT(*) FROM personaje p LEFT JOIN juegos j ON p.juego_id = j.id WHERE p.nombre LIKE %s OR j.nombre LIKE %s) +
+                                (SELECT COUNT(*) FROM juegos WHERE nombre LIKE %s) +
+                                (SELECT COUNT(*) FROM destacados d LEFT JOIN personaje p ON d.personaje_id = p.id WHERE p.nombre LIKE %s OR d.categoria LIKE %s)
+                            ) as c
+                            """,
+                            (pattern, pattern, pattern, pattern, pattern),
+                        )
+                        total_count = int(cur.fetchone()["c"] or 0)
+                        cur.execute(
+                            """
+                            (SELECT 'personajes' as origen, p.id, p.nombre as titulo, p.imagen, 
+                                    CONCAT('Puesto #', p.puesto, ' · Puntos: ', p.total) as subtitulo,
+                                    'image' as tipo, '/imagenes/retratos/' as ruta_base,
+                                    COALESCE(j.nombre, 'Personaje') as badge,
+                                    p.puesto as puesto,
+                                    NULL as calificacion,
+                                    p.total as puntos
+                             FROM personaje p
+                             LEFT JOIN juegos j ON p.juego_id = j.id
+                             WHERE p.nombre LIKE %s OR j.nombre LIKE %s)
+                            UNION ALL
+                            (SELECT 'juegos' as origen, j.id, j.nombre as titulo, j.imagen,
+                                    CONCAT('Puesto #', j.puesto, ' · Calificación: ', j.calificacion) as subtitulo,
+                                    'image' as tipo, '/imagenes/retratos/' as ruta_base,
+                                    'Juego' as badge,
+                                    j.puesto as puesto,
+                                    j.calificacion as calificacion,
+                                    j.puntos as puntos
+                             FROM juegos j
+                             WHERE j.nombre LIKE %s)
+                            UNION ALL
+                            (SELECT 'destacados' as origen, d.id, 
+                                    CONCAT('Destacado #', d.id, ' — ', d.categoria) as titulo, 
+                                    d.imagen, CONCAT('Categoría: ', d.categoria) as subtitulo,
+                                    IF(d.tipo = 'video', 'video', 'image') as tipo,
+                                    '/imagenes/destacados/' as ruta_base,
+                                    'Destacado' as badge,
+                                    d.id as puesto,
+                                    NULL as calificacion,
+                                    NULL as puntos
+                             FROM destacados d
+                             LEFT JOIN personaje p ON d.personaje_id = p.id
+                             WHERE p.nombre LIKE %s OR d.categoria LIKE %s)
+                            LIMIT %s OFFSET %s
+                            """,
+                            (pattern, pattern, pattern, pattern, pattern, per_page, offset),
+                        )
+                    else:
+                        total_count = conteos["todos"]
+                        cur.execute(
+                            """
+                            (SELECT 'personajes' as origen, p.id, p.nombre as titulo, p.imagen, 
+                                    CONCAT('Puesto #', p.puesto, ' · Puntos: ', p.total) as subtitulo,
+                                    'image' as tipo, '/imagenes/retratos/' as ruta_base,
+                                    COALESCE(j.nombre, 'Personaje') as badge,
+                                    p.puesto as puesto,
+                                    NULL as calificacion,
+                                    p.total as puntos
+                             FROM personaje p
+                             LEFT JOIN juegos j ON p.juego_id = j.id)
+                            UNION ALL
+                            (SELECT 'juegos' as origen, j.id, j.nombre as titulo, j.imagen,
+                                    CONCAT('Puesto #', j.puesto, ' · Calificación: ', j.calificacion) as subtitulo,
+                                    'image' as tipo, '/imagenes/retratos/' as ruta_base,
+                                    'Juego' as badge,
+                                    j.puesto as puesto,
+                                    j.calificacion as calificacion,
+                                    j.puntos as puntos
+                             FROM juegos j)
+                            UNION ALL
+                            (SELECT 'destacados' as origen, d.id, 
+                                    CONCAT('Destacado #', d.id, ' — ', d.categoria) as titulo, 
+                                    d.imagen, CONCAT('Categoría: ', d.categoria) as subtitulo,
+                                    IF(d.tipo = 'video', 'video', 'image') as tipo,
+                                    '/imagenes/destacados/' as ruta_base,
+                                    'Destacado' as badge,
+                                    d.id as puesto,
+                                    NULL as calificacion,
+                                    NULL as puntos
+                             FROM destacados d)
+                            LIMIT %s OFFSET %s
+                            """,
+                            (per_page, offset),
+                        )
                     rows = cur.fetchall()
                     for r in rows:
                         img = (r.get("imagen") or "default.png").strip()
                         ruta_base = r.get("ruta_base") or "/imagenes/retratos/"
                         tipo_raw = str(r.get("tipo") or "image").lower()
                         is_video = tipo_raw == "video" or img.lower().endswith((".webm", ".mp4", ".mov", ".mkv"))
+                        pts = r.get("puntos")
+                        pts_str = f"{round(float(pts), 1)}" if pts is not None else "-"
                         items.append({
                             "id": f"{r['origen']}-{r['id']}",
                             "type": "video" if is_video else "image",
@@ -189,6 +316,8 @@ def obtener_media_galeria_service(
                             "category": r.get("origen"),
                             "badge": r.get("badge"),
                             "puesto": r.get("puesto"),
+                            "calificacion": r.get("calificacion"),
+                            "puntos": pts_str,
                         })
 
     except Exception as e:

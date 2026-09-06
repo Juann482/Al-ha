@@ -7,7 +7,9 @@ const API_URL = '/api/media';
 const PER_PAGE = 40;
 
 let page = 1;
-let category = 'personajes';
+const urlParams = new URLSearchParams(window.location.search);
+let category = urlParams.get('category') || 'personajes';
+let searchQuery = (urlParams.get('q') || '').trim();
 let loading = false;
 let hasMore = true;
 let totalLoaded = 0;
@@ -25,15 +27,31 @@ const descripciones = {
   todos: 'Mostrando toda la colección multimedia combinada.'
 };
 
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[m]);
+}
+
 function actualizarEncabezado() {
-  if (descEl && descripciones[category]) {
-    descEl.textContent = descripciones[category];
+  if (descEl) {
+    if (searchQuery) {
+      descEl.innerHTML = `Resultados para «<strong>${escapeHtml(searchQuery)}</strong>» en categoría <em>${category}</em>.`;
+    } else if (descripciones[category]) {
+      descEl.textContent = descripciones[category];
+    }
   }
   if (counterEl) {
     if (loading && totalLoaded === 0) {
-      counterEl.textContent = 'Cargando elementos...';
+      counterEl.textContent = searchQuery ? 'Buscando...' : 'Cargando elementos...';
     } else {
-      counterEl.textContent = `Mostrando ${totalLoaded} de ${totalServer}`;
+      counterEl.textContent = searchQuery
+        ? `Encontrados ${totalServer} (mostrando ${totalLoaded})`
+        : `Mostrando ${totalLoaded} de ${totalServer}`;
     }
   }
 }
@@ -58,17 +76,13 @@ const MEDAL_SVG = `<svg class="g-medal-icon" viewBox="0 0 24 24" fill="currentCo
 
 function renderItem(item) {
   const div = document.createElement('div');
-  div.className = 'g-item';
+  const isJuego = item.category === 'juegos';
+  div.className = `g-item ${isJuego ? 'is-juego' : ''}`;
 
   const isVideo = item.type === 'video';
   const mediaTag = isVideo
     ? `<video src="${item.thumbnail_url}" muted preload="metadata" playsinline></video><span class="g-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>`
     : `<img loading="lazy" src="${item.thumbnail_url}" alt="${item.title || ''}" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">`;
-
-  // Juego al que pertenece o etiqueta
-  const badgeHtml = item.badge
-    ? `<span class="g-tag" title="${item.badge}">${item.badge}</span>`
-    : '';
 
   // Puesto con icono de medalla sutil y pintado en hover
   const puestoNum = (item.puesto !== null && item.puesto !== undefined && item.puesto !== '') ? item.puesto : null;
@@ -83,17 +97,54 @@ function renderItem(item) {
     puestoBadge = `<span class="g-puesto-badge ${rankClass}">${MEDAL_SVG}<span>#${puestoNum}</span></span>`;
   }
 
-  div.innerHTML = `
-    ${mediaTag}
-    ${puestoBadge}
-    <div class="g-overlay">
-      <div>
-        ${badgeHtml}
-        <div class="g-title">${item.title || ''}</div>
-        <div class="g-sub">${item.subtitle || ''}</div>
+  if (isJuego) {
+    // Vista dedicada para juegos (Landscape 16:9 sin recortes + datos visibles)
+    const calif = (item.calificacion !== null && item.calificacion !== undefined) ? Number(item.calificacion).toFixed(1) : null;
+    const ratingBadge = calif ? `
+      <div class="g-rating-badge">
+        <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>${calif}</span>
       </div>
-    </div>
-  `;
+    ` : '';
+
+    const puntosVal = item.puntos || '-';
+
+    div.innerHTML = `
+      <div class="g-media-wrap">
+        ${mediaTag}
+        ${puestoBadge}
+        ${ratingBadge}
+      </div>
+      <div class="g-game-info">
+        <h4 class="g-game-title" title="${item.title || ''}">${item.title || 'Sin título'}</h4>
+        <div class="g-game-meta">
+          <span class="g-game-score">
+            Calificación: <strong>${calif ? calif + '/5' : '-'}</strong>
+          </span>
+          <span class="g-game-puntos">
+            <strong>${puntosVal}</strong> pts
+          </span>
+        </div>
+      </div>
+    `;
+  } else {
+    // Vista estándar para personajes y destacados
+    const badgeHtml = item.badge
+      ? `<span class="g-tag" title="${item.badge}">${item.badge}</span>`
+      : '';
+
+    div.innerHTML = `
+      ${mediaTag}
+      ${puestoBadge}
+      <div class="g-overlay">
+        <div>
+          ${badgeHtml}
+          <div class="g-title">${item.title || ''}</div>
+          <div class="g-sub">${item.subtitle || ''}</div>
+        </div>
+      </div>
+    `;
+  }
 
   div.addEventListener('click', () => openLightbox(item.url, item.type));
   return div;
@@ -106,7 +157,8 @@ async function loadNextPage() {
   actualizarEncabezado();
 
   try {
-    const res = await fetch(`${API_URL}?page=${page}&per_page=${PER_PAGE}&category=${encodeURIComponent(category)}`);
+    const qParam = searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : '';
+    const res = await fetch(`${API_URL}?page=${page}&per_page=${PER_PAGE}&category=${encodeURIComponent(category)}${qParam}`);
     const data = await res.json();
     clearSkeletons();
 
@@ -114,7 +166,16 @@ async function loadNextPage() {
 
     if (page === 1 && (!data.items || data.items.length === 0)) {
       totalLoaded = 0;
-      grid.innerHTML = '<div class="g-empty">No se encontraron elementos en esta categoría.</div>';
+      if (searchQuery) {
+        grid.innerHTML = `
+          <div class="g-empty" style="grid-column: 1 / -1; padding: 50px 20px;">
+            <p style="font-size:14px; margin-bottom:14px;">No se encontraron resultados para «<strong>${escapeHtml(searchQuery)}</strong>» en ${category}.</p>
+            <button class="btn btn-ghost" onclick="limpiarBusqueda()">Limpiar búsqueda</button>
+          </div>
+        `;
+      } else {
+        grid.innerHTML = '<div class="g-empty" style="grid-column: 1 / -1;">No se encontraron elementos en esta categoría.</div>';
+      }
       hasMore = false;
       actualizarEncabezado();
       return;
@@ -131,7 +192,7 @@ async function loadNextPage() {
     clearSkeletons();
     console.error('Error al cargar elementos de la galería:', err);
     if (page === 1) {
-      grid.innerHTML = '<div class="g-empty">Ocurrió un error al conectar con el servidor.</div>';
+      grid.innerHTML = '<div class="g-empty" style="grid-column: 1 / -1;">Ocurrió un error al conectar con el servidor.</div>';
     }
   } finally {
     loading = false;
@@ -144,6 +205,10 @@ function resetAndLoad() {
   hasMore = true;
   totalLoaded = 0;
   grid.innerHTML = '';
+  if (grid) {
+    grid.classList.toggle('mode-juegos', category === 'juegos');
+    grid.classList.toggle('mode-destacados', category === 'destacados');
+  }
   loadNextPage();
 }
 
@@ -156,6 +221,11 @@ const observer = new IntersectionObserver(entries => {
 
 if (sentinel) observer.observe(sentinel);
 
+// Sincronizar estado visual de los botones de categoría inicial
+document.querySelectorAll('.chip-row .chip').forEach(c => {
+  c.classList.toggle('on', c.dataset.value === category);
+});
+
 // Manejador del cambio de categoría (Personajes / Juegos / Destacados / Todos)
 document.querySelectorAll('.chip-row').forEach(row => {
   row.addEventListener('chip-change', e => {
@@ -164,5 +234,53 @@ document.querySelectorAll('.chip-row').forEach(row => {
   });
 });
 
-// Carga inicial por defecto con Personajes
+// -----------------------------------------------------------------------------
+// Control del Buscador en Vivo
+// -----------------------------------------------------------------------------
+const searchInput = document.getElementById('gallery-search');
+const searchClear = document.getElementById('gallery-search-clear');
+let debounceTimer = null;
+
+function limpiarBusqueda() {
+  if (searchInput) searchInput.value = '';
+  if (searchClear) searchClear.style.display = 'none';
+  searchQuery = '';
+  resetAndLoad();
+}
+
+window.limpiarBusqueda = limpiarBusqueda;
+
+if (searchInput) {
+  if (searchQuery) {
+    searchInput.value = searchQuery;
+    if (searchClear) searchClear.style.display = 'flex';
+  }
+
+  searchInput.addEventListener('input', e => {
+    const val = e.target.value;
+    if (searchClear) {
+      searchClear.style.display = val.trim() ? 'flex' : 'none';
+    }
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      searchQuery = val.trim();
+      resetAndLoad();
+    }, 280);
+  });
+
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      limpiarBusqueda();
+    }
+  });
+}
+
+if (searchClear) {
+  searchClear.addEventListener('click', () => {
+    limpiarBusqueda();
+    if (searchInput) searchInput.focus();
+  });
+}
+
+// Carga inicial
 resetAndLoad();
