@@ -432,64 +432,67 @@ tbody tr:last-child td{border-bottom:none;}
 
 .g-tag{
   display: inline-block;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 10.5px;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: .05em;
-  background: rgba(10, 10, 14, 0.75);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  letter-spacing: .04em;
   padding: 3px 8px;
-  border-radius: 4px;
+  border-radius: 6px;
   margin-bottom: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #f3f3f2;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.95);
+  color: #0f1015;
   max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color .25s ease, border-color .25s ease, box-shadow .25s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: transform .25s ease, background .25s ease, border-color .25s ease, box-shadow .25s ease, color .25s ease;
 }
 
-/* Color del nombre de la etiqueta según el puesto / puntaje */
+/* Mismo estilo idéntico de la etiqueta al puesto / medalla */
+/* Oro (>= 80 pts / Top 1) */
 .g-tag.top-1,
 .g-item.top-1 .g-tag{
-  color: #facc15;
-  border-color: rgba(250, 204, 21, 0.4);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 10px rgba(250, 204, 21, 0.35);
+  background: linear-gradient(135deg, #f59e0b 0%, #eab308 55%, #fde047 100%);
+  color: #1a1200 !important;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.55);
 }
 
+/* Plata (>= 60 pts / Top 2) */
 .g-tag.top-2,
 .g-item.top-2 .g-tag{
-  color: #e2e8f0;
-  border-color: rgba(226, 232, 240, 0.4);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 10px rgba(226, 232, 240, 0.35);
+  background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 55%, #cbd5e1 100%);
+  color: #0f172a !important;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 20px rgba(226, 232, 240, 0.5);
 }
 
+/* Bronce (>= 40 pts / Top 3) */
 .g-tag.top-3,
 .g-item.top-3 .g-tag{
-  color: #fb923c;
-  border-color: rgba(251, 146, 60, 0.4);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 10px rgba(251, 146, 60, 0.35);
+  background: linear-gradient(135deg, #fb923c 0%, #ea580c 55%, #c2410c 100%);
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 6px 20px rgba(234, 88, 12, 0.55);
 }
 
-/* Realce en hover de la tarjeta */
+/* Realce adicional al pasar el cursor */
+.g-item:hover .g-tag{
+  transform: translateY(-1px) scale(1.02);
+}
+
 .g-item.top-1:hover .g-tag{
-  color: #fef08a;
-  border-color: rgba(250, 204, 21, 0.7);
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.25);
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.7);
 }
 
 .g-item.top-2:hover .g-tag{
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.75);
-  box-shadow: 0 0 12px rgba(226, 232, 240, 0.25);
+  box-shadow: 0 6px 22px rgba(226, 232, 240, 0.65);
 }
 
 .g-item.top-3:hover .g-tag{
-  color: #fed7aa;
-  border-color: rgba(251, 146, 60, 0.7);
-  box-shadow: 0 0 12px rgba(251, 146, 60, 0.25);
+  box-shadow: 0 6px 22px rgba(234, 88, 12, 0.65);
 }
 .g-play{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;z-index:2;}
 .g-play svg{width:11px;height:11px;fill:#fff;}
