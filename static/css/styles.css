@@ -721,6 +721,171 @@ tbody tr:hover .tbl-puesto-badge.puesto-bronce {
   font-size: 11px;
 }
 
+/* ==========================================================================
+   Lista Vertical de Personajes en Modal de Juego
+   ========================================================================== */
+.modal-char-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-char-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-1);
+  padding: 10px 16px;
+  border-radius: 12px;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background 0.2s ease;
+}
+
+.modal-char-row:hover {
+  background: var(--surface-3);
+  border-color: var(--border-2);
+  transform: translateX(4px);
+}
+
+.modal-char-rank {
+  flex: 0 0 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--border-1);
+  padding-right: 12px;
+}
+
+.modal-char-avatar-wrap {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-2);
+  background: var(--surface-1);
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.modal-char-avatar-wrap:hover {
+  transform: scale(1.08);
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+}
+
+.modal-char-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.modal-char-avatar-zoom {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  color: #fff;
+  font-size: 13px;
+}
+
+.modal-char-avatar-wrap:hover .modal-char-avatar-zoom {
+  opacity: 1;
+}
+
+.modal-char-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.modal-char-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.modal-char-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-1);
+  letter-spacing: -0.01em;
+}
+
+.modal-char-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  font-size: 11px;
+}
+
+.modal-char-desc {
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 380px;
+  line-height: 1.3;
+}
+
+.modal-char-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+
+.modal-char-score {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  color: #818cf8;
+}
+
+.modal-char-v-pill {
+  font-size: 11px;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-1);
+  padding: 1px 7px;
+  border-radius: 4px;
+}
+
+.modal-char-v-pill strong {
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+.modal-char-attr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--text-3);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.modal-char-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 /* Tabla completamente centralizada */
 table.table-centered th,
 table.table-centered td {

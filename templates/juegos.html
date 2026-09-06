@@ -339,7 +339,7 @@
 
 <!-- Modal Interactivo: Lista de Personajes del Juego -->
 <div class="modal-overlay" id="modal-personajes" onclick="cerrarModalPersonajes(event)">
-  <div class="modal-box" style="max-width: 680px;" onclick="event.stopPropagation()">
+  <div class="modal-box" style="max-width: 750px;" onclick="event.stopPropagation()">
     <div class="modal-header">
       <h3 class="modal-title">
         <i class="fa-solid fa-gamepad" style="color:var(--text-3); font-size:14px;"></i>
@@ -737,31 +737,105 @@
           </div>
         `;
       } else {
-        let listHtml = '<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px;">';
+        function escapeHtml(str) {
+          if (!str) return '';
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+        }
+
+        function getStarsHtml(total) {
+          const pts = parseFloat(total || 0);
+          if (pts >= 80) {
+            return '<i class="fa-solid fa-star star-gold"></i><i class="fa-solid fa-star star-gold"></i><i class="fa-solid fa-star star-gold"></i><i class="fa-solid fa-star star-gold"></i><i class="fa-solid fa-star star-gold"></i>';
+          } else if (pts >= 60) {
+            return '<i class="fa-solid fa-star star-silver"></i><i class="fa-solid fa-star star-silver"></i><i class="fa-solid fa-star star-silver"></i><i class="fa-solid fa-star star-silver"></i><i class="fa-regular fa-star star-muted"></i>';
+          } else if (pts >= 40) {
+            return '<i class="fa-solid fa-star star-bronze"></i><i class="fa-solid fa-star star-bronze"></i><i class="fa-solid fa-star star-bronze"></i><i class="fa-regular fa-star star-muted"></i><i class="fa-regular fa-star star-muted"></i>';
+          } else if (pts >= 20) {
+            return '<i class="fa-solid fa-star star-accent"></i><i class="fa-solid fa-star star-accent"></i><i class="fa-regular fa-star star-muted"></i><i class="fa-regular fa-star star-muted"></i><i class="fa-regular fa-star star-muted"></i>';
+          } else {
+            return '<i class="fa-solid fa-star star-accent"></i><i class="fa-regular fa-star star-muted"></i><i class="fa-regular fa-star star-muted"></i><i class="fa-regular fa-star star-muted"></i><i class="fa-regular fa-star star-muted"></i>';
+          }
+        }
+
+        let listHtml = '<div class="modal-char-list">';
         items.forEach(p => {
           const imgUrl = p.imagen_url || '/imagenes/retratos/default.png';
+          const pts = parseFloat(p.total || 0);
+          const puestoClass = pts >= 80 ? 'puesto-oro' : pts >= 60 ? 'puesto-plata' : pts >= 40 ? 'puesto-bronce' : 'puesto-normal';
+          const charName = escapeHtml(p.nombre);
+          const cleanDesc = (!p.caracteristica || p.caracteristica.includes('Sin descripci') || p.caracteristica.includes('Ã')) 
+            ? 'Sin descripción' 
+            : escapeHtml(p.caracteristica);
+          const starsHtml = getStarsHtml(pts);
+
           listHtml += `
-            <div style="display:flex; align-items:center; gap:12px; background:var(--surface-2); border:1px solid var(--border-1); padding:10px 12px; border-radius:10px; transition:all 0.18s ease;">
-              <img 
-                src="${imgUrl}" 
-                alt="${p.nombre}" 
-                style="width:46px; height:46px; border-radius:8px; object-fit:cover; border:1px solid var(--border-2); cursor:pointer;" 
-                onclick="openLightbox('${imgUrl}', 'image')"
-                onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';"
+            <div class="modal-char-row">
+              <!-- Puesto con medalla a la izquierda para rápida identificación en lista -->
+              <div class="modal-char-rank" data-tooltip="Puesto ${p.puesto}">
+                <div class="tbl-puesto-badge ${puestoClass}">
+                  <i class="fa-solid fa-medal tbl-puesto-medal"></i>
+                  <span class="tbl-puesto-num">${p.puesto}</span>
+                </div>
+              </div>
+
+              <!-- Foto del personaje más grande y visible con zoom hover y visor lightbox -->
+              <div 
+                class="modal-char-avatar-wrap" 
+                onclick="openLightbox('${imgUrl}', 'image')" 
+                data-tooltip="Ampliar foto de ${charName}"
               >
-              <div style="flex:1; min-width:0;">
-                <div style="display:flex; align-items:center; gap:6px; margin-bottom:2px;">
-                  <span class="tbl-puesto-badge ${p.total >= 80 ? 'puesto-oro' : p.total >= 60 ? 'puesto-plata' : p.total >= 40 ? 'puesto-bronce' : 'puesto-normal'}" style="font-size:12px;">
-                    <i class="fa-solid fa-medal" style="font-size:11px;"></i>
-                    <span>${p.puesto}</span>
-                  </span>
-                  <strong style="font-size:13px; color:var(--text-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.nombre}</strong>
+                <img 
+                  src="${imgUrl}" 
+                  alt="${charName}" 
+                  class="modal-char-avatar-img"
+                  onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';"
+                >
+                <div class="modal-char-avatar-zoom">
+                  <i class="fa-solid fa-expand"></i>
                 </div>
-                <div style="font-size:11px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.caracteristica || 'Sin descripción'}</div>
-                <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
-                  <span style="font-size:11.5px; font-weight:700; color:#818cf8;">${p.total} pts</span>
-                  <span style="font-size:10.5px; color:var(--text-3);">· V1:${p.valor1 || 0} V2:${p.valor2 || 0} V3:${p.valor3 || 0}</span>
+              </div>
+
+              <!-- Información detallada del personaje -->
+              <div class="modal-char-details">
+                <div class="modal-char-header">
+                  <strong class="modal-char-name">${charName}</strong>
+                  <div class="modal-char-stars" data-tooltip="Calificación: ${p.total} pts">
+                    ${starsHtml}
+                  </div>
                 </div>
+                <div class="modal-char-desc">${cleanDesc}</div>
+                <div class="modal-char-metrics">
+                  <span class="modal-char-score">${p.total} pts</span>
+                  <span class="modal-char-v-pill">V1: <strong>${p.valor1 || 0}%</strong></span>
+                  <span class="modal-char-v-pill">V2: <strong>${p.valor2 || 0}%</strong></span>
+                  <span class="modal-char-v-pill">V3: <strong>${p.valor3 || 0}%</strong></span>
+                  ${p.cuerpo && p.cuerpo !== '-' ? `<span class="modal-char-attr-pill"><i class="fa-solid fa-person"></i> ${escapeHtml(p.cuerpo)}</span>` : ''}
+                </div>
+              </div>
+
+              <!-- Acciones directas -->
+              <div class="modal-char-actions">
+                <a 
+                  href="/tablas?q=${encodeURIComponent(p.nombre)}" 
+                  class="tbl-action-btn action-info" 
+                  data-tooltip="Ver en Ranking de Personajes"
+                  aria-label="Ver en tabla"
+                >
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+                <a 
+                  href="/galeria?q=${encodeURIComponent(p.nombre)}" 
+                  class="tbl-action-btn action-gallery" 
+                  data-tooltip="Buscar en Galería"
+                  aria-label="Galería"
+                >
+                  <i class="fa-solid fa-images"></i>
+                </a>
               </div>
             </div>
           `;
