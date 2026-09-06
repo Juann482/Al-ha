@@ -172,3 +172,55 @@ def reorganizar_puestos_personajes_service() -> Dict[str, Any]:
         "total_personajes": total_actualizados,
     }
 
+
+def obtener_metricas_puestos_personajes_service() -> Dict[str, Any]:
+    """
+    Retorna el conteo de personajes clasificados por puesto/medalla:
+    - Puesto dorado (>= 80 pts)
+    - Puesto plateado (>= 60 y < 80 pts)
+    - Puesto bronce (>= 40 y < 60 pts)
+    - Total de personajes
+    """
+    from database import GET_DB_CONNECTION
+    try:
+        with GET_DB_CONNECTION() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT 
+                        COUNT(*) as total_personajes,
+                        COALESCE(SUM(CASE WHEN total >= 80 THEN 1 ELSE 0 END), 0) as puesto_dorado,
+                        COALESCE(SUM(CASE WHEN total >= 60 AND total < 80 THEN 1 ELSE 0 END), 0) as puesto_plateado,
+                        COALESCE(SUM(CASE WHEN total >= 40 AND total < 60 THEN 1 ELSE 0 END), 0) as puesto_bronce
+                    FROM personaje
+                """)
+                fila = cur.fetchone() or {}
+                total = int(fila.get("total_personajes") or 0)
+                dorado = int(fila.get("puesto_dorado") or 0)
+                plateado = int(fila.get("puesto_plateado") or 0)
+                bronce = int(fila.get("puesto_bronce") or 0)
+
+                pct_dorado = round((dorado / total) * 100, 1) if total > 0 else 0.0
+                pct_plateado = round((plateado / total) * 100, 1) if total > 0 else 0.0
+                pct_bronce = round((bronce / total) * 100, 1) if total > 0 else 0.0
+
+                return {
+                    "total_personajes": total,
+                    "puesto_dorado": dorado,
+                    "puesto_plateado": plateado,
+                    "puesto_bronce": bronce,
+                    "pct_dorado": pct_dorado,
+                    "pct_plateado": pct_plateado,
+                    "pct_bronce": pct_bronce,
+                }
+    except Exception as e:
+        print(f"❌ Error al consultar métricas de puestos de personajes: {e}")
+        return {
+            "total_personajes": 0,
+            "puesto_dorado": 0,
+            "puesto_plateado": 0,
+            "puesto_bronce": 0,
+            "pct_dorado": 0.0,
+            "pct_plateado": 0.0,
+            "pct_bronce": 0.0,
+        }
+

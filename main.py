@@ -75,6 +75,62 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR)) if TEMPLATES_DIR.exist
 @app.get("/dashboard.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 async def view_dashboard(request: Request):
     if templates:
+        from src.services.personaje import obtener_metricas_puestos_personajes_service
+        metricas = obtener_metricas_puestos_personajes_service()
+        stats = [
+            {
+                "card_class": "card-gold",
+                "label": "Puesto dorado",
+                "delta": f"{metricas['pct_dorado']}%" if metricas.get("pct_dorado") else "≥80 pts",
+                "delta_class": "gold",
+                "valor": str(metricas["puesto_dorado"]),
+                "gradient_id": "spark-gold",
+                "stop_color": "#f59e0b",
+                "stroke_color": "#facc15",
+                "spark_d": "M0,22 L14,17 L28,19 L42,10 L56,13 L70,6 L84,9 L100,3",
+                "fill_d": "M0,22 L14,17 L28,19 L42,10 L56,13 L70,6 L84,9 L100,3 L100,28 L0,28 Z",
+                "has_gradient": True,
+            },
+            {
+                "card_class": "card-silver",
+                "label": "Puesto plateado",
+                "delta": f"{metricas['pct_plateado']}%" if metricas.get("pct_plateado") else "≥60 pts",
+                "delta_class": "silver",
+                "valor": str(metricas["puesto_plateado"]),
+                "gradient_id": "spark-silver",
+                "stop_color": "#e2e8f0",
+                "stroke_color": "#cbd5e1",
+                "spark_d": "M0,20 L14,20 L28,15 L42,16 L56,11 L70,12 L84,7 L100,8",
+                "fill_d": "M0,20 L14,20 L28,15 L42,16 L56,11 L70,12 L84,7 L100,8 L100,28 L0,28 Z",
+                "has_gradient": True,
+            },
+            {
+                "card_class": "card-bronze",
+                "label": "Puesto bronce",
+                "delta": f"{metricas['pct_bronce']}%" if metricas.get("pct_bronce") else "≥40 pts",
+                "delta_class": "bronze",
+                "valor": str(metricas["puesto_bronce"]),
+                "gradient_id": "spark-bronze",
+                "stop_color": "#ea580c",
+                "stroke_color": "#fb923c",
+                "spark_d": "M0,14 L14,15 L28,12 L42,18 L56,16 L70,13 L84,14 L100,10",
+                "fill_d": "M0,14 L14,15 L28,12 L42,18 L56,16 L70,13 L84,14 L100,10 L100,28 L0,28 Z",
+                "has_gradient": True,
+            },
+            {
+                "card_class": "card-total",
+                "label": "Total de personajes",
+                "delta": "100%",
+                "delta_class": "total",
+                "valor": str(metricas["total_personajes"]),
+                "gradient_id": "spark-total",
+                "stop_color": "#6366f1",
+                "stroke_color": "#818cf8",
+                "spark_d": "M0,18 L14,12 L28,15 L42,9 L56,12 L70,7 L84,11 L100,4",
+                "fill_d": "M0,18 L14,12 L28,15 L42,9 L56,12 L70,7 L84,11 L100,4 L100,28 L0,28 Z",
+                "has_gradient": True,
+            },
+        ]
         return templates.TemplateResponse(
             request=request,
             name="dashboard.html",
@@ -82,6 +138,8 @@ async def view_dashboard(request: Request):
                 "active_page": "dashboard",
                 "nombre_usuario": "Ana",
                 "fecha_hoy": "4 de septiembre",
+                "metricas": metricas,
+                "stats": stats,
             },
         )
     return HTMLResponse("<h1>Dashboard</h1><p>Motor de plantillas no disponible.</p>")

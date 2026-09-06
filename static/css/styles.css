@@ -141,11 +141,71 @@ main{max-width:1180px;margin:0 auto;padding:34px 24px 80px;}
 
 /* ---------- dashboard ---------- */
 .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px;}
-.stat-card{padding:18px 20px;}
+.stat-card{
+  padding:18px 20px;
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.stat-card:hover{
+  transform: translateY(-2px);
+}
 .stat-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
-.stat-label{font-size:12.5px;color:var(--text-2);}
-.stat-delta{font-size:11.5px;padding:3px 7px;border-radius:20px;border:1px solid var(--border-2);color:var(--text-2);}
+.stat-label{font-size:12.5px;color:var(--text-2);font-weight:500;}
+.stat-delta{font-size:11.5px;padding:3px 8px;border-radius:20px;border:1px solid var(--border-2);color:var(--text-2);font-weight:600;display:inline-flex;align-items:center;letter-spacing:.01em;}
 .stat-delta.up{color:#dcdcda;border-color:#4a4a50;}
+
+/* Acentos temáticos para tarjetas de puesto */
+.stat-delta.gold{
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.45);
+  background: rgba(250, 204, 21, 0.12);
+}
+.stat-card.card-gold:hover{
+  border-color: rgba(250, 204, 21, 0.45);
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.12);
+}
+.stat-card.card-gold .stat-value{
+  color: #fef08a;
+}
+
+.stat-delta.silver{
+  color: #e2e8f0;
+  border-color: rgba(226, 232, 240, 0.45);
+  background: rgba(226, 232, 240, 0.12);
+}
+.stat-card.card-silver:hover{
+  border-color: rgba(226, 232, 240, 0.45);
+  box-shadow: 0 8px 24px rgba(226, 232, 240, 0.1);
+}
+.stat-card.card-silver .stat-value{
+  color: #f8fafc;
+}
+
+.stat-delta.bronze{
+  color: #fed7aa;
+  border-color: rgba(251, 146, 60, 0.45);
+  background: rgba(251, 146, 60, 0.12);
+}
+.stat-card.card-bronze:hover{
+  border-color: rgba(251, 146, 60, 0.45);
+  box-shadow: 0 8px 24px rgba(234, 88, 12, 0.12);
+}
+.stat-card.card-bronze .stat-value{
+  color: #ffedd5;
+}
+
+.stat-delta.total{
+  color: #c7d2fe;
+  border-color: rgba(165, 180, 252, 0.45);
+  background: rgba(99, 102, 241, 0.12);
+}
+.stat-card.card-total:hover{
+  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.15);
+}
+.stat-card.card-total .stat-value{
+  color: #ffffff;
+}
+
 .stat-value{font-size:26px;font-weight:600;letter-spacing:-.01em;margin-bottom:10px;}
 .spark{width:100%;height:28px;display:block;}
 .spark path{fill:none;stroke:var(--text-3);stroke-width:1.6;}

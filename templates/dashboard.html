@@ -17,15 +17,8 @@
 
   <!-- Rejilla de Métricas Principales (Stats) -->
   <div class="stat-grid">
-    {% set default_stats = [
-      {'label': 'Ingresos', 'delta': '+12.4%', 'delta_class': 'up', 'valor': '$48.2k', 'spark_d': 'M0,22 L14,17 L28,19 L42,10 L56,13 L70,6 L84,9 L100,3', 'fill_d': 'M0,22 L14,17 L28,19 L42,10 L56,13 L70,6 L84,9 L100,3 L100,28 L0,28 Z', 'has_gradient': true},
-      {'label': 'Proyectos activos', 'delta': '+3', 'delta_class': 'up', 'valor': '27', 'spark_d': 'M0,20 L14,20 L28,15 L42,16 L56,11 L70,12 L84,7 L100,8', 'fill_d': 'M0,20 L14,20 L28,15 L42,16 L56,11 L70,12 L84,7 L100,8 L100,28 L0,28 Z'},
-      {'label': 'Clientes nuevos', 'delta': '−2', 'delta_class': '', 'valor': '14', 'spark_d': 'M0,10 L14,14 L28,12 L42,18 L56,15 L70,19 L84,17 L100,21', 'fill_d': 'M0,10 L14,14 L28,12 L42,18 L56,15 L70,19 L84,17 L100,21 L100,28 L0,28 Z'},
-      {'label': 'Horas facturadas', 'delta': '+8.1%', 'delta_class': 'up', 'valor': '312', 'spark_d': 'M0,18 L14,12 L28,15 L42,9 L56,12 L70,7 L84,11 L100,5', 'fill_d': 'M0,18 L14,12 L28,15 L42,9 L56,12 L70,7 L84,11 L100,5 L100,28 L0,28 Z'}
-    ] %}
-
-    {% for stat in stats | default(default_stats) %}
-    <div class="card stat-card">
+    {% for stat in stats %}
+    <div class="card stat-card {{ stat.card_class | default('') }}">
       <div class="stat-top">
         <span class="stat-label">{{ stat.label }}</span>
         <span class="stat-delta {{ stat.delta_class }}">{{ stat.delta }}</span>
@@ -34,14 +27,17 @@
       <svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none">
         {% if stat.has_gradient %}
         <defs>
-          <linearGradient id="sparkfade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#8a8a8a" stop-opacity=".35"/>
-            <stop offset="1" stop-color="#8a8a8a" stop-opacity="0"/>
+          <linearGradient id="{{ stat.gradient_id | default('sparkfade') }}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="{{ stat.stop_color | default('#8a8a8a') }}" stop-opacity=".4"/>
+            <stop offset="1" stop-color="{{ stat.stop_color | default('#8a8a8a') }}" stop-opacity="0"/>
           </linearGradient>
         </defs>
-        {% endif %}
+        <path class="fill" d="{{ stat.fill_d }}" style="fill: url(#{{ stat.gradient_id | default('sparkfade') }}); stroke: none;"/>
+        <path d="{{ stat.spark_d }}" style="stroke: {{ stat.stroke_color | default('var(--text-3)') }}; fill: none;"/>
+        {% else %}
         <path class="fill" d="{{ stat.fill_d }}"/>
         <path d="{{ stat.spark_d }}"/>
+        {% endif %}
       </svg>
     </div>
     {% endfor %}
