@@ -356,10 +356,23 @@ tbody tr:last-child td{border-bottom:none;}
   transition: all .28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Toque sutil de color para top 1, 2 y 3 antes del hover */
-.g-puesto-badge.top-1 .g-medal-icon{ color: #facc15; }
-.g-puesto-badge.top-2 .g-medal-icon{ color: #e2e8f0; }
-.g-puesto-badge.top-3 .g-medal-icon{ color: #fb923c; }
+/* Colores de medallas según puntaje (>=80 oro, >=60 plata, >=40 bronce) antes del hover */
+.g-puesto-badge.top-1 .g-medal-icon{
+  color: #facc15;
+  filter: drop-shadow(0 1px 3px rgba(250, 204, 21, 0.65)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+}
+.g-puesto-badge.top-2 .g-medal-icon{
+  color: #e2e8f0;
+  filter: drop-shadow(0 1px 3px rgba(226, 232, 240, 0.65)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+}
+.g-puesto-badge.top-3 .g-medal-icon{
+  color: #fb923c;
+  filter: drop-shadow(0 1px 3px rgba(251, 146, 60, 0.65)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+}
+.g-puesto-badge.top-other .g-medal-icon{
+  color: rgba(255, 255, 255, 0.7);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+}
 
 /* Efecto hover: SE PINTA el recuadro con fondo, borde y sombra */
 .g-item:hover .g-puesto-badge{

@@ -94,6 +94,8 @@ def obtener_media_galeria_service(
                     for r in rows:
                         img = (r.get("imagen") or "default.png").strip()
                         juego = (r.get("juego_nombre") or "").strip()
+                        pts = r.get("total")
+                        pts_str = f"{round(float(pts), 1)}" if pts is not None else "-"
                         items.append({
                             "id": f"personaje-{r['id']}",
                             "type": "image",
@@ -105,6 +107,7 @@ def obtener_media_galeria_service(
                             "category": "personajes",
                             "badge": juego or "Personaje",
                             "puesto": r.get("puesto"),
+                            "puntos": pts_str,
                             "personaje_id": r["id"],
                         })
 
