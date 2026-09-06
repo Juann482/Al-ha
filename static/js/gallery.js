@@ -84,45 +84,47 @@ function renderItem(item) {
     ? `<video src="${item.thumbnail_url}" muted preload="metadata" playsinline></video><span class="g-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>`
     : `<img loading="lazy" src="${item.thumbnail_url}" alt="${item.title || ''}" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">`;
 
-  // Puesto con icono de medalla clasificado según puntaje
+  // Puesto y clasificación según puntaje (>=80 oro, >=60 plata, >=40 bronce)
   const puestoNum = (item.puesto !== null && item.puesto !== undefined && item.puesto !== '') ? item.puesto : null;
-  let puestoBadge = '';
-  if (puestoNum !== null) {
-    const num = Number(puestoNum);
-    let rankClass = 'top-other';
+  let rankClass = 'top-other';
 
-    // Obtener puntos numéricos
-    let pts = null;
-    if (item.puntos !== undefined && item.puntos !== null && item.puntos !== '' && item.puntos !== '-') {
-      const parsed = parseFloat(item.puntos);
+  // Obtener puntos numéricos
+  let pts = null;
+  if (item.puntos !== undefined && item.puntos !== null && item.puntos !== '' && item.puntos !== '-') {
+    const parsed = parseFloat(item.puntos);
+    if (!isNaN(parsed)) pts = parsed;
+  }
+  if (pts === null && item.subtitle) {
+    const m = item.subtitle.match(/Puntos:\s*([\d.]+)/i);
+    if (m) {
+      const parsed = parseFloat(m[1]);
       if (!isNaN(parsed)) pts = parsed;
     }
-    if (pts === null && item.subtitle) {
-      const m = item.subtitle.match(/Puntos:\s*([\d.]+)/i);
-      if (m) {
-        const parsed = parseFloat(m[1]);
-        if (!isNaN(parsed)) pts = parsed;
-      }
-    }
+  }
 
-    // Regla de medallas:
-    // >= 80 puntos: Dorada (top-1)
-    // >= 60 puntos: Plata (top-2)
-    // >= 40 puntos: Bronce (top-3)
-    if (pts !== null) {
-      if (pts >= 80) rankClass = 'top-1';
-      else if (pts >= 60) rankClass = 'top-2';
-      else if (pts >= 40) rankClass = 'top-3';
-      else rankClass = 'top-other';
-    } else {
-      if (num === 1) rankClass = 'top-1';
-      else if (num === 2) rankClass = 'top-2';
-      else if (num === 3) rankClass = 'top-3';
-    }
+  // Regla de medallas:
+  // >= 80 puntos: Dorada (top-1)
+  // >= 60 puntos: Plata (top-2)
+  // >= 40 puntos: Bronce (top-3)
+  if (pts !== null) {
+    if (pts >= 80) rankClass = 'top-1';
+    else if (pts >= 60) rankClass = 'top-2';
+    else if (pts >= 40) rankClass = 'top-3';
+    else rankClass = 'top-other';
+  } else if (puestoNum !== null) {
+    const num = Number(puestoNum);
+    if (num === 1) rankClass = 'top-1';
+    else if (num === 2) rankClass = 'top-2';
+    else if (num === 3) rankClass = 'top-3';
+  }
 
+  let puestoBadge = '';
+  if (puestoNum !== null) {
     const titleTooltip = pts !== null ? `Puesto #${puestoNum} · ${pts} pts` : `Puesto #${puestoNum}`;
     puestoBadge = `<span class="g-puesto-badge ${rankClass}" title="${titleTooltip}">${MEDAL_SVG}<span>#${puestoNum}</span></span>`;
   }
+
+  div.className = `g-item ${isJuego ? 'is-juego' : ''} ${rankClass}`;
 
   if (isJuego) {
     // Vista dedicada para juegos (Landscape 16:9 sin recortes + datos visibles)
@@ -190,7 +192,7 @@ function renderItem(item) {
   } else {
     // Vista estándar para personajes y destacados
     const badgeHtml = item.badge
-      ? `<span class="g-tag" title="${item.badge}">${item.badge}</span>`
+      ? `<span class="g-tag ${rankClass}" title="${item.badge}">${item.badge}</span>`
       : '';
 
     div.innerHTML = `
