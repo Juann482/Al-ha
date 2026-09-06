@@ -89,6 +89,39 @@ def GETALL_juegos_db() -> List[Dict[str, Any]]:
         raise e
 
 
+def GETALL_juegos_con_personajes_db() -> List[Dict[str, Any]]:
+    """
+    Obtiene todos los registros de 'juegos' enriquecidos con la cantidad de personajes asociados
+    y el correo electrónico, ordenados según su puesto numérico.
+    """
+    try:
+        with GET_DB_CONNECTION() as conexion:
+            with conexion.cursor() as cursor:
+                sql = """
+                    SELECT 
+                        j.id, j.nombre, j.puesto, j.calificacion, j.enlaceAlbum, j.enlaceDrive, 
+                        j.imagen, j.correo_id, j.vJugados, j.fechaRegistro, j.puntos,
+                        COUNT(p.id) AS total_personajes,
+                        c.email AS correo_email
+                    FROM juegos j
+                    LEFT JOIN personaje p ON p.juego_id = j.id
+                    LEFT JOIN correo c ON j.correo_id = c.id
+                    GROUP BY j.id
+                    ORDER BY 
+                        CASE 
+                            WHEN j.puesto REGEXP '^[0-9]+$' THEN CAST(j.puesto AS UNSIGNED) 
+                            ELSE 999999 
+                        END ASC, 
+                        j.id ASC
+                """
+                cursor.execute(sql)
+                return cursor.fetchall()
+    except Exception as e:
+        print(f"❌ Error al listar juegos con personajes: {e}")
+        raise e
+
+
+
 def GET_juegos_by_correo_id_db(correo_id: int) -> List[Dict[str, Any]]:
     """
     Obtiene todos los juegos asociados a un correo_id específico.

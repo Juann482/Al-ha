@@ -1,0 +1,858 @@
+{% extends "base.html" %}
+
+{% block title %}Ranking y Catálogo de Juegos — Nimbus{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="page-head">
+    <div>
+      <h1>Ranking y Catálogo de Juegos</h1>
+      <p>{{ total_juegos | default(46) }} juegos registrados con portadas oficiales, puntuaciones y personajes vinculados.</p>
+    </div>
+    <div class="head-actions">
+      <button class="btn btn-ghost" onclick="location.href='/galeria?category=juegos'">
+        <i class="fa-solid fa-images" style="margin-right:6px;"></i>Ver en Galería
+      </button>
+      <button class="btn btn-primary" onclick="abrirModalCrearJuego()">
+        <i class="fa-solid fa-plus" style="margin-right:6px;"></i>Nuevo Juego
+      </button>
+    </div>
+  </div>
+
+  <!-- Selector de Hojas de Datos (Personajes / Juegos) -->
+  <div class="table-tabs-container">
+    <div class="table-tabs">
+      <a href="/tablas" class="table-tab">
+        <i class="fa-solid fa-users"></i>
+        <span>Hoja de Personajes</span>
+        <span class="table-tab-badge">{{ total_personajes | default(355) }}</span>
+      </a>
+      <a href="/juegos" class="table-tab active">
+        <i class="fa-solid fa-gamepad"></i>
+        <span>Hoja de Juegos</span>
+        <span class="table-tab-badge">{{ total_juegos | default(46) }}</span>
+      </a>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-3);">
+      <span style="display:inline-flex; align-items:center; gap:5px; background:var(--surface-1); border:1px solid var(--border-1); padding:5px 12px; border-radius:999px;">
+        <i class="fa-solid fa-star star-gold" style="font-size:11px;"></i>
+        <span>Promedio Global: <strong style="color:var(--text-1);">{{ promedio_puntos | default(0) }} pts</strong></span>
+      </span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+        </svg>
+        <input type="text" id="table-search" placeholder="Buscar juego por nombre o correo...">
+      </div>
+      <span class="btn btn-ghost" id="rows-count" style="pointer-events:none; font-size:12px; color:var(--text-3);">
+        Mostrando {{ total_juegos | default(46) }} registros
+      </span>
+    </div>
+
+    <table class="table-centered">
+      <thead>
+        <tr>
+          <th style="width: 70px;" data-sort="puesto">Puesto</th>
+          <th style="width: 65px;">Portada</th>
+          <th data-sort="nombre">Juego</th>
+          <th data-sort="calificacion">Calificación</th>
+          <th data-sort="puntos">Puntos Ponderados</th>
+          <th data-sort="personajes">Personajes</th>
+          <th data-sort="jugados">Veces Jugado</th>
+          <th style="width: 80px;">Enlaces</th>
+          <th style="width: 150px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+        {% for j in juegos %}
+        <tr 
+          data-name="{{ j.nombre | lower }} {{ j.correo_email | default('') | lower }}" 
+          data-puesto="{{ j.puesto_num }}" 
+          data-puntos="{{ j.puntos }}"
+          data-calificacion="{{ j.calificacion }}"
+          data-personajes="{{ j.total_personajes }}"
+          data-jugados="{{ j.vJugados }}"
+        >
+          <!-- Puesto (Medalla a la izquierda y número a la derecha, sin recuadro, color según puntos) -->
+          <td>
+            <div class="tbl-puesto-badge {% if j.puntos >= 80 or (j.puesto_num > 0 and j.puesto_num <= 3) %}puesto-oro{% elif j.puntos >= 60 %}puesto-plata{% elif j.puntos >= 40 %}puesto-bronce{% else %}puesto-normal{% endif %}">
+              <i class="fa-solid fa-medal tbl-puesto-medal"></i>
+              <span class="tbl-puesto-num">{{ j.puesto }}</span>
+            </div>
+          </td>
+
+          <!-- Portada / Imagen -->
+          <td>
+            <div class="tbl-avatar-box" onclick="openLightbox('{{ j.imagen_url }}', 'image')" data-tooltip="Ver portada en tamaño completo">
+              <img 
+                class="tbl-avatar-img" 
+                src="{{ j.imagen_url }}" 
+                alt="{{ j.nombre }}"
+                loading="lazy"
+                onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';"
+              >
+              <div class="tbl-avatar-overlay">
+                <i class="fa-solid fa-expand"></i>
+              </div>
+            </div>
+          </td>
+
+          <!-- Nombre del Juego y Correo -->
+          <td>
+            <div class="tbl-personaje-info">
+              <div class="tbl-personaje-name" style="font-weight:700;">{{ j.nombre }}</div>
+              <div class="tbl-personaje-sub" style="font-size:11px; color:var(--text-3);">
+                {% if j.correo_email %}
+                  <i class="fa-regular fa-envelope" style="font-size:10px; margin-right:3px;"></i>{{ j.correo_email }}
+                {% elif j.fechaRegistro %}
+                  <i class="fa-regular fa-calendar" style="font-size:10px; margin-right:3px;"></i>{{ j.fechaRegistro }}
+                {% else %}
+                  Juego oficial
+                {% endif %}
+              </div>
+            </div>
+          </td>
+
+          <!-- Calificación del Juego (sobre 5.0) -->
+          <td>
+            <div class="total-rating-cell">
+              <div class="tbl-stars-row" data-tooltip="Calificación: {{ j.calificacion }} / 5.0">
+                {% if j.calificacion >= 4.8 %}
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                {% elif j.calificacion >= 3.8 %}
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% elif j.calificacion >= 2.8 %}
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% else %}
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% endif %}
+              </div>
+              <div class="tbl-score-val">
+                <span class="score-num" style="color:#fde047;">{{ j.calificacion }}</span>
+                <span class="score-unit">/ 5.0</span>
+              </div>
+            </div>
+          </td>
+
+          <!-- Puntos Ponderados (Promedio de Personajes) -->
+          <td>
+            <div class="total-rating-cell">
+              <div class="tbl-stars-row" data-tooltip="{% if j.puntos >= 80 %}5 estrellas (≥80 pts){% elif j.puntos >= 60 %}4 estrellas (≥60 pts){% elif j.puntos >= 40 %}3 estrellas (≥40 pts){% elif j.puntos >= 20 %}2 estrellas (≥20 pts){% else %}1 estrella (<20 pts){% endif %}">
+                {% if j.puntos >= 80 %}
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                {% elif j.puntos >= 60 %}
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% elif j.puntos >= 40 %}
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% elif j.puntos >= 20 %}
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% else %}
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% endif %}
+              </div>
+              <div class="tbl-score-val">
+                <span class="score-num">{{ j.puntos }}</span>
+                <span class="score-unit">pts</span>
+              </div>
+            </div>
+          </td>
+
+          <!-- Personajes Vinculados -->
+          <td>
+            <button 
+              type="button" 
+              class="tbl-count-pill" 
+              onclick="abrirModalPersonajesJuego('{{ j.id }}', '{{ j.nombre | escape }}')"
+              data-tooltip="Ver los {{ j.total_personajes }} personajes de este juego"
+              aria-label="Ver personajes"
+            >
+              <i class="fa-solid fa-users"></i>
+              <span>{{ j.total_personajes }} personaje{% if j.total_personajes != 1 %}s{% endif %}</span>
+            </button>
+          </td>
+
+          <!-- Veces Jugado -->
+          <td>
+            <span class="tbl-play-badge" data-tooltip="Veces completado o jugado">
+              <i class="fa-solid fa-gamepad"></i>
+              <span>{{ j.vJugados }} vez{% if j.vJugados != 1 %}es{% endif %}</span>
+            </span>
+          </td>
+
+          <!-- Enlaces Externos (Álbum / Drive) -->
+          <td>
+            <div class="table-actions-group">
+              {% if j.enlaceAlbum %}
+                <a 
+                  href="{{ j.enlaceAlbum }}" 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  class="tbl-action-btn action-album" 
+                  data-tooltip="Abrir álbum de Google Fotos"
+                  aria-label="Álbum"
+                >
+                  <i class="fa-solid fa-images"></i>
+                </a>
+              {% else %}
+                <span class="tbl-action-btn" style="opacity:0.3; cursor:not-allowed;" data-tooltip="Sin álbum registrado">
+                  <i class="fa-solid fa-images"></i>
+                </span>
+              {% endif %}
+
+              {% if j.enlaceDrive %}
+                <a 
+                  href="{{ j.enlaceDrive }}" 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  class="tbl-action-btn action-drive" 
+                  data-tooltip="Abrir carpeta en Google Drive"
+                  aria-label="Google Drive"
+                >
+                  <i class="fa-brands fa-google-drive"></i>
+                </a>
+              {% else %}
+                <span class="tbl-action-btn" style="opacity:0.3; cursor:not-allowed;" data-tooltip="Sin carpeta de Drive">
+                  <i class="fa-brands fa-google-drive"></i>
+                </span>
+              {% endif %}
+            </div>
+          </td>
+
+          <!-- Botones de Acción -->
+          <td>
+            <div class="table-actions-group">
+              <!-- Editar juego -->
+              <button 
+                type="button" 
+                class="tbl-action-btn action-edit" 
+                data-tooltip="Editar juego"
+                onclick="abrirModalEditarJuego('{{ j.id }}', '{{ j.nombre | escape }}', '{{ j.puesto }}', '{{ j.calificacion }}', '{{ j.vJugados }}', '{{ j.enlaceAlbum | escape }}', '{{ j.enlaceDrive | escape }}', '{{ j.correo_id | default('') }}')"
+                aria-label="Editar juego"
+              >
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+
+              <!-- Ver personajes -->
+              <button 
+                type="button" 
+                class="tbl-action-btn action-info" 
+                data-tooltip="Ver personajes del juego"
+                onclick="abrirModalPersonajesJuego('{{ j.id }}', '{{ j.nombre | escape }}')"
+                aria-label="Ver personajes"
+              >
+                <i class="fa-solid fa-users-viewfinder"></i>
+              </button>
+
+              <!-- Ver en Galería -->
+              <a 
+                href="/galeria?q={{ j.nombre | urlencode }}" 
+                class="tbl-action-btn action-gallery" 
+                data-tooltip="Buscar en Galería"
+                aria-label="Ver en Galería"
+              >
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="table-footer">
+      <div class="pagination-info">
+        <span class="page-size-label">Mostrar</span>
+        <select id="page-size-select" class="page-size-select" aria-label="Cantidad de filas por página">
+          <option value="10">10</option>
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="all">Todos</option>
+        </select>
+        <span>registros · <strong id="range-start">1</strong>-<strong id="range-end">25</strong> de <strong id="total-count">{{ total_juegos | default(46) }}</strong></span>
+      </div>
+      <div class="pager" id="table-pager"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_modals %}
+<!-- Visor de Portada (Lightbox con z-index alto) -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button class="icon-btn lightbox-close" id="lightbox-close-btn" aria-label="Cerrar visor" onclick="closeLightbox(null, true)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div class="lightbox-container" id="lightbox-container" onclick="event.stopPropagation()">
+    <div class="lightbox-main" id="lightbox-main">
+      <div id="lightbox-media"></div>
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Interactivo: Lista de Personajes del Juego -->
+<div class="modal-overlay" id="modal-personajes" onclick="cerrarModalPersonajes(event)">
+  <div class="modal-box" style="max-width: 680px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-gamepad" style="color:var(--text-3); font-size:14px;"></i>
+        <span>Personajes de <span id="modal-game-name" style="color:#818cf8;">Juego</span></span>
+        <span class="tbl-puesto-badge" id="modal-game-char-count" style="font-size:11px; height:20px; padding:0 6px; margin-left:6px;">0</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalPersonajes()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-game-char-body" style="max-height: 60vh; overflow-y: auto; padding: 14px 18px;">
+      <!-- Se llena dinámicamente -->
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="cerrarModalPersonajes()">Cerrar</button>
+      <button type="button" class="btn btn-primary" id="modal-btn-filtrar-tablas" onclick="irATablasPersonajes()">
+        <i class="fa-solid fa-table-list" style="margin-right:6px;"></i>Ver en Hoja de Personajes
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Interactivo: Editar Juego -->
+<div class="modal-overlay" id="modal-editar-juego" onclick="cerrarModalEditarJuego(event)">
+  <div class="modal-box" style="max-width: 540px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-pen-to-square" style="color:var(--text-3); font-size:14px;"></i>
+        <span>Editar Información del Juego</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalEditarJuego()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <form id="form-editar-juego" onsubmit="guardarEdicionJuego(event)">
+      <div class="modal-body">
+        <input type="hidden" id="edit-juego-id">
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="modal-edit-group">
+            <label for="edit-juego-nombre">Nombre del Juego *</label>
+            <input type="text" id="edit-juego-nombre" required placeholder="Nombre del juego">
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;">
+            <div class="modal-edit-group">
+              <label for="edit-juego-puesto">Puesto *</label>
+              <input type="text" id="edit-juego-puesto" required placeholder="1">
+            </div>
+            <div class="modal-edit-group">
+              <label for="edit-juego-calif">Calificación (0 - 5) *</label>
+              <input type="number" id="edit-juego-calif" min="0" max="5" step="0.1" required>
+            </div>
+            <div class="modal-edit-group">
+              <label for="edit-juego-jugados">Veces Jugado</label>
+              <input type="number" id="edit-juego-jugados" min="0" value="0">
+            </div>
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-juego-album">Enlace Álbum Google Fotos</label>
+            <input type="url" id="edit-juego-album" placeholder="https://photos.app.goo.gl/...">
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-juego-drive">Enlace Carpeta Google Drive</label>
+            <input type="url" id="edit-juego-drive" placeholder="https://drive.google.com/drive/folders/...">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="cerrarModalEditarJuego()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-juego">
+          <i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>Guardar cambios
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Interactivo: Crear Nuevo Juego -->
+<div class="modal-overlay" id="modal-crear-juego" onclick="cerrarModalCrearJuego(event)">
+  <div class="modal-box" style="max-width: 540px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-plus-circle" style="color:var(--text-3); font-size:14px;"></i>
+        <span>Registrar Nuevo Juego</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalCrearJuego()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <form id="form-crear-juego" onsubmit="guardarNuevoJuego(event)">
+      <div class="modal-body">
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="modal-edit-group">
+            <label for="new-juego-nombre">Nombre del Juego *</label>
+            <input type="text" id="new-juego-nombre" required placeholder="Ej: Cyber Odyssey">
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;">
+            <div class="modal-edit-group">
+              <label for="new-juego-puesto">Puesto</label>
+              <input type="text" id="new-juego-puesto" value="47" required>
+            </div>
+            <div class="modal-edit-group">
+              <label for="new-juego-calif">Calificación (0-5)</label>
+              <input type="number" id="new-juego-calif" min="0" max="5" step="0.1" value="5.0" required>
+            </div>
+            <div class="modal-edit-group">
+              <label for="new-juego-jugados">Veces Jugado</label>
+              <input type="number" id="new-juego-jugados" min="0" value="0">
+            </div>
+          </div>
+          <div class="modal-edit-group">
+            <label for="new-juego-album">Enlace Álbum Google Fotos</label>
+            <input type="url" id="new-juego-album" placeholder="https://photos.app.goo.gl/...">
+          </div>
+          <div class="modal-edit-group">
+            <label for="new-juego-drive">Enlace Carpeta Google Drive</label>
+            <input type="url" id="new-juego-drive" placeholder="https://drive.google.com/drive/folders/...">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="cerrarModalCrearJuego()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-create-juego">
+          <i class="fa-solid fa-plus" style="margin-right:6px;"></i>Registrar Juego
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Control de Paginación y Filtrado Interactivo de la Tabla de Juegos
+  const searchInput = document.getElementById('table-search');
+  const tableBody = document.getElementById('table-body');
+  const rowsCount = document.getElementById('rows-count');
+  const pageSizeSelect = document.getElementById('page-size-select');
+  const tablePager = document.getElementById('table-pager');
+  const rangeStart = document.getElementById('range-start');
+  const rangeEnd = document.getElementById('range-end');
+  const totalCountEl = document.getElementById('total-count');
+
+  let allRows = tableBody ? Array.from(tableBody.querySelectorAll('tr')) : [];
+  let filteredRows = allRows.slice();
+  let currentPage = 1;
+  let pageSize = 25;
+
+  function renderPagination() {
+    const totalItems = filteredRows.length;
+    const actualPageSize = pageSize === 'all' ? Math.max(1, totalItems) : parseInt(pageSize, 10);
+    const totalPages = Math.max(1, Math.ceil(totalItems / actualPageSize));
+
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIdx = (currentPage - 1) * actualPageSize;
+    const endIdx = pageSize === 'all' ? totalItems : Math.min(startIdx + actualPageSize, totalItems);
+
+    // Ocultar todas las filas
+    allRows.forEach(r => r.style.display = 'none');
+
+    // Mostrar únicamente las filas de la página activa
+    for (let i = startIdx; i < endIdx; i++) {
+      if (filteredRows[i]) {
+        filteredRows[i].style.display = '';
+      }
+    }
+
+    // Actualizar etiquetas de rango
+    if (rangeStart) rangeStart.textContent = totalItems > 0 ? (startIdx + 1) : 0;
+    if (rangeEnd) rangeEnd.textContent = endIdx;
+    if (totalCountEl) totalCountEl.textContent = totalItems;
+    if (rowsCount) {
+      rowsCount.textContent = `Mostrando ${endIdx - startIdx} de ${totalItems} registros`;
+    }
+
+    // Renderizar botones numéricos y controles
+    if (tablePager) {
+      tablePager.innerHTML = '';
+      if (totalPages <= 1) return;
+
+      const prevBtn = document.createElement('button');
+      prevBtn.className = 'page-btn' + (currentPage === 1 ? ' disabled' : '');
+      prevBtn.innerHTML = '<i class="fa-solid fa-chevron-left"></i>';
+      prevBtn.setAttribute('aria-label', 'Página anterior');
+      prevBtn.onclick = () => { if (currentPage > 1) { currentPage--; renderPagination(); } };
+      tablePager.appendChild(prevBtn);
+
+      const maxButtons = 5;
+      let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
+      let endPage = Math.min(totalPages, startPage + maxButtons - 1);
+      if (endPage - startPage + 1 < maxButtons) {
+        startPage = Math.max(1, endPage - maxButtons + 1);
+      }
+
+      for (let p = startPage; p <= endPage; p++) {
+        const btn = document.createElement('button');
+        btn.className = 'page-btn' + (p === currentPage ? ' active' : '');
+        btn.textContent = p;
+        btn.onclick = () => { currentPage = p; renderPagination(); };
+        tablePager.appendChild(btn);
+      }
+
+      const nextBtn = document.createElement('button');
+      nextBtn.className = 'page-btn' + (currentPage === totalPages ? ' disabled' : '');
+      nextBtn.innerHTML = '<i class="fa-solid fa-chevron-right"></i>';
+      nextBtn.setAttribute('aria-label', 'Página siguiente');
+      nextBtn.onclick = () => { if (currentPage < totalPages) { currentPage++; renderPagination(); } };
+      tablePager.appendChild(nextBtn);
+    }
+  }
+
+  // Filtrado en vivo por texto
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      if (!q) {
+        filteredRows = allRows.slice();
+      } else {
+        filteredRows = allRows.filter(r => (r.dataset.name || '').includes(q));
+      }
+      currentPage = 1;
+      renderPagination();
+    });
+  }
+
+  // Cambio de tamaño de página
+  if (pageSizeSelect) {
+    pageSizeSelect.addEventListener('change', (e) => {
+      pageSize = e.target.value;
+      currentPage = 1;
+      renderPagination();
+    });
+  }
+
+  // Ordenación interactiva de columnas
+  document.querySelectorAll('thead th[data-sort]').forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.getAttribute('data-sort');
+      const curDir = th.getAttribute('data-direction') || 'asc';
+      const newDir = curDir === 'asc' ? 'desc' : 'asc';
+
+      document.querySelectorAll('thead th[data-sort]').forEach(other => {
+        other.removeAttribute('data-direction');
+      });
+      th.setAttribute('data-direction', newDir);
+
+      filteredRows.sort((a, b) => {
+        let valA, valB;
+        if (key === 'puesto') {
+          valA = parseInt(a.dataset.puesto || '999999', 10);
+          valB = parseInt(b.dataset.puesto || '999999', 10);
+          return newDir === 'asc' ? valA - valB : valB - valA;
+        } else if (key === 'puntos') {
+          valA = parseFloat(a.dataset.puntos || '0');
+          valB = parseFloat(b.dataset.puntos || '0');
+          return newDir === 'asc' ? valA - valB : valB - valA;
+        } else if (key === 'calificacion') {
+          valA = parseFloat(a.dataset.calificacion || '0');
+          valB = parseFloat(b.dataset.calificacion || '0');
+          return newDir === 'asc' ? valA - valB : valB - valA;
+        } else if (key === 'personajes') {
+          valA = parseInt(a.dataset.personajes || '0', 10);
+          valB = parseInt(b.dataset.personajes || '0', 10);
+          return newDir === 'asc' ? valA - valB : valB - valA;
+        } else if (key === 'jugados') {
+          valA = parseInt(a.dataset.jugados || '0', 10);
+          valB = parseInt(b.dataset.jugados || '0', 10);
+          return newDir === 'asc' ? valA - valB : valB - valA;
+        } else {
+          valA = (a.dataset.name || '').toLowerCase();
+          valB = (b.dataset.name || '').toLowerCase();
+          return newDir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+      });
+
+      filteredRows.forEach(r => tableBody.appendChild(r));
+      allRows = Array.from(tableBody.querySelectorAll('tr'));
+      renderPagination();
+    });
+  });
+
+  // Inicializar paginación
+  renderPagination();
+
+  // ==========================================
+  // Modal de Personajes del Juego
+  // ==========================================
+  let activeGameFilteredName = '';
+
+  async function abrirModalPersonajesJuego(juegoId, juegoNombre) {
+    activeGameFilteredName = juegoNombre;
+    const modal = document.getElementById('modal-personajes');
+    const titleName = document.getElementById('modal-game-name');
+    const countEl = document.getElementById('modal-game-char-count');
+    const bodyEl = document.getElementById('modal-game-char-body');
+
+    if (titleName) titleName.textContent = juegoNombre;
+    if (countEl) countEl.textContent = '...';
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div style="text-align:center; padding:32px 0; color:var(--text-3); font-size:13px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:24px; margin-bottom:12px; display:block; color:#818cf8;"></i>
+          Cargando personajes de ${juegoNombre}...
+        </div>
+      `;
+    }
+    if (modal) modal.classList.add('open');
+
+    try {
+      const res = await fetch(`/personajes/juego/${juegoId}?ranking=true`, { cache: 'no-store' });
+      const data = await res.json();
+      const items = Array.isArray(data) ? data : [];
+      if (countEl) countEl.textContent = items.length;
+
+      if (items.length === 0) {
+        bodyEl.innerHTML = `
+          <div style="text-align:center; padding:40px 16px; color:var(--text-3); font-size:13px;">
+            <i class="fa-solid fa-user-slash" style="font-size:32px; opacity:0.35; margin-bottom:12px; display:block;"></i>
+            Este juego no tiene personajes registrados actualmente.
+          </div>
+        `;
+      } else {
+        let listHtml = '<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px;">';
+        items.forEach(p => {
+          const imgUrl = p.imagen_url || '/imagenes/retratos/default.png';
+          listHtml += `
+            <div style="display:flex; align-items:center; gap:12px; background:var(--surface-2); border:1px solid var(--border-1); padding:10px 12px; border-radius:10px; transition:all 0.18s ease;">
+              <img 
+                src="${imgUrl}" 
+                alt="${p.nombre}" 
+                style="width:46px; height:46px; border-radius:8px; object-fit:cover; border:1px solid var(--border-2); cursor:pointer;" 
+                onclick="openLightbox('${imgUrl}', 'image')"
+                onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';"
+              >
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:center; gap:6px; margin-bottom:2px;">
+                  <span class="tbl-puesto-badge ${p.total >= 80 ? 'puesto-oro' : p.total >= 60 ? 'puesto-plata' : p.total >= 40 ? 'puesto-bronce' : 'puesto-normal'}" style="font-size:12px;">
+                    <i class="fa-solid fa-medal" style="font-size:11px;"></i>
+                    <span>${p.puesto}</span>
+                  </span>
+                  <strong style="font-size:13px; color:var(--text-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.nombre}</strong>
+                </div>
+                <div style="font-size:11px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.caracteristica || 'Sin descripción'}</div>
+                <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
+                  <span style="font-size:11.5px; font-weight:700; color:#818cf8;">${p.total} pts</span>
+                  <span style="font-size:10.5px; color:var(--text-3);">· V1:${p.valor1 || 0} V2:${p.valor2 || 0} V3:${p.valor3 || 0}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+        listHtml += '</div>';
+        bodyEl.innerHTML = listHtml;
+      }
+    } catch (err) {
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div style="text-align:center; padding:32px 16px; color:#ef4444; font-size:13px;">
+            <i class="fa-solid fa-triangle-exclamation" style="font-size:24px; margin-bottom:10px; display:block;"></i>
+            No se pudieron cargar los personajes de este juego.
+          </div>
+        `;
+      }
+    }
+  }
+
+  function cerrarModalPersonajes(e) {
+    if (e && e.target !== e.currentTarget && !e.target.closest('.modal-header button') && !e.target.closest('.modal-footer button')) {
+      return;
+    }
+    const modal = document.getElementById('modal-personajes');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function irATablasPersonajes() {
+    if (activeGameFilteredName) {
+      location.href = `/tablas?q=${encodeURIComponent(activeGameFilteredName)}`;
+    } else {
+      location.href = '/tablas';
+    }
+  }
+
+  // ==========================================
+  // Modal de Edición de Juego
+  // ==========================================
+  function abrirModalEditarJuego(id, nombre, puesto, calificacion, jugados, album, drive, correoId) {
+    const modal = document.getElementById('modal-editar-juego');
+    document.getElementById('edit-juego-id').value = id;
+    document.getElementById('edit-juego-nombre').value = nombre;
+    document.getElementById('edit-juego-puesto').value = puesto;
+    document.getElementById('edit-juego-calif').value = calificacion;
+    document.getElementById('edit-juego-jugados').value = jugados || 0;
+    document.getElementById('edit-juego-album').value = (album && album !== 'None') ? album : '';
+    document.getElementById('edit-juego-drive').value = (drive && drive !== 'None') ? drive : '';
+    if (modal) modal.classList.add('open');
+  }
+
+  function cerrarModalEditarJuego(e) {
+    if (e && e.target !== e.currentTarget && !e.target.closest('.modal-header button') && !e.target.closest('.modal-footer button')) {
+      return;
+    }
+    const modal = document.getElementById('modal-editar-juego');
+    if (modal) modal.classList.remove('open');
+  }
+
+  async function guardarEdicionJuego(e) {
+    e.preventDefault();
+    const id = document.getElementById('edit-juego-id').value;
+    const btn = document.getElementById('btn-save-juego');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Guardando...';
+    }
+
+    const payload = {
+      nombre: document.getElementById('edit-juego-nombre').value.trim(),
+      puesto: document.getElementById('edit-juego-puesto').value.trim(),
+      calificacion: parseFloat(document.getElementById('edit-juego-calif').value),
+      vJugados: parseInt(document.getElementById('edit-juego-jugados').value, 10),
+      enlaceAlbum: document.getElementById('edit-juego-album').value.trim(),
+      enlaceDrive: document.getElementById('edit-juego-drive').value.trim(),
+    };
+
+    try {
+      const res = await fetch(`/juegos/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.detail || 'Error al actualizar juego');
+      }
+      location.reload();
+    } catch (err) {
+      alert(err.message || 'Error al guardar los cambios.');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>Guardar cambios';
+      }
+    }
+  }
+
+  // ==========================================
+  // Modal de Crear Nuevo Juego
+  // ==========================================
+  function abrirModalCrearJuego() {
+    const modal = document.getElementById('modal-crear-juego');
+    if (modal) modal.classList.add('open');
+  }
+
+  function cerrarModalCrearJuego(e) {
+    if (e && e.target !== e.currentTarget && !e.target.closest('.modal-header button') && !e.target.closest('.modal-footer button')) {
+      return;
+    }
+    const modal = document.getElementById('modal-crear-juego');
+    if (modal) modal.classList.remove('open');
+  }
+
+  async function guardarNuevoJuego(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btn-create-juego');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Creando...';
+    }
+
+    const payload = {
+      nombre: document.getElementById('new-juego-nombre').value.trim(),
+      puesto: document.getElementById('new-juego-puesto').value.trim(),
+      calificacion: parseFloat(document.getElementById('new-juego-calif').value),
+      vJugados: parseInt(document.getElementById('new-juego-jugados').value, 10),
+      enlaceAlbum: document.getElementById('new-juego-album').value.trim(),
+      enlaceDrive: document.getElementById('new-juego-drive').value.trim(),
+      imagen: '',
+      correo_id: 1, // Correo por defecto del sistema
+      puntos: 0.0,
+    };
+
+    try {
+      const res = await fetch('/juegos/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.detail || 'Error al registrar nuevo juego');
+      }
+      location.reload();
+    } catch (err) {
+      alert(err.message || 'Error al registrar el juego.');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-plus" style="margin-right:6px;"></i>Registrar Juego';
+      }
+    }
+  }
+
+  // Manejo de la tecla Escape
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const lightbox = document.getElementById('lightbox');
+      if (lightbox && lightbox.classList.contains('open')) {
+        closeLightbox(null, true);
+        return;
+      }
+      ['modal-personajes', 'modal-editar-juego', 'modal-crear-juego'].forEach(id => {
+        const m = document.getElementById(id);
+        if (m && m.classList.contains('open')) {
+          m.classList.remove('open');
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

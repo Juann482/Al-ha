@@ -76,6 +76,46 @@ def obtener_todos_los_juegos_service() -> List[Dict[str, Any]]:
     return GETALL_juegos_db()
 
 
+def obtener_todos_los_juegos_enriquecidos_service() -> List[Dict[str, Any]]:
+    """
+    Servicio para consultar todos los juegos con imagen formateada,
+    conteo de personajes asociados, correo y puntos procesados para la vista web.
+    """
+    from src.loaders import GETALL_juegos_con_personajes_db
+    from src.utils.normalizer import limpiar_texto
+    raw_juegos = GETALL_juegos_con_personajes_db()
+    resultado = []
+    for j in raw_juegos:
+        nombre_imagen = str(j.get("imagen") or "").strip()
+        url_imagen = f"/imagenes/retratos/{nombre_imagen}" if nombre_imagen else "/imagenes/retratos/default.png"
+        pts = float(j.get("puntos") or 0.0)
+        calif = float(j.get("calificacion") or 0.0)
+        puesto_str = str(j.get("puesto") or "999").strip()
+        try:
+            puesto_num = int(puesto_str)
+        except ValueError:
+            puesto_num = 999
+
+        resultado.append({
+            "id": j["id"],
+            "nombre": limpiar_texto(j.get("nombre")),
+            "puesto": puesto_str,
+            "puesto_num": puesto_num,
+            "calificacion": round(calif, 1),
+            "puntos": round(pts, 2),
+            "enlaceAlbum": j.get("enlaceAlbum") or "",
+            "enlaceDrive": j.get("enlaceDrive") or "",
+            "imagen": nombre_imagen,
+            "imagen_url": url_imagen,
+            "correo_id": j.get("correo_id"),
+            "correo_email": j.get("correo_email") or "",
+            "vJugados": int(j.get("vJugados") or 0),
+            "total_personajes": int(j.get("total_personajes") or 0),
+            "fechaRegistro": j.get("fechaRegistro"),
+        })
+    return resultado
+
+
 def obtener_juegos_por_correo_service(correo_id: int) -> List[Dict[str, Any]]:
     """
     Servicio para listar los juegos de un usuario específico por su correo_id.

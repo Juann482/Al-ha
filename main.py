@@ -160,12 +160,49 @@ async def view_tablas(request: Request):
             name="tablas.html",
             context={
                 "active_page": "tablas",
+                "active_subtab": "personajes",
                 "personajes": personajes,
                 "total_personajes": len(personajes),
+                "total_juegos": len(juegos),
                 "juegos": juegos,
             },
         )
     return HTMLResponse("<h1>Tablas</h1><p>Motor de plantillas no disponible.</p>")
+
+
+@app.get("/juegos", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+@app.get("/juegos.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+@app.get("/tablas/juegos", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+async def view_juegos(request: Request):
+    # Si la petición es API esperando JSON puro (sin navegación HTML)
+    if "application/json" in request.headers.get("accept", "") and "text/html" not in request.headers.get("accept", ""):
+        from src.services.juegos import obtener_todos_los_juegos_service
+        from src.transformers.juegos_transformer import transform_juegos
+        return JSONResponse(content=transform_juegos(obtener_todos_los_juegos_service()))
+
+    if templates:
+        from src.services.juegos import obtener_todos_los_juegos_enriquecidos_service
+        from src.services.personaje import obtener_todos_los_personajes_service
+        juegos = obtener_todos_los_juegos_enriquecidos_service()
+        personajes = obtener_todos_los_personajes_service()
+        total_juegos = len(juegos)
+        total_personajes = len(personajes)
+        promedio_puntos = round(sum(j["puntos"] for j in juegos) / total_juegos, 1) if total_juegos > 0 else 0
+
+        return templates.TemplateResponse(
+            request=request,
+            name="juegos.html",
+            context={
+                "active_page": "juegos",
+                "active_subtab": "juegos",
+                "juegos": juegos,
+                "total_juegos": total_juegos,
+                "total_personajes": total_personajes,
+                "promedio_puntos": promedio_puntos,
+            },
+        )
+    return HTMLResponse("<h1>Juegos</h1><p>Motor de plantillas no disponible.</p>")
+
 
 
 @app.get("/formularios", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)

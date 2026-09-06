@@ -15,6 +15,22 @@
     </div>
   </div>
 
+  <!-- Selector de Hojas de Datos (Personajes / Juegos) -->
+  <div class="table-tabs-container">
+    <div class="table-tabs">
+      <a href="/tablas" class="table-tab active">
+        <i class="fa-solid fa-users"></i>
+        <span>Hoja de Personajes</span>
+        <span class="table-tab-badge">{{ total_personajes | default(355) }}</span>
+      </a>
+      <a href="/juegos" class="table-tab">
+        <i class="fa-solid fa-gamepad"></i>
+        <span>Hoja de Juegos</span>
+        <span class="table-tab-badge">{{ total_juegos | default(46) }}</span>
+      </a>
+    </div>
+  </div>
+
   <div class="card">
     <div class="table-toolbar">
       <div class="search-box">
