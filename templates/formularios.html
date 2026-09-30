@@ -1,162 +1,610 @@
 {% extends "base.html" %}
 
-{% block title %}Configuración — Nimbus{% endblock %}
+{% block title %}Nuevo Personaje — Aléha{% endblock %}
 
 {% block content %}
-{% set p = proyecto | default({
-  'nombre': 'Rediseño Aura — Fase 2',
-  'cliente': 'Aura Estudio',
-  'presupuesto': '$12,000',
-  'descripcion': 'Rediseño del sistema visual y la plataforma web para la nueva colección otoño-invierno.',
-  'alcance': 'diseno',
-  'notif_comentarios': 'on',
-  'notif_resumen': 'on',
-  'notif_facturacion': 'off',
-  'rol': 'Editor'
-}, true) %}
-
 <section class="page">
-  <div class="page-head">
+  <!-- Encabezado de la página -->
+  <div class="page-head form-hero">
     <div>
-      <h1>Configuración del proyecto</h1>
-      <p>Define los datos generales y las preferencias del equipo.</p>
+      <div style=/personajes"display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+        <a href="" class="form-hero-pill" style="text-decoration:none;">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Volver al Ranking</span>
+        </a>
+        <span class="pill active"><span class="dot"></span>Formulario Oficial</span>
+      </div>
+      <h1>Crear Nuevo Personaje</h1>
+      <p>Registra un nuevo personaje con sus rasgos físicos, atributos, imagen y puntuación ponderada.</p>
+      
+      <div class="form-hero-badges">
+        <span class="form-hero-pill">
+          <i class="fa-solid fa-users"></i>
+          <span>Total en BD: <strong>{{ total_personajes | default(355) }}</strong></span>
+        </span>
+        <span class="form-hero-pill">
+          <i class="fa-solid fa-hashtag"></i>
+          <span>Siguiente puesto sugerido: <strong>#{{ siguiente_puesto | default(356) }}</strong></span>
+        </span>
+        <span class="form-hero-pill">
+          <i class="fa-solid fa-gamepad"></i>
+          <span>Juegos disponibles: <strong>{{ total_juegos | default(46) }}</strong></span>
+        </span>
+      </div>
+    </div>
+
+    <div class="head-actions">
+      <a href="/personajes" class="btn btn-ghost">
+        <i class="fa-solid fa-table-list" style="margin-right:6px;"></i>Ver Tablas
+      </a>
+      <a href="/juegos" class="btn btn-ghost">
+        <i class="fa-solid fa-gamepad" style="margin-right:6px;"></i>Ver Juegos
+      </a>
     </div>
   </div>
 
-  <form method="POST" action="{{ form_action | default('/proyectos/actualizar') }}">
-    <div class="form-grid">
-      <div>
-        <div class="card form-section">
-          <h3>Información general</h3>
-          <p class="hint">Estos datos aparecen en la propuesta enviada al cliente.</p>
-
-          <div class="f-group">
-            <label for="nombre">Nombre del proyecto</label>
-            <input type="text" id="nombre" name="nombre" value="{{ p.nombre }}">
+  <!-- Contenedor de 2 columnas: Formulario + Tarjeta de Vista Previa -->
+  <div class="form-two-col">
+    <!-- Columna Izquierda: Formulario Principal -->
+    <div class="form-main-column">
+      <form id="form-crear-personaje" onsubmit="enviarFormularioPersonaje(event)" autocomplete="off">
+        
+        <!-- SECCIÓN 1: Identidad & Juego -->
+        <div class="form-section-card">
+          <div class="form-section-header">
+            <div class="form-section-icon icon-indigo">
+              <i class="fa-solid fa-id-card"></i>
+            </div>
+            <div class="form-section-titles">
+              <h3>Identidad y Afiliación</h3>
+              <p>Datos principales de identificación del personaje y su videojuego correspondiente.</p>
+            </div>
           </div>
 
-          <div class="f-row">
-            <div class="f-group">
-              <label for="cliente">Cliente</label>
-              <select id="cliente" name="cliente">
-                {% set clientes_lista = clientes_opciones | default(['Aura Estudio', 'Norte Creativo', 'Lumbre']) %}
-                {% for cli in clientes_lista %}
-                <option value="{{ cli }}" {% if p.cliente == cli %}selected{% endif %}>{{ cli }}</option>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="char-nombre" class="form-label">
+                <span>Nombre del Personaje <span class="required-dot">*</span></span>
+                <span class="label-hint">Máx. 100 caracteres</span>
+              </label>
+              <input 
+                type="text" 
+                id="char-nombre" 
+                name="nombre" 
+                class="form-control" 
+                placeholder="Ej. Claire Redfield, Ada Wong, Haley..." 
+                maxlength="100" 
+                required
+              >
+            </div>
+
+            <div class="form-group" style="position: relative;">
+              <label for="juego-search-input" class="form-label">
+                <span>Juego Asignado <span class="required-dot">*</span></span>
+                <span class="label-hint" id="juego-count-hint">{{ total_juegos | default(46) }} juegos</span>
+              </label>
+
+              <!-- Select nativo sincronizado y oculto (para envío de formulario FormData y validación) -->
+              <select id="char-juego" name="juego_id" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;" required tabindex="-1">
+                <option value="" disabled selected>Selecciona un videojuego...</option>
+                {% for j in juegos %}
+                <option value="{{ j.id }}" data-nombre="{{ j.nombre }}">{{ j.nombre }}</option>
                 {% endfor %}
+              </select>
+
+              <!-- Selector con Buscador Interactivo (Combobox) -->
+              <div class="custom-combobox" id="juego-combobox">
+                <div class="combobox-trigger-wrap">
+                  <i class="fa-solid fa-gamepad combobox-leading-icon"></i>
+                  <input 
+                    type="text" 
+                    id="juego-search-input" 
+                    class="form-control combobox-input" 
+                    placeholder="Escribe para buscar un videojuego..." 
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                  >
+                  <button type="button" class="combobox-clear-btn" id="juego-clear-btn" title="Limpiar selección" style="display:none;" tabindex="-1">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                  <div class="combobox-arrow">
+                    <i class="fa-solid fa-chevron-down"></i>
+                  </div>
+                </div>
+
+                <!-- Dropdown de Opciones Filtrables -->
+                <div class="combobox-dropdown" id="juego-dropdown" style="display: none;">
+                  <div class="combobox-header-hint">
+                    <span><i class="fa-solid fa-magnifying-glass" style="margin-right: 4px;"></i>Videojuegos disponibles</span>
+                    <span id="combobox-results-count">{{ total_juegos | default(46) }}</span>
+                  </div>
+                  <div class="combobox-options-list" id="juego-options-list" role="listbox">
+                    <!-- Rellenado dinámicamente por JavaScript -->
+                  </div>
+                  <div class="combobox-empty-state" id="juego-empty-state" style="display: none;">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <span>No se encontraron juegos que coincidan con "<strong id="juego-empty-query"></strong>"</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="char-caracteristica" class="form-label">
+              <span>Características y Descripción</span>
+              <span class="label-hint" id="char-desc-counter">0 / 255</span>
+            </label>
+            <textarea 
+              id="char-caracteristica" 
+              name="caracteristica" 
+              class="form-control" 
+              rows="2" 
+              placeholder="Describe el rol, personalidad o características distintivas del personaje..." 
+              maxlength="255"
+            ></textarea>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="char-puesto" class="form-label">
+                <span>Puesto en el Ranking</span>
+                <span class="label-hint" style="color: #38bdf8; font-weight: 500;"><i class="fa-solid fa-calculator"></i> Calculado automáticamente</span>
+              </label>
+              <div class="input-with-button">
+                <input 
+                  type="number" 
+                  id="char-puesto" 
+                  name="puesto" 
+                  class="form-control" 
+                  min="1" 
+                  value="{{ siguiente_puesto | default(356) }}" 
+                  readonly
+                  style="background: rgba(255, 255, 255, 0.04); cursor: default; font-weight: 700; color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);"
+                  title="El puesto se calcula en tiempo real según los 3 valores ponderados"
+                >
+                <div 
+                  class="btn btn-ghost" 
+                  style="padding:8px 12px; font-size:12px; cursor: default; color: #38bdf8; background: rgba(56, 189, 248, 0.1);" 
+                  data-tooltip="Calculado en tiempo real según Valor 1, 2 y 3"
+                >
+                  <i class="fa-solid fa-bolt"></i>
+                </div>
+              </div>
+              <div class="label-hint" id="puesto-calc-help" style="margin-top: 6px; font-size: 11.5px; color: var(--text-2);">
+                <i class="fa-solid fa-circle-info" style="color:#38bdf8; margin-right:4px;"></i>Calculado en tiempo real según los 3 valores ponderados.
+              </div>
+            </div>
+
+            <div class="form-group" style="justify-content: flex-end;">
+              <div class="switch-control-row" style="cursor: default;" title="Los puestos de todos los personajes en la BD se acomodan automáticamente según el puntaje">
+                <div class="switch-control-text">
+                  <div class="s-title">Sincronización de Ranking</div>
+                  <div class="s-desc">Acomoda los puestos de todos en BD según el puntaje</div>
+                </div>
+                <div class="custom-switch on" id="switch-reorganizar-ui" style="pointer-events: none;">
+                  <div class="knob"></div>
+                </div>
+                <input type="hidden" name="reorganizar" id="char-reorganizar" value="true">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 2: Puntuación Ponderada y Valores -->
+        <div class="form-section-card">
+          <div class="form-section-header">
+            <div class="form-section-icon icon-amber">
+              <i class="fa-solid fa-star"></i>
+            </div>
+            <div class="form-section-titles">
+              <h3>Puntuación Ponderada</h3>
+              <p>Valores numéricos de 0 a 100 que calculan en tiempo real el total ponderado oficial.</p>
+            </div>
+          </div>
+
+          <!-- Banner Resumen de Puntuación en Tiempo Real -->
+          <div class="score-summary-banner">
+            <div class="score-summary-left">
+              <div id="live-puesto-badge" class="tbl-puesto-badge puesto-oro" style="height:32px; padding:0 12px; font-size:13px;">
+                <i class="fa-solid fa-medal tbl-puesto-medal" style="font-size:14px;"></i>
+                <span id="live-puesto-num">#{{ siguiente_puesto | default(356) }}</span>
+              </div>
+              <div>
+                <div style="display:flex; align-items:baseline;">
+                  <span id="live-score-total" class="score-big-num">0.00</span>
+                  <span class="score-unit-label">pts</span>
+                </div>
+                <div id="live-stars-container" class="tbl-stars-row" style="font-size:13px; margin-top:3px;">
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                </div>
+              </div>
+            </div>
+
+            <div style="text-align:right;">
+              <div id="live-tier-badge" class="pill active" style="font-size:11.5px;">Categoría Normal</div>
+              <div class="score-formula-hint">Fórmula: (Calidad × 20%) + (Cuerpo × 35%) + (Sexo × 45%)</div>
+            </div>
+          </div>
+
+          <!-- Sliders Interactivos para V1, V2 y V3 -->
+          <div class="slider-row">
+            <div class="slider-info">
+              <div class="slider-title">
+                <i class="fa-solid fa-chart-simple" style="color:#60a5fa; font-size:12px;"></i>
+                <span>Calidad</span>
+              </div>
+              <div class="slider-weight">Ponderación: 20%</div>
+            </div>
+            <input 
+              type="range" 
+              id="slider-v1" 
+              class="slider-range" 
+              min="0" 
+              max="100" 
+              value="0" 
+              oninput="syncSliderToInput('v1')"
+            >
+            <input 
+              type="number" 
+              id="input-v1" 
+              name="valor1" 
+              class="form-control slider-input-num" 
+              min="0" 
+              max="100" 
+              value="0" 
+              required 
+              oninput="syncInputToSlider('v1')"
+            >
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-info">
+              <div class="slider-title">
+                <i class="fa-solid fa-chart-simple" style="color:#a78bfa; font-size:12px;"></i>
+                <span>Cuerpo</span>
+              </div>
+              <div class="slider-weight">Ponderación: 35%</div>
+            </div>
+            <input 
+              type="range" 
+              id="slider-v2" 
+              class="slider-range" 
+              min="0" 
+              max="100" 
+              value="0" 
+              oninput="syncSliderToInput('v2')"
+            >
+            <input 
+              type="number" 
+              id="input-v2" 
+              name="valor2" 
+              class="form-control slider-input-num" 
+              min="0" 
+              max="100" 
+              value="0" 
+              required 
+              oninput="syncInputToSlider('v2')"
+            >
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-info">
+              <div class="slider-title">
+                <i class="fa-solid fa-chart-simple" style="color:#f472b6; font-size:12px;"></i>
+                <span>Sexo</span>
+              </div>
+              <div class="slider-weight">Ponderación: 45%</div>
+            </div>
+            <input 
+              type="range" 
+              id="slider-v3" 
+              class="slider-range" 
+              min="0" 
+              max="100" 
+              value="0" 
+              oninput="syncSliderToInput('v3')"
+            >
+            <input 
+              type="number" 
+              id="input-v3" 
+              name="valor3" 
+              class="form-control slider-input-num" 
+              min="0" 
+              max="100" 
+              value="0" 
+              required 
+              oninput="syncInputToSlider('v3')"
+            >
+          </div>
+        </div>
+
+        <!-- SECCIÓN 3: Rasgos Físicos y Atributos -->
+        <div class="form-section-card">
+          <div class="form-section-header">
+            <div class="form-section-icon icon-rose">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </div>
+            <div class="form-section-titles">
+              <h3>Rasgos Físicos y Ficha</h3>
+              <p>Especificaciones anatómicas y corporales del personaje según la base de datos.</p>
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label for="char-cabello" class="form-label">
+                <span>Cabello <span class="required-dot">*</span></span>
+              </label>
+              <select id="char-cabello" name="cabello" class="form-control" required>
+                <option value="Rubio">Rubio</option>
+                <option value="Castaño" selected>Castaño</option>
+                <option value="Negro">Negro</option>
+                <option value="Pelirrojo">Pelirrojo</option>
+                <option value="Blanco / Plata">Blanco / Plata</option>
+                <option value="Otros">Otros</option>
               </select>
             </div>
 
-            <div class="f-group">
-              <label for="presupuesto">Presupuesto</label>
-              <input type="text" id="presupuesto" name="presupuesto" value="{{ p.presupuesto }}">
+            <div class="form-group">
+              <label for="char-piel" class="form-label">
+                <span>Tono de Piel <span class="required-dot">*</span></span>
+              </label>
+              <select id="char-piel" name="piel" class="form-control" required>
+                <option value="Palida">Pálida</option>
+                <option value="Clara / Trigueña" selected>Clara / Trigueña</option>
+                <option value="Morena">Morena</option>
+                <option value="Negra">Negra</option>
+                <option value="Otros">Otros</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="char-cuerpo" class="form-label">
+                <span>Tipo de Cuerpo <span class="required-dot">*</span></span>
+              </label>
+              <select id="char-cuerpo" name="cuerpo" class="form-control" required>
+                <option value="Delgado">Delgado</option>
+                <option value="Estandar" selected>Estándar</option>
+                <option value="Semi-grueso">Semi-grueso</option>
+                <option value="Grueso">Grueso</option>
+                <option value="Atlético">Atlético</option>
+                <option value="Curvilíneo">Curvilíneo</option>
+              </select>
             </div>
           </div>
 
-          <div class="f-group">
-            <label for="descripcion">Descripción</label>
-            <textarea id="descripcion" name="descripcion">{{ p.descripcion }}</textarea>
+          <!-- Segmented controls para tamano, tamTetas, tamCulo, sex -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label">
+                <span>Estatura <span class="required-dot">*</span></span>
+              </label>
+              <input type="hidden" name="tamano" id="input-tamano" value="Mediana">
+              <div class="segmented-pills" data-target="#input-tamano">
+                <div class="segmented-pill-opt" data-val="Baja">Baja</div>
+                <div class="segmented-pill-opt active" data-val="Mediana">Mediana</div>
+                <div class="segmented-pill-opt" data-val="Alta">Alta</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span>Sexo <span class="required-dot">*</span></span>
+              </label>
+              <input type="hidden" name="sex" id="input-sex" value="SI">
+              <div class="segmented-pills" data-target="#input-sex">
+                <div class="segmented-pill-opt active" data-val="SI">
+                  <i class="fa-solid fa-check" style="font-size:11px; margin-right:4px;"></i>SI
+                </div>
+                <div class="segmented-pill-opt" data-val="NO">
+                  <i class="fa-solid fa-xmark" style="font-size:11px; margin-right:4px;"></i>NO
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label">
+                <span>Tamaño de tetas <span class="required-dot">*</span></span>
+              </label>
+              <input type="hidden" name="tamTetas" id="input-tamTetas" value="Estandar">
+              <div class="segmented-pills" data-target="#input-tamTetas">
+                <div class="segmented-pill-opt" data-val="Pequeñas">Pequeñas</div>
+                <div class="segmented-pill-opt active" data-val="Estandar">Estándar</div>
+                <div class="segmented-pill-opt" data-val="Grande">Grande</div>
+                <div class="segmented-pill-opt" data-val="Muy grande">Muy grande</div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span>Tamaño del culo <span class="required-dot">*</span></span>
+              </label>
+              <input type="hidden" name="tamCulo" id="input-tamCulo" value="Estandar">
+              <div class="segmented-pills" data-target="#input-tamCulo">
+                <div class="segmented-pill-opt" data-val="Pequeño">Pequeño</div>
+                <div class="segmented-pill-opt active" data-val="Estandar">Estándar</div>
+                <div class="segmented-pill-opt" data-val="Grande">Grande</div>
+                <div class="segmented-pill-opt" data-val="Muy grande">Muy grande</div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="card form-section">
-          <h3>Alcance</h3>
-          <p class="hint">Selecciona el tipo de entrega principal.</p>
-          {% set alcance_actual = p.alcance | default('diseno') %}
-          <input type="hidden" name="alcance" id="alcance-input" value="{{ alcance_actual }}">
-          <div class="radio-group" data-input="#alcance-input">
-            <div class="radio-opt {% if alcance_actual == 'diseno' %}on{% endif %}" data-value="diseno">Diseño</div>
-            <div class="radio-opt {% if alcance_actual == 'desarrollo' %}on{% endif %}" data-value="desarrollo">Desarrollo</div>
-            <div class="radio-opt {% if alcance_actual == 'ambos' %}on{% endif %}" data-value="ambos">Diseño + desarrollo</div>
-            <div class="radio-opt {% if alcance_actual == 'consultoria' %}on{% endif %}" data-value="consultoria">Consultoría</div>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <div class="card form-section">
-          <h3>Notificaciones</h3>
-          <p class="hint">Elige cómo quieres enterarte de los cambios.</p>
-
-          {% set notif_comentarios = p.notif_comentarios | default('on') %}
-          <input type="hidden" name="notif_comentarios" id="notif-1" value="{{ notif_comentarios }}">
-          <div class="switch-row">
-            <div class="switch-text">
-              <div class="t1">Comentarios nuevos</div>
-              <div class="t2">Recibe un aviso por cada mención</div>
+        <!-- SECCIÓN 4: Fotografía y Retrato -->
+        <div class="form-section-card">
+          <div class="form-section-header">
+            <div class="form-section-icon icon-emerald">
+              <i class="fa-solid fa-image"></i>
             </div>
-            <div class="switch {% if notif_comentarios == 'on' %}on{% endif %}" data-input="#notif-1">
-              <div class="knob"></div>
+            <div class="form-section-titles">
+              <h3>Retrato del Personaje</h3>
+              <p>Sube la imagen en alta definición. Si no seleccionas ninguna, se asignará <code>default.png</code>.</p>
             </div>
           </div>
 
-          {% set notif_resumen = p.notif_resumen | default('on') %}
-          <input type="hidden" name="notif_resumen" id="notif-2" value="{{ notif_resumen }}">
-          <div class="switch-row">
-            <div class="switch-text">
-              <div class="t1">Resumen semanal</div>
-              <div class="t2">Un correo cada lunes por la mañana</div>
+          <div class="dropzone-container" id="dropzone-wrap">
+            <input 
+              type="file" 
+              id="file-retrato" 
+              name="archivo" 
+              class="dropzone-file-input" 
+              accept="image/png, image/jpeg, image/jpg, image/webp"
+              onchange="manejarArchivoSeleccionado(this)"
+            >
+            <div class="dropzone-content" id="dropzone-prompt">
+              <div class="dropzone-icon">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+              </div>
+              <div class="dropzone-text">
+                <strong>Arrastra una imagen aquí o haz clic para explorar</strong>
+                <span>Formatos admitidos: PNG, JPG, JPEG o WEBP (máx. 10MB)</span>
+              </div>
             </div>
-            <div class="switch {% if notif_resumen == 'on' %}on{% endif %}" data-input="#notif-2">
-              <div class="knob"></div>
-            </div>
-          </div>
 
-          {% set notif_facturacion = p.notif_facturacion | default('off') %}
-          <input type="hidden" name="notif_facturacion" id="notif-3" value="{{ notif_facturacion }}">
-          <div class="switch-row">
-            <div class="switch-text">
-              <div class="t1">Alertas de facturación</div>
-              <div class="t2">Avisos cuando vence un pago</div>
-            </div>
-            <div class="switch {% if notif_facturacion == 'on' %}on{% endif %}" data-input="#notif-3">
-              <div class="knob"></div>
+            <!-- Vista previa del archivo cargado -->
+            <div class="dropzone-preview" id="dropzone-preview">
+              <img id="dropzone-thumb" src="" alt="Thumbnail" class="dropzone-thumb">
+              <div class="dropzone-file-details">
+                <div class="dropzone-filename" id="dropzone-filename">nombre_archivo.jpg</div>
+                <div class="dropzone-filesize" id="dropzone-filesize">0 KB</div>
+              </div>
+              <button 
+                type="button" 
+                class="btn btn-ghost" 
+                style="padding:6px 10px; color:#f43f5e;" 
+                onclick="limpiarArchivoRetrato(event)"
+                data-tooltip="Quitar archivo y volver a predeterminado"
+              >
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
             </div>
           </div>
         </div>
 
-        <div class="card form-section">
-          <h3>Acceso del equipo</h3>
-          <p class="hint">Quién puede ver y editar este proyecto.</p>
+        <!-- Barra inferior de acciones -->
+        <div class="form-actions-bar">
+          <button type="button" class="btn btn-ghost" onclick="reiniciarFormulario()">
+            <i class="fa-solid fa-arrow-rotate-left" style="margin-right:6px;"></i>Limpiar
+          </button>
+          
+          <div style="display:flex; gap:10px;">
+            <a href="/personajes" class="btn btn-ghost">Cancelar</a>
+            <button type="submit" class="btn btn-primary" id="btn-submit-form">
+              <i class="fa-solid fa-check" style="margin-right:6px;" id="btn-submit-icon"></i>
+              <span id="btn-submit-text">Guardar Personaje</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
 
-          <div class="f-group">
-            <label for="invitar">Añadir por correo</label>
-            <input type="text" id="invitar" name="invitar" placeholder="nombre@estudio.com">
+    <!-- Columna Derecha: Tarjeta de Vista Previa Interactiva en Vivo -->
+    <div class="form-preview-column">
+      <div class="live-preview-card">
+        <div class="preview-card-header">
+          <div class="preview-live-indicator">
+            <span class="live-pulse-dot"></span>
+            <span>Vista Previa en Vivo</span>
+          </div>
+          <span class="pill" id="preview-sex-pill">SEX: SI</span>
+        </div>
+
+        <div class="preview-media-wrap">
+          <img 
+            id="preview-card-img" 
+            src="/imagenes/retratos/default.png" 
+            alt="Vista previa del personaje" 
+            class="preview-media-img"
+          >
+          <div class="preview-puesto-tag">
+            <div id="preview-badge-puesto" class="tbl-puesto-badge puesto-oro">
+              <i class="fa-solid fa-medal tbl-puesto-medal"></i>
+              <span id="preview-num-puesto">{{ siguiente_puesto | default(356) }}</span>
+            </div>
+          </div>
+          <div class="preview-media-overlay">
+            <span class="tbl-game-pill" id="preview-game-pill">
+              <i class="fa-solid fa-gamepad"></i>
+              <span id="preview-game-name">Sin juego seleccionado</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="preview-card-body">
+          <h2 class="preview-char-name" id="preview-char-name">Nombre del Personaje</h2>
+          <p class="preview-char-desc" id="preview-char-desc">Las características y descripción que redactes aparecerán aquí en tiempo real...</p>
+
+          <div class="preview-score-box">
+            <div>
+              <div class="preview-score-label">Puntaje Total Ponderado</div>
+              <div class="preview-score-val">
+                <span class="preview-score-num" id="preview-score-val">0.00</span>
+                <span class="score-unit-label">pts</span>
+              </div>
+            </div>
+            <div id="preview-stars-row" class="tbl-stars-row" style="font-size:14px;">
+              <i class="fa-solid fa-star star-accent"></i>
+              <i class="fa-regular fa-star star-muted"></i>
+              <i class="fa-regular fa-star star-muted"></i>
+              <i class="fa-regular fa-star star-muted"></i>
+              <i class="fa-regular fa-star star-muted"></i>
+            </div>
           </div>
 
-          <div class="f-group">
-            <label for="rol">Rol por defecto</label>
-            <select id="rol" name="rol">
-              {% set roles_lista = roles_opciones | default(['Editor', 'Solo lectura', 'Administrador']) %}
-              {% for r in roles_lista %}
-              <option value="{{ r }}" {% if (p.rol | default('Editor')) == r %}selected{% endif %}>{{ r }}</option>
-              {% endfor %}
-            </select>
+          <div class="preview-attributes-list">
+            <span class="preview-attr-pill">
+              <i class="fa-solid fa-user" style="color:var(--text-3); font-size:10px;"></i>
+              <span>Cuerpo: <strong id="preview-cuerpo-tag">Estándar</strong></span>
+            </span>
+            <span class="preview-attr-pill">
+              <i class="fa-solid fa-scissors" style="color:var(--text-3); font-size:10px;"></i>
+              <span>Cabello: <strong id="preview-cabello-tag">Castaño</strong></span>
+            </span>
+            <span class="preview-attr-pill">
+              <i class="fa-solid fa-palette" style="color:var(--text-3); font-size:10px;"></i>
+              <span>Piel: <strong id="preview-piel-tag">Clara</strong></span>
+            </span>
+            <span class="preview-attr-pill">
+              <i class="fa-solid fa-arrows-up-down" style="color:var(--text-3); font-size:10px;"></i>
+              <span>Tamaño: <strong id="preview-tamano-tag">Mediana</strong></span>
+            </span>
+            <span class="preview-attr-pill">
+              <i class="fa-solid fa-heart" style="color:#f43f5e; font-size:10px;"></i>
+              <span>Tetas: <strong id="preview-tetas-tag">Estándar</strong></span>
+            </span>
+            <span class="preview-attr-pill">
+              <i class="fa-solid fa-gem" style="color:#a78bfa; font-size:10px;"></i>
+              <span>Culo: <strong id="preview-culo-tag">Estándar</strong></span>
+            </span>
           </div>
         </div>
       </div>
     </div>
-
-    <div class="form-actions">
-      <a href="/dashboard" class="btn btn-ghost">Cancelar</a>
-      <button type="submit" class="btn btn-primary">Guardar cambios</button>
-    </div>
-  </form>
+  </div>
 </section>
+
+<!-- Notificación Toast Flotante -->
+<div class="toast-notice" id="toast-notice">
+  <i class="fa-solid fa-circle-check toast-icon" id="toast-icon"></i>
+  <span id="toast-message">Mensaje de notificación</span>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-  document.querySelectorAll('.switch[data-input]').forEach(s => {
-    s.addEventListener('click', () => {
-      document.querySelector(s.dataset.input).value = s.classList.contains('on') ? 'on' : 'off';
-    });
-  });
-  document.querySelectorAll('.radio-group[data-input]').forEach(group => {
-    group.querySelectorAll('.radio-opt').forEach(opt => {
-      opt.addEventListener('click', () => {
-        document.querySelector(group.dataset.input).value = opt.dataset.value;
-      });
-    });
-  });
+  window.APP_CONFIG = {
+    siguientePuesto: {{ siguiente_puesto | default(356) }},
+    rankingScores: {{ ranking_scores | default([]) | tojson | safe }}
+  };
 </script>
+<script src="{{ url_for('static', path='js/formulario.js') }}?v=2"></script>
 {% endblock %}

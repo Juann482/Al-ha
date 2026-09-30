@@ -18,13 +18,13 @@ router = APIRouter(prefix="/personajes", tags=["Personajes"])
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-def crear_personaje(datos: PersonajeInput):
+def crear_personaje(datos: PersonajeInput, reorganizar: bool = Query(default=True)):
     """
     Crea un nuevo personaje. Si no se envía imagen, se le asigna 'default.png'.
     Calcula automáticamente el total ponderado (20% v1, 35% v2, 45% v3) normalizado a 2 decimales
     y actualiza los puntos del juego asociado.
     """
-    personaje_creado = crear_personaje_service(datos)
+    personaje_creado = crear_personaje_service(datos, reorganizar_ranking=reorganizar)
     return transform_personaje(personaje_creado)
 
 
@@ -39,11 +39,12 @@ async def crear_personaje_con_imagen(
     tamCulo: str = Form(...),
     tamTetas: str = Form(...),
     tamano: str = Form(...),
-    puesto: int = Form(...),
+    puesto: Optional[int] = Form(None),
     valor1: int = Form(...),
     valor2: int = Form(...),
     valor3: int = Form(...),
     juego_id: int = Form(...),
+    reorganizar: bool = Form(True),
     archivo: Optional[UploadFile] = File(None)
 ):
     """
@@ -73,7 +74,7 @@ async def crear_personaje_con_imagen(
         "imagen": nombre_imagen,
     }
 
-    personaje_creado = crear_personaje_service(datos_dict)
+    personaje_creado = crear_personaje_service(datos_dict, reorganizar_ranking=reorganizar)
     return transform_personaje(personaje_creado)
 
 

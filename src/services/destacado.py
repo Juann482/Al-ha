@@ -36,16 +36,31 @@ async def crear_destacado_con_archivo_service(
     archivo: UploadFile
 ) -> Dict[str, Any]:
     """
-    Servicio que sube la imagen física a 'imagenes/destacados/' con nombre único
-    y crea el registro en la base de datos.
+    Servicio que sube la imagen/video física a 'imagenes/destacados/' con nombre único
+    y crea el registro en la base de datos dividiendo por categoría y tipo (video/imagen).
     """
-    # 1. Guardar físicamente el archivo con el nombre mezclado
+    # 1. Normalizar categoría
+    cat_normalizada = (categoria or "").strip().lower()
+    if not cat_normalizada or cat_normalizada == "sin categoría":
+        cat_normalizada = "sin categoria"
+
+    # 2. Auto-detectar o validar tipo (video/imagen)
+    tipo_normalizado = (tipo or "").strip().lower()
+    if not tipo_normalizado or tipo_normalizado == "auto":
+        from pathlib import Path
+        ext = Path(archivo.filename).suffix.lower() if archivo.filename else ""
+        if ext in {".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm"}:
+            tipo_normalizado = "video"
+        else:
+            tipo_normalizado = "imagen"
+
+    # 3. Guardar físicamente el archivo con el nombre mezclado
     nombre_imagen = await guardar_imagen_destacado(archivo)
 
-    # 2. Registrar en la base de datos
+    # 4. Registrar en la base de datos
     return crear_destacado_service({
-        "categoria": categoria,
-        "tipo": tipo,
+        "categoria": cat_normalizada,
+        "tipo": tipo_normalizado,
         "personaje_id": personaje_id,
         "imagen": nombre_imagen,
     })

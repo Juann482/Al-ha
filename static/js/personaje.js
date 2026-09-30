@@ -1,0 +1,1399 @@
+ // Control de Paginación y Filtrado Interactivo de la Tabla
+  const searchInput = document.getElementById('table-search');
+  const tableBody = document.getElementById('table-body');
+  const rowsCount = document.getElementById('rows-count');
+  const pageSizeSelect = document.getElementById('page-size-select');
+  const tablePager = document.getElementById('table-pager');
+  const rangeStart = document.getElementById('range-start');
+  const rangeEnd = document.getElementById('range-end');
+  const totalCountEl = document.getElementById('total-count');
+
+  let allRows = tableBody ? Array.from(tableBody.querySelectorAll('tr')) : [];
+  let filteredRows = allRows.slice();
+  let currentPage = 1;
+  let pageSize = 25;
+
+  function renderPagination() {
+    const totalItems = filteredRows.length;
+    const actualPageSize = pageSize === 'all' ? Math.max(1, totalItems) : parseInt(pageSize, 10);
+    const totalPages = Math.max(1, Math.ceil(totalItems / actualPageSize));
+
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIdx = (currentPage - 1) * actualPageSize;
+    const endIdx = pageSize === 'all' ? totalItems : Math.min(startIdx + actualPageSize, totalItems);
+
+    // Ocultar todas las filas
+    allRows.forEach(r => r.style.display = 'none');
+
+    // Mostrar únicamente las filas de la página activa
+    for (let i = startIdx; i < endIdx; i++) {
+      if (filteredRows[i]) {
+        filteredRows[i].style.display = '';
+      }
+    }
+
+    // Actualizar etiquetas de rango
+    if (rangeStart) rangeStart.textContent = totalItems > 0 ? (startIdx + 1) : 0;
+    if (rangeEnd) rangeEnd.textContent = endIdx;
+    if (totalCountEl) totalCountEl.textContent = totalItems;
+    if (rowsCount) {
+      rowsCount.textContent = `Mostrando ${endIdx - startIdx} de ${totalItems} registros`;
+    }
+
+    // Renderizar botones numéricos y controles
+    renderPagerControls(totalPages);
+  }
+
+  function renderPagerControls(totalPages) {
+    if (!tablePager) return;
+    tablePager.innerHTML = '';
+
+    if (totalPages <= 1) {
+      return;
+    }
+
+    // Botón Primera página «
+    const btnFirst = document.createElement('button');
+    btnFirst.innerHTML = '&laquo;';
+    btnFirst.title = 'Primera página';
+    btnFirst.disabled = currentPage === 1;
+    btnFirst.addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage = 1;
+        renderPagination();
+      }
+    });
+    tablePager.appendChild(btnFirst);
+
+    // Botón Anterior ‹
+    const btnPrev = document.createElement('button');
+    btnPrev.innerHTML = '&lsaquo;';
+    btnPrev.title = 'Página anterior';
+    btnPrev.disabled = currentPage === 1;
+    btnPrev.addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderPagination();
+      }
+    });
+    tablePager.appendChild(btnPrev);
+
+    // Números de página con elipsis
+    const pagesToShow = getPageNumbers(currentPage, totalPages);
+    pagesToShow.forEach(p => {
+      if (p === '...') {
+        const span = document.createElement('span');
+        span.className = 'pager-ellipsis';
+        span.textContent = '…';
+        tablePager.appendChild(span);
+      } else {
+        const btn = document.createElement('button');
+        btn.textContent = p;
+        if (p === currentPage) {
+          btn.classList.add('on');
+          btn.setAttribute('aria-current', 'page');
+        }
+        btn.addEventListener('click', () => {
+          if (currentPage !== p) {
+            currentPage = p;
+            renderPagination();
+          }
+        });
+        tablePager.appendChild(btn);
+      }
+    });
+
+    // Botón Siguiente ›
+    const btnNext = document.createElement('button');
+    btnNext.innerHTML = '&rsaquo;';
+    btnNext.title = 'Página siguiente';
+    btnNext.disabled = currentPage === totalPages;
+    btnNext.addEventListener('click', () => {
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderPagination();
+      }
+    });
+    tablePager.appendChild(btnNext);
+
+    // Botón Última página »
+    const btnLast = document.createElement('button');
+    btnLast.innerHTML = '&raquo;';
+    btnLast.title = 'Última página';
+    btnLast.disabled = currentPage === totalPages;
+    btnLast.addEventListener('click', () => {
+      if (currentPage < totalPages) {
+        currentPage = totalPages;
+        renderPagination();
+      }
+    });
+    tablePager.appendChild(btnLast);
+  }
+
+  function getPageNumbers(current, total) {
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+    const pages = [1];
+    if (current > 3) {
+      pages.push('...');
+    }
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+    if (current < total - 2) {
+      pages.push('...');
+    }
+    pages.push(total);
+    return pages;
+  }
+
+  // Filtrado reactivo en vivo (busca en nombre, características y juego)
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      filteredRows = allRows.filter(r => {
+        const text = (r.dataset.name || '') + ' ' + (r.dataset.juego || '') + ' ' + (r.textContent || '').toLowerCase();
+        return !q || text.includes(q);
+      });
+      currentPage = 1;
+      renderPagination();
+    });
+  }
+
+  // Cambio de cantidad de filas por página
+  if (pageSizeSelect) {
+    pageSizeSelect.addEventListener('change', (e) => {
+      pageSize = e.target.value;
+      currentPage = 1;
+      renderPagination();
+    });
+  }
+
+  // Escuchar eventos de ordenación en columnas
+  document.querySelectorAll('thead th[data-sort]').forEach(th => {
+    th.addEventListener('sort-change', (e) => {
+      const { key, dir } = e.detail;
+      sortRows(key, dir);
+    });
+  });
+
+  function sortRows(key, dir) {
+    filteredRows.sort((a, b) => {
+      let valA, valB;
+      if (key === 'puesto') {
+        valA = parseInt(a.dataset.puesto || '999999', 10);
+        valB = parseInt(b.dataset.puesto || '999999', 10);
+        return dir === 'asc' ? valA - valB : valB - valA;
+      } else if (key === 'total') {
+        valA = parseFloat(a.dataset.total || '0');
+        valB = parseFloat(b.dataset.total || '0');
+        return dir === 'asc' ? valA - valB : valB - valA;
+      } else if (key === 'juego') {
+        valA = (a.dataset.juego || '').toLowerCase();
+        valB = (b.dataset.juego || '').toLowerCase();
+        return dir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      } else {
+        valA = (a.dataset.name || '').toLowerCase();
+        valB = (b.dataset.name || '').toLowerCase();
+        return dir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      }
+    });
+
+    // Reordenar en el DOM
+    filteredRows.forEach(r => tableBody.appendChild(r));
+    allRows = Array.from(tableBody.querySelectorAll('tr'));
+    renderPagination();
+  }
+
+  // Inicializar paginación al cargar la página
+  renderPagination();
+
+  // Gestión del Modal de Detalles (Ficha Técnica)
+  let activeModalImg = '';
+  let activeModalName = '';
+
+  function abrirModalDetalles(id, nombre, imagenUrl, puesto, total, juego, caracteristica, cuerpo, cabello, piel, v1, v2, v3) {
+    activeModalImg = imagenUrl;
+    activeModalName = nombre;
+
+    const modal = document.getElementById('modal-detalles');
+    const imgEl = document.getElementById('modal-char-img');
+    const nameEl = document.getElementById('modal-char-name');
+    const puestoEl = document.getElementById('modal-char-puesto');
+    const descEl = document.getElementById('modal-char-desc');
+    const gameSpan = document.querySelector('#modal-char-game span');
+    const totalEl = document.getElementById('modal-char-total');
+    const v1El = document.getElementById('modal-char-v1');
+    const v2El = document.getElementById('modal-char-v2');
+    const v3El = document.getElementById('modal-char-v3');
+    const cuerpoEl = document.getElementById('modal-char-cuerpo');
+    const cabelloEl = document.getElementById('modal-char-cabello');
+    const pielEl = document.getElementById('modal-char-piel');
+
+    if (imgEl) imgEl.src = imagenUrl || '/imagenes/retratos/default.png';
+    if (nameEl) nameEl.textContent = nombre;
+    if (puestoEl) {
+      const numSpan = puestoEl.querySelector('.tbl-puesto-num');
+      if (numSpan) numSpan.textContent = puesto;
+      else puestoEl.textContent = puesto;
+      const pts = parseFloat(total || 0);
+      puestoEl.className = 'tbl-puesto-badge ' + (pts >= 80 ? 'puesto-oro' : pts >= 60 ? 'puesto-plata' : pts >= 40 ? 'puesto-bronce' : 'puesto-normal');
+    }
+    if (descEl) descEl.textContent = caracteristica || 'Sin descripción';
+    if (gameSpan) gameSpan.textContent = juego || 'Sin juego asignado';
+    if (totalEl) totalEl.textContent = total;
+    if (v1El) v1El.textContent = v1 || '0';
+    if (v2El) v2El.textContent = v2 || '0';
+    if (v3El) v3El.textContent = v3 || '0';
+    if (cuerpoEl) cuerpoEl.textContent = cuerpo || '-';
+    if (cabelloEl) cabelloEl.textContent = cabello || '-';
+    if (pielEl) pielEl.textContent = piel || '-';
+
+    if (modal) modal.classList.add('open');
+  }
+
+  function cerrarModalDetalles(e) {
+    if (e && e.target !== e.currentTarget && !e.target.closest('.modal-header button') && !e.target.closest('.modal-footer button')) {
+      return;
+    }
+    const modal = document.getElementById('modal-detalles');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function verRetratoDesdeModal() {
+    if (activeModalImg) {
+      openLightbox(activeModalImg, 'image');
+    }
+  }
+
+  function irAGaleriaDesdeModal() {
+    if (activeModalName) {
+      location.href = `/galeria?q=${encodeURIComponent(activeModalName)}`;
+    } else {
+      location.href = '/galeria';
+    }
+  }
+
+  // Gestión del Modal de Destacados del Personaje
+  // ==========================================
+  // Gestión del Modal de Destacados del Personaje y Subida
+  // ==========================================
+  let activeDestacadosCharId = null;
+  let activeDestacadosCharName = '';
+  let activeDestacadosList = [];
+  let currentDestacadosFilter = 'todas';
+  let archivosParaSubir = [];
+
+  function getCategoriaMeta(cat) {
+    const clean = (cat || '').trim().toLowerCase();
+    switch (clean) {
+      case 'pose': return { label: 'Pose', icon: 'fa-person-rays', cssClass: 'tag-pose' };
+      case 'culos': return { label: 'Culos', icon: 'fa-heart', cssClass: 'tag-culos' };
+      case 'tetas': return { label: 'Tetas', icon: 'fa-circle-dot', cssClass: 'tag-tetas' };
+      case 'mamada': return { label: 'Mamada', icon: 'fa-fire', cssClass: 'tag-mamada' };
+      default: return { label: 'Sin Categoría', icon: 'fa-tag', cssClass: 'tag-sin-categoria' };
+    }
+  }
+
+  async function abrirModalDestacados(personajeId, nombre) {
+    activeDestacadosCharId = personajeId;
+    activeDestacadosCharName = nombre;
+    currentDestacadosFilter = 'todas';
+
+    const modal = document.getElementById('modal-destacados');
+    const nameEl = document.getElementById('modal-dest-char-name');
+    const countEl = document.getElementById('modal-dest-count');
+    const bodyEl = document.getElementById('modal-dest-body');
+    const toolbarEl = document.getElementById('modal-dest-toolbar');
+
+    if (nameEl) nameEl.textContent = nombre;
+    if (countEl) countEl.textContent = '...';
+    if (toolbarEl) toolbarEl.style.display = 'none';
+
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div style="text-align:center; padding:36px 0; color:var(--text-3); font-size:13px;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:24px; margin-bottom:12px; display:block; color:#f43f5e;"></i>
+          Buscando momentos destacados de ${nombre}...
+        </div>
+      `;
+    }
+    if (modal) modal.classList.add('open');
+
+    try {
+      const res = await fetch(`/destacados/personaje/${personajeId}`, { cache: 'no-store' });
+      const data = await res.json();
+      activeDestacadosList = Array.isArray(data) ? data : [];
+      actualizarConteosCategorias();
+      renderizarDestacadosGrid();
+    } catch (err) {
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div style="text-align:center; padding:32px 16px; color:#ef4444; font-size:13px;">
+            <i class="fa-solid fa-triangle-exclamation" style="font-size:24px; margin-bottom:10px; display:block;"></i>
+            No se pudieron consultar los momentos destacados.
+          </div>
+        `;
+      }
+    }
+  }
+
+  function actualizarConteosCategorias() {
+    const toolbarEl = document.getElementById('modal-dest-toolbar');
+    const countEl = document.getElementById('modal-dest-count');
+    if (countEl) countEl.textContent = activeDestacadosList.length;
+
+    if (!activeDestacadosList || activeDestacadosList.length === 0) {
+      if (toolbarEl) toolbarEl.style.display = 'none';
+      return;
+    }
+
+    if (toolbarEl) toolbarEl.style.display = 'flex';
+
+    const counts = {
+      'todas': activeDestacadosList.length,
+      'pose': 0,
+      'culos': 0,
+      'tetas': 0,
+      'mamada': 0,
+      'sin categoria': 0
+    };
+
+    activeDestacadosList.forEach(item => {
+      const c = (item.categoria || '').trim().toLowerCase();
+      if (counts[c] !== undefined) {
+        counts[c]++;
+      } else {
+        counts['sin categoria']++;
+      }
+    });
+
+    const elTodas = document.getElementById('cat-count-todas');
+    const elPose = document.getElementById('cat-count-pose');
+    const elCulos = document.getElementById('cat-count-culos');
+    const elTetas = document.getElementById('cat-count-tetas');
+    const elMamada = document.getElementById('cat-count-mamada');
+    const elSinCat = document.getElementById('cat-count-sin-categoria');
+
+    if (elTodas) elTodas.textContent = counts['todas'];
+    if (elPose) elPose.textContent = counts['pose'];
+    if (elCulos) elCulos.textContent = counts['culos'];
+    if (elTetas) elTetas.textContent = counts['tetas'];
+    if (elMamada) elMamada.textContent = counts['mamada'];
+    if (elSinCat) elSinCat.textContent = counts['sin categoria'];
+
+    // Actualizar clase activa en chips
+    document.querySelectorAll('.dest-filter-chip').forEach(chip => {
+      if (chip.getAttribute('data-cat') === currentDestacadosFilter) {
+        chip.classList.add('active');
+      } else {
+        chip.classList.remove('active');
+      }
+    });
+  }
+
+  function filtrarDestacadosModal(cat) {
+    currentDestacadosFilter = cat;
+    actualizarConteosCategorias();
+    renderizarDestacadosGrid();
+  }
+
+  function renderizarDestacadosGrid() {
+    const bodyEl = document.getElementById('modal-dest-body');
+    if (!bodyEl) return;
+
+    if (activeDestacadosList.length === 0) {
+      bodyEl.innerHTML = `
+        <div style="text-align:center; padding:44px 20px; color:var(--text-3); font-size:13px;">
+          <i class="fa-regular fa-images" style="font-size:42px; opacity:0.35; margin-bottom:14px; display:block; color:#f43f5e;"></i>
+          <p style="margin-bottom:14px; font-weight:500;">Este personaje aún no cuenta con momentos destacados registrados.</p>
+          <button type="button" class="btn btn-primary" onclick="abrirModalSubirDestacado()" style="background: linear-gradient(135deg, #f43f5e, #be123c); border:none; padding:8px 16px; font-size:12px; box-shadow: 0 4px 14px rgba(244, 63, 94, 0.35);">
+            <i class="fa-solid fa-cloud-arrow-up" style="margin-right:6px;"></i>Subir el primer destacado
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    const filtrados = activeDestacadosList.filter(item => {
+      if (currentDestacadosFilter === 'todas') return true;
+      const c = (item.categoria || '').trim().toLowerCase();
+      if (currentDestacadosFilter === 'sin categoria') {
+        return !c || c === 'sin categoria' || c === 'sin categoría' || !['pose', 'culos', 'tetas', 'mamada'].includes(c);
+      }
+      return c === currentDestacadosFilter;
+    });
+
+    if (filtrados.length === 0) {
+      bodyEl.innerHTML = `
+        <div style="text-align:center; padding:36px 16px; color:var(--text-3); font-size:13px;">
+          <i class="fa-solid fa-filter" style="font-size:30px; opacity:0.3; margin-bottom:10px; display:block;"></i>
+          No hay destacados en la categoría seleccionada (${currentDestacadosFilter}).
+        </div>
+      `;
+      return;
+    }
+
+    let gridHtml = '<div class="modal-destacados-grid">';
+    filtrados.forEach(item => {
+      const imgUrl = item.imagen_url || `/imagenes/destacados/${item.imagen}`;
+      const isVideo = item.tipo === 'video' || (item.imagen && (item.imagen.endsWith('.mp4') || item.imagen.endsWith('.webm') || item.imagen.endsWith('.mov') || item.imagen.endsWith('.mkv')));
+      const meta = getCategoriaMeta(item.categoria);
+
+      gridHtml += `
+        <div 
+          class="modal-destacado-item" 
+          onclick="openLightbox('${imgUrl}', '${isVideo ? 'video' : 'image'}')" 
+          data-tooltip="${isVideo ? 'Reproducir video destacado' : 'Ampliar imagen destacada'}"
+        >
+          <span class="modal-destacado-tag ${meta.cssClass}">
+            <i class="fa-solid ${meta.icon}"></i> ${meta.label}
+          </span>
+          <button 
+            type="button" 
+            class="modal-destacado-del" 
+            title="Eliminar este momento destacado" 
+            onclick="eliminarDestacado(event, ${item.id})"
+          >
+            <i class="fa-solid fa-trash"></i>
+          </button>
+          ${isVideo ? `
+            <video src="${imgUrl}" muted preload="metadata"></video>
+            <div class="modal-destacado-play"><i class="fa-solid fa-play"></i></div>
+          ` : `
+            <img src="${imgUrl}" alt="Destacado" loading="lazy">
+          `}
+        </div>
+      `;
+    });
+    gridHtml += '</div>';
+    bodyEl.innerHTML = gridHtml;
+  }
+
+  async function eliminarDestacado(e, destacadoId) {
+    if (e) e.stopPropagation();
+    if (!confirm('¿Estás seguro de que deseas eliminar este momento destacado? Esta acción no se puede deshacer.')) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`/destacados/${destacadoId}`, { method: 'DELETE' });
+      if (!res.ok) {
+        throw new Error('No se pudo eliminar el momento destacado.');
+      }
+      activeDestacadosList = activeDestacadosList.filter(d => d.id !== destacadoId);
+      actualizarConteosCategorias();
+      renderizarDestacadosGrid();
+    } catch (err) {
+      alert(err.message || 'Error al eliminar el destacado.');
+    }
+  }
+
+  function cerrarModalDestacados(e) {
+    if (e && e.target !== e.currentTarget && !e.target.closest('.modal-header button') && !e.target.closest('.modal-footer button')) {
+      return;
+    }
+    const modal = document.getElementById('modal-destacados');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function irAGaleriaDestacados() {
+    if (activeDestacadosCharName) {
+      location.href = `/galeria?category=destacados&q=${encodeURIComponent(activeDestacadosCharName)}`;
+    } else {
+      location.href = '/galeria?category=destacados';
+    }
+  }
+
+  // ==========================================
+  // Modal de Subida de Destacados
+  // ==========================================
+  function abrirModalSubirDestacado() {
+    if (!activeDestacadosCharId) return;
+
+    const modal = document.getElementById('modal-subir-destacado');
+    const nameEl = document.getElementById('modal-subir-char-name');
+    const idInput = document.getElementById('subir-dest-personaje-id');
+
+    if (nameEl) nameEl.textContent = activeDestacadosCharName;
+    if (idInput) idInput.value = activeDestacadosCharId;
+
+    // Resetear formulario
+    archivosParaSubir = [];
+    const fileInput = document.getElementById('dest-file-input');
+    if (fileInput) fileInput.value = '';
+
+    const previewsContainer = document.getElementById('dest-previews-container');
+    if (previewsContainer) {
+      previewsContainer.style.display = 'none';
+      previewsContainer.innerHTML = '';
+    }
+
+    const progressBar = document.getElementById('dest-upload-progress');
+    if (progressBar) progressBar.style.display = 'none';
+
+    // Seleccionar pose por defecto
+    const catPose = document.querySelector('input[name="dest_categoria"][value="pose"]');
+    if (catPose) catPose.checked = true;
+
+    // Seleccionar auto por defecto
+    const tipoAuto = document.querySelector('input[name="dest_tipo"][value="auto"]');
+    if (tipoAuto) tipoAuto.checked = true;
+    actualizarBadgeTipo();
+
+    const submitBtn = document.getElementById('btn-submit-subir-dest');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fa-solid fa-upload" style="margin-right:6px;"></i>Subir al Personaje';
+    }
+
+    if (modal) modal.classList.add('open');
+  }
+
+  function cerrarModalSubirDestacado(e) {
+    if (e && e.target !== e.currentTarget && !e.target.closest('.modal-header button') && !e.target.closest('.modal-footer button')) {
+      return;
+    }
+    const modal = document.getElementById('modal-subir-destacado');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function actualizarBadgeTipo() {
+    const badge = document.getElementById('dest-tipo-badge');
+    const selectedTipo = document.querySelector('input[name="dest_tipo"]:checked')?.value || 'auto';
+    if (!badge) return;
+
+    if (selectedTipo === 'imagen') {
+      badge.innerHTML = '<i class="fa-solid fa-image"></i> Imagen Forzada';
+      badge.style.background = 'rgba(56, 189, 248, 0.2)';
+      badge.style.color = '#38bdf8';
+      badge.style.borderColor = 'rgba(56, 189, 248, 0.35)';
+    } else if (selectedTipo === 'video') {
+      badge.innerHTML = '<i class="fa-solid fa-video"></i> Video Forzado';
+      badge.style.background = 'rgba(244, 63, 94, 0.2)';
+      badge.style.color = '#fb7185';
+      badge.style.borderColor = 'rgba(244, 63, 94, 0.35)';
+    } else {
+      // Auto detección
+      if (archivosParaSubir.length > 0) {
+        const hasVid = archivosParaSubir.some(f => esArchivoVideo(f.name));
+        const hasImg = archivosParaSubir.some(f => !esArchivoVideo(f.name));
+        if (hasVid && hasImg) {
+          badge.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Mixto Auto';
+        } else if (hasVid) {
+          badge.innerHTML = '<i class="fa-solid fa-video"></i> Video Auto';
+        } else {
+          badge.innerHTML = '<i class="fa-solid fa-image"></i> Imagen Auto';
+        }
+      } else {
+        badge.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Auto';
+      }
+      badge.style.background = 'rgba(244, 63, 94, 0.18)';
+      badge.style.color = '#fb7185';
+      badge.style.borderColor = 'rgba(244, 63, 94, 0.3)';
+    }
+  }
+
+  function esArchivoVideo(filename) {
+    return /\.(mp4|webm|mkv|avi|mov|wmv|flv)$/i.test(filename || '');
+  }
+
+  function formatBytes(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
+  function manejarArchivosSeleccionados(files) {
+    if (!files || files.length === 0) return;
+    const nuevos = Array.from(files);
+    archivosParaSubir = [...archivosParaSubir, ...nuevos];
+    renderizarPreviewsSubida();
+    actualizarBadgeTipo();
+  }
+
+  function removerArchivoSubida(index) {
+    archivosParaSubir.splice(index, 1);
+    renderizarPreviewsSubida();
+    actualizarBadgeTipo();
+  }
+
+  function renderizarPreviewsSubida() {
+    const container = document.getElementById('dest-previews-container');
+    if (!container) return;
+
+    if (archivosParaSubir.length === 0) {
+      container.style.display = 'none';
+      container.innerHTML = '';
+      return;
+    }
+
+    container.style.display = 'flex';
+    let html = '';
+    archivosParaSubir.forEach((f, idx) => {
+      const isVid = esArchivoVideo(f.name);
+      const url = URL.createObjectURL(f);
+      html += `
+        <div class="dest-preview-item">
+          ${isVid 
+            ? `<video src="${url}" class="dest-preview-thumb" muted preload="metadata"></video>` 
+            : `<img src="${url}" class="dest-preview-thumb" alt="Preview">`}
+          <div class="dest-preview-info">
+            <div class="dest-preview-name" title="${f.name}">${f.name}</div>
+            <div class="dest-preview-meta">
+              <span>${formatBytes(f.size)}</span>
+              <span class="dest-preview-type-badge ${isVid ? 'badge-video' : 'badge-image'}">${isVid ? 'Video' : 'Imagen'}</span>
+            </div>
+          </div>
+          <button type="button" class="dest-preview-remove" onclick="removerArchivoSubida(${idx})" title="Quitar archivo">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+  }
+
+  // Setup Drag & Drop
+  document.addEventListener('DOMContentLoaded', () => {
+    const dropzone = document.getElementById('dest-dropzone');
+    if (dropzone) {
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('dragover');
+        });
+      });
+      dropzone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) {
+          manejarArchivosSeleccionados(e.dataTransfer.files);
+        }
+      });
+    }
+  });
+
+  async function enviarNuevoDestacado(e) {
+    e.preventDefault();
+    if (archivosParaSubir.length === 0) {
+      alert('Por favor selecciona al menos un archivo de imagen o video para subir.');
+      return;
+    }
+
+    const personajeId = document.getElementById('subir-dest-personaje-id')?.value;
+    if (!personajeId) {
+      alert('No se pudo identificar el personaje.');
+      return;
+    }
+
+    const categoria = document.querySelector('input[name="dest_categoria"]:checked')?.value || 'pose';
+    const tipo = document.querySelector('input[name="dest_tipo"]:checked')?.value || 'auto';
+
+    const submitBtn = document.getElementById('btn-submit-subir-dest');
+    const progressContainer = document.getElementById('dest-upload-progress');
+    const progressBar = document.getElementById('dest-progress-bar');
+    const progressLabel = document.getElementById('dest-progress-label');
+    const progressPct = document.getElementById('dest-progress-pct');
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Subiendo...';
+    }
+    if (progressContainer) progressContainer.style.display = 'block';
+    if (progressBar) progressBar.style.width = '30%';
+    if (progressPct) progressPct.textContent = '30%';
+    if (progressLabel) progressLabel.textContent = `Subiendo ${archivosParaSubir.length} archivo(s)...`;
+
+    try {
+      const formData = new FormData();
+      formData.append('categoria', categoria);
+      formData.append('tipo', tipo);
+      formData.append('personaje_id', personajeId);
+
+      archivosParaSubir.forEach(f => {
+        formData.append('archivos', f);
+      });
+
+      if (progressBar) progressBar.style.width = '65%';
+      if (progressPct) progressPct.textContent = '65%';
+
+      const res = await fetch('/destacados/con-archivos-multiples', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.detail || 'Error al subir los momentos destacados.');
+      }
+
+      if (progressBar) progressBar.style.width = '100%';
+      if (progressPct) progressPct.textContent = '100%';
+
+      // Cerrar modal de subida
+      cerrarModalSubirDestacado();
+
+      // Refrescar modal de destacados
+      await abrirModalDestacados(personajeId, activeDestacadosCharName);
+
+    } catch (err) {
+      alert(err.message || 'Ocurrió un error al subir los destacados.');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fa-solid fa-upload" style="margin-right:6px;"></i>Subir al Personaje';
+      }
+      if (progressContainer) progressContainer.style.display = 'none';
+    }
+  }
+
+  // ==========================================
+  // Combobox Buscador de Juego para Modal de Edición
+  // ==========================================
+  const editJuegoCombobox = document.getElementById('edit-juego-combobox');
+  const editJuegoSearchInput = document.getElementById('edit-juego-search-input');
+  const editJuegoDropdown = document.getElementById('edit-juego-dropdown');
+  const editJuegoOptionsList = document.getElementById('edit-juego-options-list');
+  const editJuegoEmptyState = document.getElementById('edit-juego-empty-state');
+  const editJuegoClearBtn = document.getElementById('edit-juego-clear-btn');
+  const editCharJuegoSelect = document.getElementById('edit-char-juego');
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function normalizarTextoTablas(txt) {
+    return (txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  }
+
+  let editJuegosLista = [];
+  if (editCharJuegoSelect) {
+    editJuegosLista = Array.from(editCharJuegoSelect.options)
+      .filter(o => o.value)
+      .map(o => ({ id: o.value, nombre: o.text }));
+  }
+
+  function renderizarOpcionesEditarJuego(filtro = '') {
+    if (!editJuegoOptionsList) return;
+    const term = normalizarTextoTablas(filtro);
+    const filtrados = editJuegosLista.filter(j => normalizarTextoTablas(j.nombre).includes(term));
+    editJuegoOptionsList.innerHTML = '';
+
+    if (filtrados.length === 0) {
+      if (editJuegoEmptyState) editJuegoEmptyState.style.display = 'flex';
+      editJuegoOptionsList.style.display = 'none';
+      return;
+    }
+
+    if (editJuegoEmptyState) editJuegoEmptyState.style.display = 'none';
+    editJuegoOptionsList.style.display = 'flex';
+
+    filtrados.forEach(j => {
+      const isSelected = String(editCharJuegoSelect.value) === String(j.id);
+      const opt = document.createElement('div');
+      opt.className = `combobox-option ${isSelected ? 'is-selected' : ''}`;
+      opt.innerHTML = `
+        <div class="combobox-option-left">
+          <i class="fa-solid fa-gamepad"></i>
+          <span class="combobox-option-name">${escapeHtml(j.nombre)}</span>
+        </div>
+        ${isSelected ? '<i class="fa-solid fa-check combobox-option-check"></i>' : ''}
+      `;
+      opt.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        seleccionarJuegoEditar(j);
+      });
+      editJuegoOptionsList.appendChild(opt);
+    });
+  }
+
+  function abrirDropdownEditarJuego() {
+    if (!editJuegoCombobox) return;
+    editJuegoCombobox.classList.add('is-open', 'is-focused');
+    editJuegoDropdown.style.display = 'block';
+    renderizarOpcionesEditarJuego(editJuegoSearchInput.value.trim());
+  }
+
+  function cerrarDropdownEditarJuego() {
+    if (!editJuegoCombobox) return;
+    editJuegoCombobox.classList.remove('is-open', 'is-focused');
+    editJuegoDropdown.style.display = 'none';
+
+    const selectedOpt = editCharJuegoSelect.options[editCharJuegoSelect.selectedIndex];
+    if (selectedOpt && selectedOpt.value) {
+      editJuegoSearchInput.value = selectedOpt.text;
+      editJuegoCombobox.classList.add('has-value');
+      if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'flex';
+    } else {
+      editJuegoSearchInput.value = '';
+      editJuegoCombobox.classList.remove('has-value');
+      if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'none';
+    }
+  }
+
+  function seleccionarJuegoEditar(juego) {
+    editCharJuegoSelect.value = juego.id;
+    editJuegoSearchInput.value = juego.nombre;
+    editJuegoCombobox.classList.add('has-value');
+    if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'flex';
+    cerrarDropdownEditarJuego();
+  }
+
+  if (editJuegoSearchInput) {
+    editJuegoSearchInput.addEventListener('focus', abrirDropdownEditarJuego);
+    editJuegoSearchInput.addEventListener('click', () => {
+      if (!editJuegoCombobox.classList.contains('is-open')) abrirDropdownEditarJuego();
+    });
+    editJuegoSearchInput.addEventListener('input', (e) => {
+      const val = e.target.value;
+      if (val.length > 0) {
+        if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'flex';
+        editJuegoCombobox.classList.add('has-value');
+      } else {
+        if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'none';
+        editJuegoCombobox.classList.remove('has-value');
+      }
+      editJuegoDropdown.style.display = 'block';
+      editJuegoCombobox.classList.add('is-open');
+      renderizarOpcionesEditarJuego(val);
+    });
+  }
+
+  if (editJuegoClearBtn) {
+    editJuegoClearBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      editCharJuegoSelect.value = '';
+      editJuegoSearchInput.value = '';
+      editJuegoCombobox.classList.remove('has-value');
+      editJuegoClearBtn.style.display = 'none';
+      editJuegoSearchInput.focus();
+      abrirDropdownEditarJuego();
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (editJuegoCombobox && !editJuegoCombobox.contains(e.target)) {
+      if (editJuegoCombobox.classList.contains('is-open')) {
+        cerrarDropdownEditarJuego();
+      }
+    }
+  });
+
+  // ==========================================
+  // Gestión del Modal de Edición con Guardado en Caliente
+  // ==========================================
+  function escapeAttr(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '&quot;');
+  }
+
+  function getPuestoClass(total) {
+    if (total >= 80) return 'puesto-oro';
+    if (total >= 60) return 'puesto-plata';
+    if (total >= 40) return 'puesto-bronce';
+    return 'puesto-normal';
+  }
+
+  function getStarsTooltip(total) {
+    if (total >= 80) return '5 estrellas (≥80 pts)';
+    if (total >= 60) return '4 estrellas (≥60 pts)';
+    if (total >= 40) return '3 estrellas (≥40 pts)';
+    if (total >= 20) return '2 estrellas (≥20 pts)';
+    return '1 estrella (<20 pts)';
+  }
+
+  function generarEstrellasHTML(total) {
+    if (total >= 80) {
+      return `
+        <i class="fa-solid fa-star star-gold"></i>
+        <i class="fa-solid fa-star star-gold"></i>
+        <i class="fa-solid fa-star star-gold"></i>
+        <i class="fa-solid fa-star star-gold"></i>
+        <i class="fa-solid fa-star star-gold"></i>
+      `;
+    } else if (total >= 60) {
+      return `
+        <i class="fa-solid fa-star star-silver"></i>
+        <i class="fa-solid fa-star star-silver"></i>
+        <i class="fa-solid fa-star star-silver"></i>
+        <i class="fa-solid fa-star star-silver"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+      `;
+    } else if (total >= 40) {
+      return `
+        <i class="fa-solid fa-star star-bronze"></i>
+        <i class="fa-solid fa-star star-bronze"></i>
+        <i class="fa-solid fa-star star-bronze"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+      `;
+    } else if (total >= 20) {
+      return `
+        <i class="fa-solid fa-star star-accent"></i>
+        <i class="fa-solid fa-star star-accent"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+      `;
+    } else {
+      return `
+        <i class="fa-solid fa-star star-accent"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+      `;
+    }
+  }
+
+  function mostrarToast(mensaje, tipo = 'success') {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'toast-container';
+      container.className = 'toast-container';
+      document.body.appendChild(container);
+    }
+    const toast = document.createElement('div');
+    toast.className = `toast-item toast-${tipo}`;
+    const icon = tipo === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation';
+    toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${mensaje}</span>`;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.style.transform = 'translateY(16px)';
+      toast.style.opacity = '0';
+      setTimeout(() => toast.remove(), 250);
+    }, 3200);
+  }
+
+  function actualizarCalculoEdicionEnVivo() {
+    const v1 = parseFloat(document.getElementById('edit-char-v1').value) || 0;
+    const v2 = parseFloat(document.getElementById('edit-char-v2').value) || 0;
+    const v3 = parseFloat(document.getElementById('edit-char-v3').value) || 0;
+
+    const total = Math.round(((v1 * 0.20) + (v2 * 0.35) + (v3 * 0.45)) * 100) / 100;
+    
+    const totalEl = document.getElementById('edit-live-total');
+    if (totalEl) totalEl.textContent = total.toFixed(2);
+
+    const starsEl = document.getElementById('edit-live-stars');
+    if (starsEl) starsEl.innerHTML = generarEstrellasHTML(total);
+
+    const tierEl = document.getElementById('edit-live-tier');
+    if (tierEl) {
+      if (total >= 80) {
+        tierEl.className = 'edit-live-tier-badge tier-oro';
+        tierEl.textContent = 'Tier Oro (≥80 pts)';
+      } else if (total >= 60) {
+        tierEl.className = 'edit-live-tier-badge tier-plata';
+        tierEl.textContent = 'Tier Plata (≥60 pts)';
+      } else if (total >= 40) {
+        tierEl.className = 'edit-live-tier-badge tier-bronce';
+        tierEl.textContent = 'Tier Bronce (≥40 pts)';
+      } else {
+        tierEl.className = 'edit-live-tier-badge tier-normal';
+        tierEl.textContent = 'Tier Básico (<40 pts)';
+      }
+    }
+  }
+
+  // Estado y funciones para la Foto de Perfil en Modal de Edición
+  let fotoPerfilSeleccionada = null;
+  let fotoPerfilOriginalUrl = '';
+
+  function manejarCambioFotoPerfil(input) {
+    if (!input || !input.files || !input.files[0]) return;
+    const file = input.files[0];
+    if (!file.type.startsWith('image/')) {
+      mostrarToast('Por favor selecciona un archivo de imagen válido (PNG, JPG, WEBP, etc.)', 'danger');
+      return;
+    }
+    fotoPerfilSeleccionada = file;
+    const previewUrl = URL.createObjectURL(file);
+    const avatarImg = document.getElementById('edit-char-avatar-preview');
+    if (avatarImg) avatarImg.src = previewUrl;
+
+    const changedBadge = document.getElementById('edit-avatar-changed-badge');
+    if (changedBadge) changedBadge.style.display = 'inline-flex';
+    const resetBtn = document.getElementById('edit-avatar-reset-btn');
+    if (resetBtn) resetBtn.style.display = 'inline-block';
+  }
+
+  function descartarCambioFotoPerfil() {
+    fotoPerfilSeleccionada = null;
+    const fileInput = document.getElementById('edit-char-file-input');
+    if (fileInput) fileInput.value = '';
+    const avatarImg = document.getElementById('edit-char-avatar-preview');
+    if (avatarImg) avatarImg.src = fotoPerfilOriginalUrl || '/imagenes/retratos/default.png';
+    const changedBadge = document.getElementById('edit-avatar-changed-badge');
+    if (changedBadge) changedBadge.style.display = 'none';
+    const resetBtn = document.getElementById('edit-avatar-reset-btn');
+    if (resetBtn) resetBtn.style.display = 'none';
+  }
+
+  function abrirModalEditar(id, nombre, desc, puesto, v1, v2, v3, cuerpo, cabello, piel, juegoId, avatarUrl) {
+    const modal = document.getElementById('modal-editar');
+    document.getElementById('edit-char-id').value = id;
+    document.getElementById('edit-char-img-url').value = avatarUrl || '';
+    document.getElementById('edit-char-name').value = nombre;
+    
+    // Restablecer selección de foto previa
+    descartarCambioFotoPerfil();
+    fotoPerfilOriginalUrl = avatarUrl || '/imagenes/retratos/default.png';
+
+    // Limpieza de posibles mojibakes antiguos al abrir el modal
+    let cleanDesc = desc || '';
+    if (cleanDesc.includes('descripci') && cleanDesc.includes('Ã')) {
+      cleanDesc = 'Sin descripción.';
+    }
+    document.getElementById('edit-char-desc').value = cleanDesc;
+    
+    document.getElementById('edit-char-puesto').value = puesto;
+    document.getElementById('edit-char-v1').value = v1 || 0;
+    document.getElementById('edit-char-v2').value = v2 || 0;
+    document.getElementById('edit-char-v3').value = v3 || 0;
+    document.getElementById('edit-char-cuerpo').value = (cuerpo && cuerpo !== '-') ? cuerpo : '';
+    document.getElementById('edit-char-cabello').value = (cabello && cabello !== '-') ? cabello : '';
+    document.getElementById('edit-char-piel').value = (piel && piel !== '-') ? piel : '';
+    
+    const avatarImg = document.getElementById('edit-char-avatar-preview');
+    if (avatarImg) {
+      avatarImg.src = fotoPerfilOriginalUrl;
+      avatarImg.onerror = () => { avatarImg.src = '/imagenes/retratos/default.png'; };
+    }
+
+    const subTitle = document.getElementById('edit-char-subtitle');
+    if (subTitle) subTitle.textContent = `Editando a ${nombre} · Puesto #${puesto}`;
+
+    // Actualizar cálculo ponderado en vivo
+    actualizarCalculoEdicionEnVivo();
+
+    // Sincronizar combobox del juego
+    const juegoSelect = document.getElementById('edit-char-juego');
+    if (juegoSelect && juegoId) {
+      juegoSelect.value = juegoId;
+      const opt = juegoSelect.options[juegoSelect.selectedIndex];
+      if (editJuegoSearchInput && opt) {
+        editJuegoSearchInput.value = opt.text;
+        if (editJuegoCombobox) editJuegoCombobox.classList.add('has-value');
+        if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'flex';
+      }
+    } else if (editJuegoSearchInput) {
+      editJuegoSearchInput.value = '';
+      if (editJuegoCombobox) editJuegoCombobox.classList.remove('has-value');
+      if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'none';
+    }
+
+    if (modal) modal.classList.add('open');
+  }
+
+  function cerrarModalEditar(e) {
+    if (e && e.target !== e.currentTarget && !e.target.closest('.modal-header button') && !e.target.closest('.modal-footer button')) {
+      return;
+    }
+    const modal = document.getElementById('modal-editar');
+    if (modal) modal.classList.remove('open');
+    if (editJuegoDropdown) editJuegoDropdown.style.display = 'none';
+    if (editJuegoCombobox) editJuegoCombobox.classList.remove('is-open', 'is-focused');
+    descartarCambioFotoPerfil();
+  }
+
+  function actualizarFilaPersonajeEnCaliente(data, payload) {
+    const row = document.getElementById('char-row-' + data.id);
+    if (!row) return;
+
+    const nombre = data.nombre || payload.nombre;
+    const desc = data.caracteristica !== undefined ? data.caracteristica : payload.caracteristica;
+    const descLimpia = desc && desc.trim() ? desc.trim() : 'Sin descripción';
+    const total = parseFloat(data.total) || 0;
+    const puesto = data.puesto || payload.puesto;
+    const v1 = data.valor1 !== undefined ? data.valor1 : payload.valor1;
+    const v2 = data.valor2 !== undefined ? data.valor2 : payload.valor2;
+    const v3 = data.valor3 !== undefined ? data.valor3 : payload.valor3;
+    const cuerpo = data.cuerpo || payload.cuerpo || '';
+    const cabello = data.cabello || payload.cabello || '';
+    const piel = data.piel || payload.piel || '';
+    const juegoId = data.juego_id || payload.juego_id;
+    
+    // Obtener nombre del juego seleccionado
+    const juegoSelect = document.getElementById('edit-char-juego');
+    let juegoNombre = 'Sin juego';
+    if (juegoSelect && juegoSelect.selectedIndex >= 0) {
+      juegoNombre = juegoSelect.options[juegoSelect.selectedIndex].text || 'Sin juego';
+    }
+
+    // 1. Actualizar atributos data-* en la fila para filtros y búsquedas en tiempo real
+    row.setAttribute('data-name', (nombre + ' ' + descLimpia).toLowerCase());
+    row.setAttribute('data-total', total);
+    row.setAttribute('data-juego', (juegoNombre || '').toLowerCase());
+    row.setAttribute('data-puesto', puesto);
+
+    // 2. Actualizar Celda de Nombre y Descripción
+    const nameEl = row.querySelector('.tbl-personaje-name');
+    if (nameEl) nameEl.textContent = nombre;
+
+    const subEl = row.querySelector('.tbl-personaje-sub');
+    if (subEl) subEl.textContent = descLimpia;
+
+    // 3. Actualizar Puesto y Medalla
+    const puestoBadge = row.querySelector('.tbl-puesto-badge');
+    const puestoNum = row.querySelector('.tbl-puesto-num');
+    if (puestoNum) puestoNum.textContent = puesto;
+    if (puestoBadge) {
+      puestoBadge.className = 'tbl-puesto-badge ' + getPuestoClass(total);
+    }
+
+    // 4. Actualizar Puntuación Total y Estrellas
+    const scoreNum = row.querySelector('.score-num');
+    if (scoreNum) scoreNum.textContent = total.toFixed(2).replace(/\.00$/, '');
+
+    const starsRow = row.querySelector('.tbl-stars-row');
+    if (starsRow) {
+      starsRow.innerHTML = generarEstrellasHTML(total);
+      starsRow.setAttribute('data-tooltip', getStarsTooltip(total));
+    }
+
+    // 5. Actualizar Píldora de Videojuego
+    const gameNameEl = row.querySelector('.tbl-game-name');
+    if (gameNameEl) gameNameEl.textContent = juegoNombre;
+    const gamePill = row.querySelector('.tbl-game-pill');
+    if (gamePill) gamePill.setAttribute('data-tooltip', 'Juego: ' + juegoNombre);
+
+    // 6. Actualizar Retrato del Avatar y Tooltip
+    const avatarBox = row.querySelector('.tbl-avatar-box');
+    if (avatarBox) avatarBox.setAttribute('data-tooltip', 'Ver retrato de ' + nombre);
+    const avatarImg = row.querySelector('.tbl-avatar-img');
+    if (avatarImg) avatarImg.setAttribute('alt', nombre);
+
+    if (data.imagen_url) {
+      const cacheBustUrl = data.imagen_url.includes('?') 
+        ? `${data.imagen_url}&t=${Date.now()}` 
+        : `${data.imagen_url}?t=${Date.now()}`;
+      if (avatarImg) avatarImg.src = cacheBustUrl;
+      if (avatarBox) avatarBox.setAttribute('onclick', `openLightbox('${data.imagen_url}', 'image')`);
+    }
+
+    // 7. Actualizar los botones de acción para que una posterior apertura use los nuevos datos
+    const avatarUrl = data.imagen_url || document.getElementById('edit-char-img-url')?.value || (avatarImg ? avatarImg.src : '');
+    
+    const editBtn = row.querySelector('.action-edit');
+    if (editBtn) {
+      editBtn.setAttribute('onclick', `abrirModalEditar('${data.id}', '${escapeAttr(nombre)}', '${escapeAttr(descLimpia)}', '${puesto}', '${v1}', '${v2}', '${v3}', '${escapeAttr(cuerpo)}', '${escapeAttr(cabello)}', '${escapeAttr(piel)}', '${juegoId}', '${escapeAttr(avatarUrl)}')`);
+    }
+
+    const infoBtn = row.querySelector('.action-info');
+    if (infoBtn) {
+      infoBtn.setAttribute('onclick', `abrirModalDetalles('${data.id}', '${escapeAttr(nombre)}', '${escapeAttr(avatarUrl)}', '${puesto}', '${total}', '${escapeAttr(juegoNombre)}', '${escapeAttr(descLimpia)}', '${escapeAttr(cuerpo || '-')}', '${escapeAttr(cabello || '-')}', '${escapeAttr(piel || '-')}', '${v1}', '${v2}', '${v3}')`);
+    }
+
+    const destBtn = row.querySelector('.action-destacados');
+    if (destBtn) {
+      destBtn.setAttribute('onclick', `abrirModalDestacados('${data.id}', '${escapeAttr(nombre)}')`);
+    }
+
+    const delBtn = row.querySelector('.action-delete');
+    if (delBtn) {
+      delBtn.setAttribute('data-char-name', nombre);
+    }
+
+    const galBtn = row.querySelector('.action-gallery');
+    if (galBtn) {
+      galBtn.setAttribute('onclick', `location.href='/galeria?q=${encodeURIComponent(nombre)}'`);
+    }
+
+    // 8. Efecto visual de flash en la fila para destacar que se actualizó en caliente
+    row.classList.remove('row-flash-success');
+    void row.offsetWidth; // Forzar reflow para reiniciar animación
+    row.classList.add('row-flash-success');
+  }
+
+  async function guardarEdicionPersonaje(e) {
+    e.preventDefault();
+    const id = document.getElementById('edit-char-id').value;
+    const btn = document.getElementById('btn-save-edit');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Guardando...';
+    }
+
+    const payload = {
+      nombre: document.getElementById('edit-char-name').value.trim(),
+      caracteristica: document.getElementById('edit-char-desc').value.trim(),
+      puesto: parseInt(document.getElementById('edit-char-puesto').value, 10),
+      valor1: parseInt(document.getElementById('edit-char-v1').value, 10),
+      valor2: parseInt(document.getElementById('edit-char-v2').value, 10),
+      valor3: parseInt(document.getElementById('edit-char-v3').value, 10),
+      cuerpo: document.getElementById('edit-char-cuerpo').value.trim(),
+      cabello: document.getElementById('edit-char-cabello').value.trim(),
+      piel: document.getElementById('edit-char-piel').value.trim(),
+      juego_id: parseInt(document.getElementById('edit-char-juego').value, 10),
+    };
+
+    try {
+      // 1. Guardar atributos del personaje
+      const res = await fetch(`/personajes/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.detail || 'Error al actualizar personaje');
+      }
+      let data = await res.json();
+
+      // 2. Si el usuario seleccionó una nueva foto de perfil, subirla al endpoint
+      if (fotoPerfilSeleccionada) {
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Subiendo foto...';
+        const imgFormData = new FormData();
+        imgFormData.append('archivo', fotoPerfilSeleccionada);
+        const imgRes = await fetch(`/personajes/${id}/imagen`, {
+          method: 'PATCH',
+          body: imgFormData
+        });
+        if (!imgRes.ok) {
+          const imgErr = await imgRes.json().catch(() => ({}));
+          throw new Error(imgErr.detail || 'Datos guardados, pero hubo un error al actualizar la foto de perfil');
+        }
+        const imgData = await imgRes.json();
+        data.imagen_url = imgData.imagen_url;
+        data.imagen = imgData.imagen;
+        const hiddenImgUrl = document.getElementById('edit-char-img-url');
+        if (hiddenImgUrl) hiddenImgUrl.value = imgData.imagen_url;
+      }
+
+      // 3. Actualizar la fila en caliente sin recargar la página
+      actualizarFilaPersonajeEnCaliente(data, payload);
+
+      // 4. Limpiar estado de foto
+      fotoPerfilSeleccionada = null;
+
+      // 5. Cerrar modal
+      cerrarModalEditar();
+
+      // 6. Notificación toast animada
+      mostrarToast(`¡Personaje "${data.nombre}" guardado con éxito!`, 'success');
+
+    } catch (err) {
+      alert(err.message || 'Error al guardar los cambios.');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>Guardar cambios';
+      }
+    }
+  }
+
+  // Gestión del Modal de Eliminación de Personaje
+  let deletingCharId = null;
+
+  function abrirModalEliminarPersonaje(target, nombreParam) {
+    let id, nombre;
+    if (target && target.dataset && target.dataset.charId) {
+      id = target.dataset.charId;
+      nombre = target.dataset.charName;
+    } else {
+      id = target;
+      nombre = nombreParam;
+    }
+    deletingCharId = id;
+    const modal = document.getElementById('modal-eliminar-personaje');
+    const idEl = document.getElementById('del-char-id');
+    const nameEl = document.getElementById('del-char-name');
+    if (idEl) idEl.value = id;
+    if (nameEl) nameEl.textContent = nombre;
+    if (modal) modal.classList.add('open');
+  }
+
+  function cerrarModalEliminarPersonaje(e) {
+    if (e && e.target !== e.currentTarget && !e.target.closest('.modal-header button') && !e.target.closest('.modal-footer button')) {
+      return;
+    }
+    const modal = document.getElementById('modal-eliminar-personaje');
+    if (modal) modal.classList.remove('open');
+  }
+
+  async function ejecutarEliminarPersonaje() {
+    if (!deletingCharId) return;
+    const btn = document.getElementById('btn-confirm-del-char');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Eliminando...';
+    }
+
+    try {
+      const res = await fetch(`/personajes/${deletingCharId}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.detail || 'Error al eliminar personaje');
+      }
+      location.reload();
+    } catch (err) {
+      alert(err.message || 'Error al eliminar el personaje.');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-trash-can" style="margin-right:6px;"></i>Eliminar';
+      }
+    }
+  }
+
+  // Cerrar modales con tecla Escape (priorizando lightbox)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const lightbox = document.getElementById('lightbox');
+      if (lightbox && lightbox.classList.contains('open')) {
+        closeLightbox(null, true);
+        return;
+      }
+      const modalSubir = document.getElementById('modal-subir-destacado');
+      if (modalSubir && modalSubir.classList.contains('open')) {
+        modalSubir.classList.remove('open');
+        return;
+      }
+      ['modal-detalles', 'modal-destacados', 'modal-editar', 'modal-eliminar-personaje'].forEach(id => {
+        const m = document.getElementById(id);
+        if (m && m.classList.contains('open')) {
+          m.classList.remove('open');
+        }
+      });
+    }
+  });
+
+  // Acción para sincronizar/reorganizar puestos vía API
+  async function reorganizarPuestos() {
+    if (!confirm('¿Deseas recalcular y sincronizar los puestos en la base de datos de 1 a N según el total ponderado?')) {
+      return;
+    }
+    try {
+      const res = await fetch('/personajes/reorganizar-puestos', { method: 'POST' });
+      const data = await res.json();
+      alert(data.mensaje || 'Puestos sincronizados correctamente.');
+      location.reload();
+    } catch (err) {
+      alert('Error al sincronizar puestos.');
+    }
+  }

@@ -22,6 +22,8 @@ class PersonajeBase(BaseModel):
 class PersonajeInput(PersonajeBase):
     """Modelo para la creación de personajes"""
     id: Optional[int] = Field(None, description="ID del personaje (opcional al crear)")
+    puesto: Optional[int] = Field(None, description="Puesto del personaje (se autoasigna si no se pasa)")
+    total: Optional[float] = Field(None, description="Total ponderado (se calcula automáticamente si no se pasa)")
 
 class PersonajeUpdate(BaseModel):
     """Modelo para la actualización de personajes"""

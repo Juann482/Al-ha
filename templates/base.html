@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Nimbus — Aléha{% endblock %}</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}?v=18">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}?v=19">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -31,12 +31,12 @@
         Panel
       </a>
 
-      <a class="nav-link {% if active_page == 'tablas' %}active{% endif %}" href="/tablas">
+      <a class="nav-link {% if active_page == 'tablas' %}active{% endif %}" href="/personajes">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
           <rect x="3.5" y="4.5" width="17" height="15" rx="1.6"/>
           <path d="M3.5 9.5h17M9 9.5V19.5"/>
         </svg>
-        Tablas
+        Personajes
       </a>
 
       <a class="nav-link {% if active_page == 'juegos' %}active{% endif %}" href="/juegos">

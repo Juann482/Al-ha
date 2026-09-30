@@ -145,8 +145,7 @@ async def view_dashboard(request: Request):
     return HTMLResponse("<h1>Dashboard</h1><p>Motor de plantillas no disponible.</p>")
 
 
-@app.get("/tablas", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
-@app.get("/tablas.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+@app.get("/personajes", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 async def view_tablas(request: Request):
     if templates:
         from src.services.personaje import obtener_todos_los_personajes_service
@@ -157,7 +156,7 @@ async def view_tablas(request: Request):
         juegos = obtener_todos_los_juegos_service()
         return templates.TemplateResponse(
             request=request,
-            name="tablas.html",
+            name="personajes.html",
             context={
                 "active_page": "tablas",
                 "active_subtab": "personajes",
@@ -172,7 +171,7 @@ async def view_tablas(request: Request):
 
 @app.get("/juegos", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 @app.get("/juegos.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
-@app.get("/tablas/juegos", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+@app.get("/personajes/juegos", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 async def view_juegos(request: Request):
     # Si la petición es API esperando JSON puro (sin navegación HTML)
     if "application/json" in request.headers.get("accept", "") and "text/html" not in request.headers.get("accept", ""):
@@ -209,11 +208,40 @@ async def view_juegos(request: Request):
 @app.get("/formularios.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 async def view_formularios(request: Request):
     if templates:
+        from src.services.juegos import obtener_todos_los_juegos_service
+        from src.services.personaje import obtener_todos_los_personajes_service
+        juegos_raw = obtener_todos_los_juegos_service()
+        juegos = sorted(juegos_raw, key=lambda j: (j.get("nombre") or "").lower())
+        personajes = obtener_todos_los_personajes_service()
+        total_personajes = len(personajes)
+        max_puesto = max((int(p.get("puesto") or 0) for p in personajes), default=0)
+        siguiente_puesto = max(total_personajes + 1, max_puesto + 1)
+        from src.transformers.personaje_transformer import calcular_total_personaje
+        ranking_scores = []
+        for p in personajes:
+            t = p.get("total")
+            v1 = float(p.get("valor1") or 0)
+            v2 = float(p.get("valor2") or 0)
+            v3 = float(p.get("valor3") or 0)
+            if t is None:
+                t = calcular_total_personaje(v1, v2, v3)
+            ranking_scores.append({
+                "total": float(t or 0),
+                "v3": v3,
+                "v2": v2,
+                "v1": v1,
+            })
+
         return templates.TemplateResponse(
             request=request,
             name="formularios.html",
             context={
                 "active_page": "formularios",
+                "juegos": juegos,
+                "total_personajes": total_personajes,
+                "total_juegos": len(juegos),
+                "siguiente_puesto": siguiente_puesto,
+                "ranking_scores": ranking_scores,
             },
         )
     return HTMLResponse("<h1>Formularios</h1><p>Motor de plantillas no disponible.</p>")

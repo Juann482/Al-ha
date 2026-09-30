@@ -171,13 +171,28 @@ async def actualizar_juego_con_archivo_service(
     return actualizar_juego_service(juego_id, payload)
 
 
-def eliminar_juego_service(juego_id: int, borrar_imagen_disco: bool = True) -> Dict[str, str]:
+def eliminar_juego_service(juego_id: int, borrar_imagen_disco: bool = True, cascada: bool = False) -> Dict[str, str]:
     """
     Servicio para eliminar un juego por su ID y su imagen en 'imagenes/retratos/'.
+    Si 'cascada' es True, elimina también todos los personajes asociados y sus destacados.
     """
     juego_actual = GET_juego_db(juego_id)
     if not juego_actual:
         raise HTTPException(status_code=404, detail=f"Juego con id {juego_id} no encontrado.")
+
+    from src.loaders import GET_personajes_by_juego_id_db
+    personajes_vinculados = GET_personajes_by_juego_id_db(juego_id)
+
+    if personajes_vinculados:
+        if not cascada:
+            raise HTTPException(
+                status_code=400,
+                detail=f"No se puede eliminar el juego '{juego_actual.get('nombre')}' porque tiene {len(personajes_vinculados)} personaje(s) asociado(s). Reasigna o elimina los personajes primero, o confirma la eliminación en cascada."
+            )
+        # Eliminar personajes asociados en cascada
+        from src.services.personaje import eliminar_personaje_service
+        for p in personajes_vinculados:
+            eliminar_personaje_service(p["id"], borrar_imagen_disco=borrar_imagen_disco)
 
     if borrar_imagen_disco and juego_actual.get("imagen"):
         eliminar_imagen_juego(juego_actual["imagen"])

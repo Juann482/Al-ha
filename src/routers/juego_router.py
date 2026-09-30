@@ -1,5 +1,5 @@
 from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, status, UploadFile, File, Form
+from fastapi import APIRouter, status, UploadFile, File, Form, Query
 from src.schemas import JuegoInput, JuegoUpdate, JuegoResponse
 from src.services import (
     crear_juego_service,
@@ -110,11 +110,12 @@ async def actualizar_imagen_juego(
 
 
 @router.delete("/{juego_id}", status_code=status.HTTP_200_OK)
-def eliminar_juego(juego_id: int):
+def eliminar_juego(juego_id: int, cascada: bool = Query(default=False)):
     """
     Elimina un juego de la BD y borra su archivo de imagen en 'imagenes/retratos/'.
+    Si cascada es True, elimina también todos los personajes vinculados al juego.
     """
-    return eliminar_juego_service(juego_id)
+    return eliminar_juego_service(juego_id, cascada=cascada)
 
 
 @router.post("/{juego_id}/recalcular-puntos", status_code=status.HTTP_200_OK)

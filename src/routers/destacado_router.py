@@ -28,21 +28,44 @@ def crear_destacado(datos: DestacadoInput):
 @router.post("/con-archivo", status_code=status.HTTP_201_CREATED)
 async def crear_destacado_con_archivo(
     categoria: str = Form(...),
-    tipo: str = Form(...),
     personaje_id: int = Form(...),
+    tipo: Optional[str] = Form("auto"),
     archivo: UploadFile = File(...)
 ):
     """
     Sube un archivo de imagen/video a 'imagenes/destacados/' con nombre único mezclado
-    y registra el elemento destacado en la base de datos.
+    y registra el elemento destacado en la base de datos dividiéndolo por categoría y tipo.
     """
     destacado_creado = await crear_destacado_con_archivo_service(
         categoria=categoria,
-        tipo=tipo,
+        tipo=tipo or "auto",
         personaje_id=personaje_id,
         archivo=archivo
     )
     return transform_destacado(destacado_creado)
+
+
+@router.post("/con-archivos-multiples", status_code=status.HTTP_201_CREATED)
+async def crear_destacados_multiples_con_archivos(
+    categoria: str = Form(...),
+    personaje_id: int = Form(...),
+    tipo: Optional[str] = Form("auto"),
+    archivos: List[UploadFile] = File(...)
+):
+    """
+    Sube múltiples archivos de imagen/video para un personaje, clasificándolos
+    en la categoría indicada y detectando o asignando el tipo (imagen/video).
+    """
+    resultados = []
+    for archivo in archivos:
+        destacado_creado = await crear_destacado_con_archivo_service(
+            categoria=categoria,
+            tipo=tipo or "auto",
+            personaje_id=personaje_id,
+            archivo=archivo
+        )
+        resultados.append(transform_destacado(destacado_creado))
+    return resultados
 
 
 @router.get("/", status_code=status.HTTP_200_OK)

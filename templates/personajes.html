@@ -1,0 +1,770 @@
+{% extends "base.html" %}
+
+{% block title %}Ranking de Personajes — Nimbus{% endblock %}
+
+{% block content %}
+<section class="page">
+  <div class="page-head">
+    <div>
+      <h1>Ranking de Personajes</h1>
+      <p>{{ total_personajes | default(355) }} personajes organizados por puesto oficial.</p>
+    </div>
+    <div class="head-actions">
+      <a href="/formularios" class="btn btn-primary">
+        <i class="fa-solid fa-plus"></i>Nuevo Personaje
+      </a>
+      <button class="btn btn-ghost" onclick="location.href='/galeria'">Ver en Galería</button>
+      <button class="btn btn-ghost" onclick="reorganizarPuestos()" data-tooltip="Reorganizar secuencialmente todos los puestos (1 a N) según puntuación">Sincronizar Puestos</button>
+    </div>
+  </div>
+
+  <!-- Selector de Hojas de Datos (Personajes / Juegos) -->
+  <div class="table-tabs-container">
+    <div class="table-tabs">
+      <a href="/personajes" class="table-tab active">
+        <i class="fa-solid fa-users"></i>
+        <span>Hoja de Personajes</span>
+        <span class="table-tab-badge">{{ total_personajes | default(355) }}</span>
+      </a>
+      <a href="/juegos" class="table-tab">
+        <i class="fa-solid fa-gamepad"></i>
+        <span>Hoja de Juegos</span>
+        <span class="table-tab-badge">{{ total_juegos | default(46) }}</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="table-toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+        </svg>
+        <input type="text" id="table-search" placeholder="Buscar personaje por nombre o característica...">
+      </div>
+      <span class="btn btn-ghost" id="rows-count" style="pointer-events:none; font-size:12px; color:var(--text-3);">
+        Mostrando {{ total_personajes | default(355) }} registros
+      </span>
+    </div>
+
+    <table class="table-centered">
+      <thead>
+        <tr>
+          <th style="width: 70px;" data-sort="puesto">Puesto</th>
+          <th style="width: 65px;">Retrato</th>
+          <th data-sort="nombre">Personaje</th>
+          <th data-sort="total">Total Ponderado</th>
+          <th data-sort="juego">Juego</th>
+          <th style="width: 195px;">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+        {% for p in personajes %}
+        <tr 
+          id="char-row-{{ p.id }}"
+          data-name="{{ p.nombre | lower }} {{ p.caracteristica | lower }}" 
+          data-puesto="{{ p.puesto }}" 
+          data-total="{{ p.total }}"
+          data-juego="{{ p.juego_nombre | default('') | lower }}"
+        >
+          <!-- Puesto (Medalla a la izquierda y número al lado derecho, sin recuadro, color según puntos) -->
+          <td>
+            <div class="tbl-puesto-badge {% if p.total >= 80 %}puesto-oro{% elif p.total >= 60 %}puesto-plata{% elif p.total >= 40 %}puesto-bronce{% else %}puesto-normal{% endif %}">
+              <i class="fa-solid fa-medal tbl-puesto-medal"></i>
+              <span class="tbl-puesto-num">{{ p.puesto }}</span>
+            </div>
+          </td>
+
+          <!-- Retrato (Separado de la columna de nombre) -->
+          <td>
+            <div 
+              class="tbl-avatar-box" 
+              onclick="openLightbox('{{ p.imagen_url }}', 'image')" 
+              data-tooltip="Ver retrato de {{ p.nombre }}"
+            >
+              <img 
+                src="{{ p.imagen_url }}" 
+                alt="{{ p.nombre }}" 
+                class="tbl-avatar-img"
+                loading="lazy"
+                onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';"
+              >
+              <div class="tbl-avatar-overlay">
+                <i class="fa-solid fa-expand"></i>
+              </div>
+            </div>
+          </td>
+
+          <!-- Personaje (Nombre y características) -->
+          <td>
+            <div class="tbl-personaje-info">
+              <div class="tbl-personaje-name">{{ p.nombre }}</div>
+              <div class="tbl-personaje-sub">{{ p.caracteristica | default('Sin descripción') }}</div>
+            </div>
+          </td>
+
+          <!-- Total Ponderado con Estrellas y Puntos debajo -->
+          <td>
+            <div class="total-rating-cell">
+              <div class="tbl-stars-row" data-tooltip="{% if p.total >= 80 %}5 estrellas (≥80 pts){% elif p.total >= 60 %}4 estrellas (≥60 pts){% elif p.total >= 40 %}3 estrellas (≥40 pts){% elif p.total >= 20 %}2 estrellas (≥20 pts){% else %}1 estrella (&lt;20 pts){% endif %}">
+                {% if p.total >= 80 %}
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                  <i class="fa-solid fa-star star-gold"></i>
+                {% elif p.total >= 60 %}
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-solid fa-star star-silver"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% elif p.total >= 40 %}
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-solid fa-star star-bronze"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% elif p.total >= 20 %}
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% else %}
+                  <i class="fa-solid fa-star star-accent"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                  <i class="fa-regular fa-star star-muted"></i>
+                {% endif %}
+              </div>
+              <div class="tbl-score-val">
+                <span class="score-num">{{ p.total }}</span>
+                <span class="score-unit">pts</span>
+              </div>
+            </div>
+          </td>
+
+          <!-- Juego asignado (reemplaza a columna valores) -->
+          <td>
+            <span class="tbl-game-pill" data-tooltip="Juego: {{ p.juego_nombre | default('Sin juego') }}">
+              <i class="fa-solid fa-gamepad"></i>
+              <span class="tbl-game-name">{{ p.juego_nombre | default('Sin juego asignado') }}</span>
+            </span>
+          </td>
+
+          <!-- Botones de Acción -->
+          <td>
+            <div class="table-actions-group">
+              <!-- Editar personaje -->
+              <button 
+                type="button" 
+                class="tbl-action-btn action-edit" 
+                data-tooltip="Editar personaje"
+                onclick="abrirModalEditar('{{ p.id }}', '{{ p.nombre | escape }}', '{{ p.caracteristica | default('') | escape }}', '{{ p.puesto }}', '{{ p.valor1 }}', '{{ p.valor2 }}', '{{ p.valor3 }}', '{{ p.cuerpo | default('') | escape }}', '{{ p.cabello | default('') | escape }}', '{{ p.piel | default('') | escape }}', '{{ p.juego_id | default('') }}', '{{ p.imagen_url }}')"
+                aria-label="Editar personaje"
+              >
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+
+              <!-- Ver sus destacados -->
+              <button 
+                type="button" 
+                class="tbl-action-btn action-destacados" 
+                data-tooltip="Ver momentos destacados"
+                onclick="abrirModalDestacados('{{ p.id }}', '{{ p.nombre | escape }}')"
+                aria-label="Ver destacados"
+              >
+                <i class="fa-solid fa-photo-film"></i>
+              </button>
+
+              <!-- Ficha técnica -->
+              <button 
+                type="button" 
+                class="tbl-action-btn action-info" 
+                data-tooltip="Ver ficha técnica"
+                onclick="abrirModalDetalles('{{ p.id }}', '{{ p.nombre | escape }}', '{{ p.imagen_url }}', '{{ p.puesto }}', '{{ p.total }}', '{{ p.juego_nombre | default('Sin juego') | escape }}', '{{ p.caracteristica | default('Sin descripción') | escape }}', '{{ p.cuerpo | default('-') }}', '{{ p.cabello | default('-') }}', '{{ p.piel | default('-') }}', '{{ p.valor1 }}', '{{ p.valor2 }}', '{{ p.valor3 }}')"
+                aria-label="Ver detalles"
+              >
+                <i class="fa-solid fa-circle-info"></i>
+              </button>
+
+              <!-- Ver en Galería -->
+              <button 
+                type="button" 
+                class="tbl-action-btn action-gallery" 
+                data-tooltip="Ver en Galería"
+                onclick="location.href='/galeria?q={{ p.nombre | urlencode }}'"
+                aria-label="Ver en Galería"
+              >
+                <i class="fa-solid fa-images"></i>
+              </button>
+
+              <!-- Eliminar personaje -->
+              <button 
+                type="button" 
+                class="tbl-action-btn action-delete" 
+                data-tooltip="Eliminar personaje"
+                data-char-id="{{ p.id }}"
+                data-char-name="{{ p.nombre | escape }}"
+                onclick="abrirModalEliminarPersonaje(this)"
+                aria-label="Eliminar personaje"
+              >
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="table-foot">
+      <div class="table-foot-left">
+        <span id="table-info">Mostrando <strong id="range-start">1</strong> - <strong id="range-end">25</strong> de <strong id="total-count">{{ total_personajes | default(355) }}</strong> personajes</span>
+        <div class="page-size-selector">
+          <label for="page-size-select">Filas por página:</label>
+          <select id="page-size-select" class="select-sm">
+            <option value="15">15</option>
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="all">Todos</option>
+          </select>
+        </div>
+      </div>
+      <div class="pager" id="table-pager"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_modals %}
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button class="icon-btn lightbox-close" id="lightbox-close-btn" aria-label="Cerrar visor" onclick="closeLightbox(null, true)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div class="lightbox-container" id="lightbox-container" onclick="event.stopPropagation()">
+    <div class="lightbox-main" id="lightbox-main">
+      <div id="lightbox-media"></div>
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal interactivo de detalles de personaje (Ficha técnica) -->
+<div class="modal-overlay" id="modal-detalles" onclick="cerrarModalDetalles(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-id-card" style="color:var(--text-3); font-size:14px;"></i>
+        <span id="modal-char-title">Ficha del Personaje</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalDetalles()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; gap:18px; align-items:flex-start; margin-bottom:18px;">
+        <img 
+          id="modal-char-img" 
+          src="" 
+          alt="Retrato" 
+          style="width:84px; height:84px; border-radius:14px; object-fit:cover; border:1px solid var(--border-2); background:var(--surface-3); flex-shrink:0; cursor:pointer;"
+          onclick="verRetratoDesdeModal()"
+          title="Clic para ampliar retrato"
+        >
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+            <div id="modal-char-puesto" class="tbl-puesto-badge puesto-oro">
+              <i class="fa-solid fa-medal tbl-puesto-medal"></i>
+              <span class="tbl-puesto-num">1</span>
+            </div>
+            <h2 id="modal-char-name" style="margin:0; font-size:18px; font-weight:700; color:var(--text-1); line-height:1.2;"></h2>
+          </div>
+          <p id="modal-char-desc" style="margin:0 0 8px; font-size:12.5px; color:var(--text-3); line-height:1.4;"></p>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="modal-char-game" class="tbl-game-pill" style="font-size:11.5px; padding:3px 8px;">
+              <i class="fa-solid fa-gamepad"></i>
+              <span></span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Métricas y Valores Ponderados -->
+      <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:var(--radius-m); padding:14px 16px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span style="font-size:12px; font-weight:600; color:var(--text-2); text-transform:uppercase; letter-spacing:0.04em;">Puntuación General</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span id="modal-char-total" style="font-family:'Bricolage Grotesque',sans-serif; font-size:18px; font-weight:800; color:var(--text-1);"></span>
+            <span style="font-size:11px; color:var(--text-3);">pts</span>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; text-align:center;">
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:8px 4px;">
+            <div style="font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Calidad (20%)</div>
+            <div id="modal-char-v1" style="font-size:14px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:8px 4px;">
+            <div style="font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Cuerpo (35%)</div>
+            <div id="modal-char-v2" style="font-size:14px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:8px 4px;">
+            <div style="font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Sexo (45%)</div>
+            <div id="modal-char-v3" style="font-size:14px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atributos Físicos -->
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; font-size:12px;">
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Cuerpo</span>
+          <strong id="modal-char-cuerpo" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Cabello</span>
+          <strong id="modal-char-cabello" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Piel</span>
+          <strong id="modal-char-piel" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="cerrarModalDetalles()">Cerrar</button>
+      <button type="button" class="btn btn-primary" id="modal-btn-galeria" onclick="irAGaleriaDesdeModal()">
+        <i class="fa-solid fa-images" style="margin-right:6px;"></i>Ver en Galería
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal interactivo de Destacados del personaje -->
+<div class="modal-overlay" id="modal-destacados" onclick="cerrarModalDestacados(event)">
+  <div class="modal-box modal-box-destacados" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-photo-film" style="color:#f43f5e; font-size:14px;"></i>
+        <span>Destacados de <strong id="modal-dest-char-name"></strong></span>
+        <span class="tbl-puesto-badge" id="modal-dest-count" style="font-size:11px; height:20px; padding:0 6px; margin-left:6px;">0</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalDestacados()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Barra de filtros de categoría -->
+    <div class="modal-destacados-toolbar" id="modal-dest-toolbar" style="display:none;">
+      <button type="button" class="dest-filter-chip active" data-cat="todas" onclick="filtrarDestacadosModal('todas')">
+        <i class="fa-solid fa-layer-group"></i> Todas (<span id="cat-count-todas">0</span>)
+      </button>
+      <button type="button" class="dest-filter-chip" data-cat="pose" onclick="filtrarDestacadosModal('pose')">
+        <i class="fa-solid fa-person-rays"></i> Pose (<span id="cat-count-pose">0</span>)
+      </button>
+      <button type="button" class="dest-filter-chip" data-cat="culos" onclick="filtrarDestacadosModal('culos')">
+        <i class="fa-solid fa-heart"></i> Culos (<span id="cat-count-culos">0</span>)
+      </button>
+      <button type="button" class="dest-filter-chip" data-cat="tetas" onclick="filtrarDestacadosModal('tetas')">
+        <i class="fa-solid fa-circle-dot"></i> Tetas (<span id="cat-count-tetas">0</span>)
+      </button>
+      <button type="button" class="dest-filter-chip" data-cat="mamada" onclick="filtrarDestacadosModal('mamada')">
+        <i class="fa-solid fa-fire"></i> Mamada (<span id="cat-count-mamada">0</span>)
+      </button>
+      <button type="button" class="dest-filter-chip" data-cat="sin categoria" onclick="filtrarDestacadosModal('sin categoria')">
+        <i class="fa-solid fa-tag"></i> Sin Categoría (<span id="cat-count-sin-categoria">0</span>)
+      </button>
+    </div>
+
+    <div class="modal-body" id="modal-dest-body">
+      <!-- Relleno dinámico por JS -->
+    </div>
+    <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+      <button type="button" class="btn btn-ghost" onclick="cerrarModalDestacados()">Cerrar</button>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button type="button" class="btn btn-primary" id="modal-dest-btn-subir" onclick="abrirModalSubirDestacado()" style="background: linear-gradient(135deg, #f43f5e, #be123c); border:none; box-shadow: 0 4px 14px rgba(244, 63, 94, 0.35);">
+          <i class="fa-solid fa-cloud-arrow-up" style="margin-right:6px;"></i>Subir Destacado
+        </button>
+        <button type="button" class="btn btn-secondary" id="modal-dest-btn-galeria" onclick="irAGaleriaDestacados()">
+          <i class="fa-solid fa-images" style="margin-right:6px;"></i>Ver más en Galería
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal para Subir Destacados -->
+<div class="modal-overlay" id="modal-subir-destacado" style="z-index: 10010;" onclick="cerrarModalSubirDestacado(event)">
+  <div class="modal-box" style="max-width: 530px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-cloud-arrow-up" style="color:#f43f5e; font-size:15px;"></i>
+        <span>Subir Destacados: <strong id="modal-subir-char-name"></strong></span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalSubirDestacado()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <form id="form-subir-destacado" onsubmit="enviarNuevoDestacado(event)">
+      <input type="hidden" id="subir-dest-personaje-id">
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:16px; padding:20px;">
+        
+        <!-- Selector de Categoría -->
+        <div class="form-group" style="margin:0;">
+          <label style="display:block; font-size:12px; font-weight:600; color:var(--text-2); margin-bottom:8px;">
+            Categoría del Destacado <span style="color:#f43f5e;">*</span>
+          </label>
+          <div class="dest-categoria-pill-group">
+            <label class="dest-cat-pill">
+              <input type="radio" name="dest_categoria" value="pose" checked>
+              <span><i class="fa-solid fa-person-rays"></i> Pose</span>
+            </label>
+            <label class="dest-cat-pill">
+              <input type="radio" name="dest_categoria" value="culos">
+              <span><i class="fa-solid fa-heart"></i> Culos</span>
+            </label>
+            <label class="dest-cat-pill">
+              <input type="radio" name="dest_categoria" value="tetas">
+              <span><i class="fa-solid fa-circle-dot"></i> Tetas</span>
+            </label>
+            <label class="dest-cat-pill">
+              <input type="radio" name="dest_categoria" value="mamada">
+              <span><i class="fa-solid fa-fire"></i> Mamada</span>
+            </label>
+            <label class="dest-cat-pill">
+              <input type="radio" name="dest_categoria" value="sin categoria">
+              <span><i class="fa-solid fa-tag"></i> Sin Categoría</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Tipo (detectado automáticamente con opción de selección manual) -->
+        <div class="form-group" style="margin:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <label style="font-size:12px; font-weight:600; color:var(--text-2); margin:0;">
+              Tipo de Medio <span style="font-size:11px; color:var(--text-3); font-weight:400;">(Detectado según el archivo)</span>
+            </label>
+            <span id="dest-tipo-badge" class="tipo-badge-auto"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto</span>
+          </div>
+          <div class="dest-tipo-selector">
+            <label class="dest-tipo-option">
+              <input type="radio" name="dest_tipo" value="auto" checked onchange="actualizarBadgeTipo()">
+              <span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto</span>
+            </label>
+            <label class="dest-tipo-option">
+              <input type="radio" name="dest_tipo" value="imagen" onchange="actualizarBadgeTipo()">
+              <span><i class="fa-solid fa-image"></i> Imagen</span>
+            </label>
+            <label class="dest-tipo-option">
+              <input type="radio" name="dest_tipo" value="video" onchange="actualizarBadgeTipo()">
+              <span><i class="fa-solid fa-video"></i> Video</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Zona de selección / Drag & Drop de Archivos -->
+        <div class="form-group" style="margin:0;">
+          <label style="display:block; font-size:12px; font-weight:600; color:var(--text-2); margin-bottom:8px;">
+            Archivo(s) de Imagen o Video <span style="color:#f43f5e;">*</span>
+          </label>
+          <div class="dest-dropzone" id="dest-dropzone" onclick="document.getElementById('dest-file-input').click()">
+            <input 
+              type="file" 
+              id="dest-file-input" 
+              name="archivos" 
+              accept=".png,.jpg,.jpeg,.webp,.gif,.mp4,.webm,.mkv,.avi,.mov,.wmv,.flv" 
+              multiple 
+              style="display:none;" 
+              onchange="manejarArchivosSeleccionados(this.files)"
+            >
+            <div class="dest-dropzone-content" id="dest-dropzone-content">
+              <div class="dest-dropzone-icon">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+              </div>
+              <p class="dest-dropzone-title">Haz clic o arrastra imágenes/videos aquí</p>
+              <p class="dest-dropzone-subtitle">Soporta PNG, JPG, WEBP, GIF, MP4, WEBM, MKV (selección múltiple permitida)</p>
+            </div>
+          </div>
+          
+          <!-- Contenedor de Previsualizaciones -->
+          <div id="dest-previews-container" style="display:none; margin-top:10px; max-height:160px; overflow-y:auto;" class="dest-previews-list">
+          </div>
+        </div>
+
+        <!-- Barra de progreso -->
+        <div id="dest-upload-progress" style="display:none;">
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-2); margin-bottom:4px;">
+            <span id="dest-progress-label">Subiendo archivos...</span>
+            <span id="dest-progress-pct">0%</span>
+          </div>
+          <div style="background:var(--surface-3); height:6px; border-radius:3px; overflow:hidden;">
+            <div id="dest-progress-bar" style="width:0%; height:100%; background:linear-gradient(90deg, #f43f5e, #fb7185); transition:width 0.2s;"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="cerrarModalSubirDestacado()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-submit-subir-dest" style="background: linear-gradient(135deg, #f43f5e, #be123c); border:none;">
+          <i class="fa-solid fa-upload" style="margin-right:6px;"></i>Subir al Personaje
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal interactivo de Edición de personaje -->
+<div class="modal-overlay" id="modal-editar" onclick="cerrarModalEditar(event)">
+  <div class="modal-box modal-box-edit" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="edit-avatar-container" onclick="document.getElementById('edit-char-file-input').click()" data-tooltip="Haz clic para cambiar la foto de perfil">
+          <img id="edit-char-avatar-preview" src="/imagenes/retratos/default.png" alt="" class="edit-modal-avatar">
+          <div class="edit-avatar-overlay">
+            <i class="fa-solid fa-camera"></i>
+          </div>
+          <div class="edit-avatar-badge" title="Cambiar foto">
+            <i class="fa-solid fa-camera"></i>
+          </div>
+        </div>
+        <input type="file" id="edit-char-file-input" accept="image/*" style="display:none;" onchange="manejarCambioFotoPerfil(this)">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <h3 class="modal-title" style="display:flex; align-items:center; gap:6px; margin:0;">
+              <i class="fa-solid fa-pen-to-square" style="color:#38bdf8; font-size:14px;"></i>
+              <span>Editar Personaje</span>
+            </h3>
+            <span id="edit-avatar-changed-badge" style="display:none;" class="edit-avatar-changed-pill">
+              <i class="fa-solid fa-check"></i> Nueva foto lista
+            </span>
+            <button type="button" id="edit-avatar-reset-btn" class="edit-avatar-reset-btn" style="display:none;" onclick="descartarCambioFotoPerfil()" title="Descartar nueva foto y restaurar original">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; margin-top:3px;">
+            <span id="edit-char-subtitle" style="font-size:11px; color:var(--text-3); font-weight:500;">Modifica atributos y puntuación</span>
+            <button type="button" class="edit-change-photo-btn" onclick="document.getElementById('edit-char-file-input').click()">
+              <i class="fa-solid fa-camera"></i>
+              <span>Cambiar foto</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="cerrarModalEditar()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <form id="form-editar-personaje" onsubmit="guardarEdicionPersonaje(event)">
+      <input type="hidden" id="edit-char-id">
+      <input type="hidden" id="edit-char-img-url">
+      <div class="modal-body" style="padding: 18px 22px; max-height: 75vh; overflow-y: auto;">
+        
+        <!-- Live Score Summary Banner -->
+        <div class="edit-score-banner" id="edit-score-banner">
+          <div class="edit-score-left">
+            <div class="edit-score-label">
+              <i class="fa-solid fa-calculator" style="color: #fbbf24;"></i>
+              <span>Total Ponderado en Vivo</span>
+            </div>
+            <div class="edit-score-num-row">
+              <span id="edit-live-total" class="edit-score-total">0.00</span>
+              <span class="edit-score-unit">/ 100 pts</span>
+            </div>
+          </div>
+          <div class="edit-score-right">
+            <div id="edit-live-stars" class="tbl-stars-row" style="font-size:13px; margin-bottom:3px;">
+              <!-- Estrellas dinámicas -->
+            </div>
+            <div id="edit-live-tier" class="edit-live-tier-badge tier-oro">
+              Top Oro
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-edit-grid">
+          <!-- Nombre -->
+          <div class="modal-edit-group">
+            <label for="edit-char-name">
+              <i class="fa-solid fa-user" style="color:#38bdf8; margin-right:4px;"></i>Nombre <span style="color:#f43f5e;">*</span>
+            </label>
+            <input type="text" id="edit-char-name" required placeholder="Nombre del personaje">
+          </div>
+
+          <!-- Puesto (readonly) -->
+          <div class="modal-edit-group">
+            <label for="edit-char-puesto">
+              <i class="fa-solid fa-medal" style="color:#fbbf24; margin-right:4px;"></i>Puesto Actual
+            </label>
+            <input type="number" id="edit-char-puesto" min="1" readonly style="background: rgba(255, 255, 255, 0.05); cursor: default; font-weight: bold; color: #38bdf8;" required>
+          </div>
+
+          <!-- Juego asignado (Combobox) -->
+          <div class="modal-edit-group modal-edit-full" style="position: relative;">
+            <label for="edit-juego-search-input">
+              <i class="fa-solid fa-gamepad" style="color:#a855f7; margin-right:4px;"></i>Juego Asignado <span style="color:#f43f5e;">*</span>
+            </label>
+            <select id="edit-char-juego" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;" required tabindex="-1">
+              {% for j in juegos | default([]) %}
+              <option value="{{ j.id }}">{{ j.nombre }}</option>
+              {% endfor %}
+            </select>
+            <div class="custom-combobox" id="edit-juego-combobox">
+              <div class="combobox-trigger-wrap">
+                <i class="fa-solid fa-gamepad combobox-leading-icon"></i>
+                <input 
+                  type="text" 
+                  id="edit-juego-search-input" 
+                  class="form-control combobox-input" 
+                  placeholder="Escribe para buscar un videojuego..." 
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+                <button type="button" class="combobox-clear-btn" id="edit-juego-clear-btn" title="Limpiar selección" style="display:none;" tabindex="-1">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="combobox-arrow">
+                  <i class="fa-solid fa-chevron-down"></i>
+                </div>
+              </div>
+              <div class="combobox-dropdown" id="edit-juego-dropdown" style="display: none;">
+                <div class="combobox-options-list" id="edit-juego-options-list" role="listbox">
+                  <!-- Opciones dinámicas -->
+                </div>
+                <div class="combobox-empty-state" id="edit-juego-empty-state" style="display: none;">
+                  <i class="fa-solid fa-circle-question"></i>
+                  <span>No se encontraron coincidencias</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Descripción / Rol -->
+          <div class="modal-edit-group modal-edit-full">
+            <label for="edit-char-desc">
+              <i class="fa-solid fa-align-left" style="color:#38bdf8; margin-right:4px;"></i>Descripción / Rol
+            </label>
+            <textarea id="edit-char-desc" rows="2" class="form-control" style="resize:vertical; min-height:54px;" placeholder="Descripción o características distintivas..."></textarea>
+          </div>
+
+          <!-- Valores Ponderados en 3 columnas -->
+          <div class="modal-edit-group">
+            <label for="edit-char-v1">
+              <span>Calidad</span> <span class="badge-weight">20%</span>
+            </label>
+            <input type="number" id="edit-char-v1" min="0" max="100" required oninput="actualizarCalculoEdicionEnVivo()">
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-char-v2">
+              <span>Cuerpo</span> <span class="badge-weight">35%</span>
+            </label>
+            <input type="number" id="edit-char-v2" min="0" max="100" required oninput="actualizarCalculoEdicionEnVivo()">
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-char-v3">
+              <span>Sexo</span> <span class="badge-weight">45%</span>
+            </label>
+            <input type="number" id="edit-char-v3" min="0" max="100" required oninput="actualizarCalculoEdicionEnVivo()">
+          </div>
+
+          <!-- Atributos Físicos -->
+          <div class="modal-edit-group">
+            <label for="edit-char-cuerpo">
+              <i class="fa-solid fa-person" style="color:#f43f5e; margin-right:4px;"></i>Cuerpo
+            </label>
+            <input type="text" id="edit-char-cuerpo" list="list-cuerpos-edit" placeholder="Ej: Delgado, Curvy...">
+            <datalist id="list-cuerpos-edit">
+              <option value="Delgado"></option>
+              <option value="Atlético"></option>
+              <option value="Curvy"></option>
+              <option value="Semi-grueso"></option>
+              <option value="Voluptuoso"></option>
+            </datalist>
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-char-cabello">
+              <i class="fa-solid fa-wand-magic-sparkles" style="color:#f59e0b; margin-right:4px;"></i>Cabello
+            </label>
+            <input type="text" id="edit-char-cabello" list="list-cabellos-edit" placeholder="Ej: Pelirrojo, Rubio...">
+            <datalist id="list-cabellos-edit">
+              <option value="Negro"></option>
+              <option value="Castaño"></option>
+              <option value="Rubio"></option>
+              <option value="Pelirrojo"></option>
+              <option value="Blanco"></option>
+              <option value="Plateado"></option>
+              <option value="Azul"></option>
+              <option value="Rosa"></option>
+            </datalist>
+          </div>
+          <div class="modal-edit-group">
+            <label for="edit-char-piel">
+              <i class="fa-solid fa-sun" style="color:#eab308; margin-right:4px;"></i>Piel
+            </label>
+            <input type="text" id="edit-char-piel" list="list-pieles-edit" placeholder="Ej: Pálida, Morena...">
+            <datalist id="list-pieles-edit">
+              <option value="Pálida"></option>
+              <option value="Clara"></option>
+              <option value="Bronceada"></option>
+              <option value="Canela"></option>
+              <option value="Morena"></option>
+            </datalist>
+          </div>
+
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+        <button type="button" class="btn btn-ghost" onclick="cerrarModalEditar()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-edit" style="background: linear-gradient(135deg, #0284c7, #0369a1); border:none; box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);">
+          <i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>Guardar cambios
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Contenedor flotante de Notificaciones Toast -->
+<div id="toast-container" class="toast-container"></div>
+
+<!-- Modal interactivo de Confirmación para Eliminar Personaje -->
+<div class="modal-overlay" id="modal-eliminar-personaje" onclick="cerrarModalEliminarPersonaje(event)">
+  <div class="modal-box" style="max-width: 440px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title" style="color: #ef4444;">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>Eliminar Personaje</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalEliminarPersonaje()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body" style="text-align: center; padding: 24px 20px;">
+      <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(239, 68, 68, 0.12); color: #ef4444; display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto 16px auto; border: 1px solid rgba(239, 68, 68, 0.3);">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <h4 style="margin: 0 0 8px 0; font-size: 16px; color: var(--text-1);">¿Eliminar a <span id="del-char-name" style="color: #ef4444; font-weight: 700;"></span>?</h4>
+      <p style="margin: 0; font-size: 13px; color: var(--text-3); line-height: 1.5;">
+        Esta acción eliminará permanentemente al personaje, sus momentos destacados y su imagen en disco. Los puestos del ranking se reajustarán de forma automática.
+      </p>
+      <input type="hidden" id="del-char-id">
+    </div>
+    <div class="modal-footer" style="justify-content: flex-end; gap: 10px;">
+      <button type="button" class="btn btn-ghost" onclick="cerrarModalEliminarPersonaje()">Cancelar</button>
+      <button type="button" class="btn" id="btn-confirm-del-char" onclick="ejecutarEliminarPersonaje()" style="background: #ef4444; color: #fff; border: 1px solid #dc2626;">
+        <i class="fa-solid fa-trash-can" style="margin-right: 6px;"></i>Eliminar
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+ 
+{% block extra_js %}
+<script src="{{ url_for('static', path='js/personaje.js') }}?v=1"></script>
+{% endblock %}
+

@@ -119,7 +119,7 @@ def transform_personaje_input(
         "tamTetas": limpiar_texto(datos.get("tamTetas")),
         "tamano": limpiar_texto(datos.get("tamano")),
         "imagen": imagen,
-        "puesto": int(datos["puesto"]) if datos.get("puesto") is not None else 1,
+        "puesto": int(datos["puesto"]) if (datos.get("puesto") is not None and str(datos.get("puesto")).strip() not in ("", "None")) else None,
         "total": total,
         "valor1": v1,
         "valor2": v2,
