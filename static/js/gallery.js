@@ -80,8 +80,12 @@ function renderItem(item) {
   div.className = `g-item ${isJuego ? 'is-juego' : ''}`;
 
   const isVideo = item.type === 'video';
+  div.dataset.type = isVideo ? 'video' : 'image';
+  const audioBtnHtml = isVideo
+    ? `<button class="g-audio-btn" type="button" title="Activar/Silenciar sonido" aria-label="Audio"><i class="fa-solid fa-volume-xmark"></i></button>`
+    : '';
   const mediaTag = isVideo
-    ? `<video src="${item.thumbnail_url}" muted preload="metadata" playsinline></video><span class="g-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>`
+    ? `<video src="${item.thumbnail_url}" muted preload="metadata" playsinline></video><span class="g-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>${audioBtnHtml}`
     : `<img loading="lazy" src="${item.thumbnail_url}" alt="${item.title || ''}" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">`;
 
   // Puesto y clasificación según puntaje (>=80 oro, >=60 plata, >=40 bronce)
@@ -209,6 +213,42 @@ function renderItem(item) {
   }
 
   div.addEventListener('click', () => openLightbox(item.url, item.type, item));
+
+  // Vista previa automática y control de audio al pasar el cursor (Hover Preview)
+  if (isVideo) {
+    const vid = div.querySelector('video');
+    const audioBtn = div.querySelector('.g-audio-btn');
+    if (vid) {
+      if (audioBtn) {
+        audioBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          vid.muted = !vid.muted;
+          if (!vid.muted) {
+            audioBtn.classList.add('is-unmuted');
+            audioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+          } else {
+            audioBtn.classList.remove('is-unmuted');
+            audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+          }
+        });
+      }
+      div.addEventListener('mouseenter', () => {
+        vid.loop = true;
+        const p = vid.play();
+        if (p !== undefined) p.catch(() => {});
+      });
+      div.addEventListener('mouseleave', () => {
+        vid.pause();
+        vid.currentTime = 0;
+        vid.muted = true;
+        if (audioBtn) {
+          audioBtn.classList.remove('is-unmuted');
+          audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+        }
+      });
+    }
+  }
+
   return div;
 }
 
@@ -248,6 +288,7 @@ async function loadNextPage() {
     const frag = document.createDocumentFragment();
     (data.items || []).forEach(item => frag.appendChild(renderItem(item)));
     grid.appendChild(frag);
+    aplicarFiltroMedio();
 
     totalLoaded += (data.items || []).length;
     hasMore = !!data.has_more;
@@ -346,6 +387,32 @@ if (searchClear) {
   });
 }
 
+// -----------------------------------------------------------------------------
+// Filtro de Formato / Tipo de Medio (Todos, Videos, Fotos)
+// -----------------------------------------------------------------------------
+let mediaFilter = 'all';
+
+function aplicarFiltroMedio() {
+  if (!grid) return;
+  grid.querySelectorAll('.g-item').forEach(card => {
+    const type = card.dataset.type || 'image';
+    if (mediaFilter === 'all' || type === mediaFilter) {
+      card.style.display = '';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+}
+
+document.querySelectorAll('#gallery-media-types .media-filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#gallery-media-types .media-filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    mediaFilter = btn.dataset.media || 'all';
+    aplicarFiltroMedio();
+  });
+});
+
 // Carga inicial
 resetAndLoad();
 
@@ -385,82 +452,98 @@ function setLightboxMainMedia(holder, mediaUrl, isVideo) {
         </button>
       </div>
     `;
-    const wrap = holder.querySelector('.lightbox-video-wrapper');
-    const vid = wrap ? wrap.querySelector('video') : null;
-    const fsBtn = wrap ? wrap.querySelector('.lightbox-fs-btn') : null;
+  } else {
+    holder.innerHTML = `
+      <div class="lightbox-image-wrapper">
+        <img src="${mediaUrl}" alt="" style="cursor:pointer;">
+        <button class="lightbox-fs-btn" type="button" title="Pantalla completa" aria-label="Pantalla completa">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </button>
+      </div>
+    `;
+  }
 
-    if (wrap && vid && fsBtn) {
-      let fsTimer = null;
-      const resetFsControls = () => {
-        fsBtn.style.opacity = '1';
-        clearTimeout(fsTimer);
+  const wrap = holder.querySelector('.lightbox-video-wrapper') || holder.querySelector('.lightbox-image-wrapper');
+  const vid = wrap ? wrap.querySelector('video') : null;
+  const img = wrap ? wrap.querySelector('img') : null;
+  const fsBtn = wrap ? wrap.querySelector('.lightbox-fs-btn') : null;
+  const activeClass = isVideo ? 'video-fullscreen-active' : 'image-fullscreen-active';
+
+  if (wrap && fsBtn) {
+    let fsTimer = null;
+    const resetFsControls = () => {
+      fsBtn.style.opacity = '1';
+      clearTimeout(fsTimer);
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        fsTimer = setTimeout(() => {
+          fsBtn.style.opacity = '0.25';
+        }, 2800);
+      }
+    };
+
+    wrap.addEventListener('mousemove', resetFsControls);
+    wrap.addEventListener('touchstart', resetFsControls, { passive: true });
+
+    const onFsChange = () => {
+      const box = document.getElementById('lightbox');
+      const hasNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!hasNativeFs && box) {
+        box.classList.remove('video-fullscreen-active', 'image-fullscreen-active');
+      } else if (hasNativeFs && box) {
+        box.classList.add(activeClass);
+      }
+      const isFs = hasNativeFs || (box && (box.classList.contains('video-fullscreen-active') || box.classList.contains('image-fullscreen-active')));
+      fsBtn.innerHTML = isFs
+        ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+             <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+           </svg>`
+        : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+           </svg>`;
+      const fsTooltipText = isFs ? "Salir de pantalla completa" : "Pantalla completa";
+      fsBtn.setAttribute('data-tooltip', fsTooltipText);
+      fsBtn.setAttribute('aria-label', fsTooltipText);
+      fsBtn.removeAttribute('title');
+      resetFsControls();
+    };
+
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+
+    const toggleFs = () => {
+      const box = document.getElementById('lightbox');
+      const isFs = (document.fullscreenElement || document.webkitFullscreenElement || (box && (box.classList.contains('video-fullscreen-active') || box.classList.contains('image-fullscreen-active'))));
+
+      if (isFs) {
+        if (box) box.classList.remove('video-fullscreen-active', 'image-fullscreen-active');
         if (document.fullscreenElement || document.webkitFullscreenElement) {
-          fsTimer = setTimeout(() => {
-            fsBtn.style.opacity = '0.25';
-          }, 2800);
-        }
-      };
-
-      wrap.addEventListener('mousemove', resetFsControls);
-      wrap.addEventListener('touchstart', resetFsControls, { passive: true });
-
-      const onFsChange = () => {
-        const box = document.getElementById('lightbox');
-        const hasNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-        if (!hasNativeFs && box) {
-          box.classList.remove('video-fullscreen-active');
-        } else if (hasNativeFs && box) {
-          box.classList.add('video-fullscreen-active');
-        }
-        const isFs = hasNativeFs || (box && box.classList.contains('video-fullscreen-active'));
-        fsBtn.innerHTML = isFs
-          ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-               <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
-             </svg>`
-          : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-               <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
-             </svg>`;
-        const fsTooltipText = isFs ? "Salir de pantalla completa" : "Pantalla completa";
-        fsBtn.setAttribute('data-tooltip', fsTooltipText);
-        fsBtn.setAttribute('aria-label', fsTooltipText);
-        fsBtn.removeAttribute('title');
-        resetFsControls();
-      };
-
-      document.addEventListener('fullscreenchange', onFsChange);
-      document.addEventListener('webkitfullscreenchange', onFsChange);
-
-      const toggleFs = () => {
-        const box = document.getElementById('lightbox');
-        const isFs = (document.fullscreenElement || document.webkitFullscreenElement || (box && box.classList.contains('video-fullscreen-active')));
-
-        if (isFs) {
-          if (box) box.classList.remove('video-fullscreen-active');
-          if (document.fullscreenElement || document.webkitFullscreenElement) {
-            if (document.exitFullscreen) {
-              document.exitFullscreen().catch(() => {});
-            } else if (document.webkitExitFullscreen) {
-              document.webkitExitFullscreen();
-            }
-          }
-        } else {
-          if (box) box.classList.add('video-fullscreen-active');
-          const target = wrap || vid;
-          if (target && target.requestFullscreen) {
-            target.requestFullscreen().catch(() => {});
-          } else if (target && target.webkitRequestFullscreen) {
-            target.webkitRequestFullscreen();
-          } else if (target && target.msRequestFullscreen) {
-            target.msRequestFullscreen();
+          if (document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
           }
         }
-      };
+      } else {
+        if (box) box.classList.add(activeClass);
+        const target = wrap || vid || img;
+        if (target && target.requestFullscreen) {
+          target.requestFullscreen().catch(() => {});
+        } else if (target && target.webkitRequestFullscreen) {
+          target.webkitRequestFullscreen();
+        } else if (target && target.msRequestFullscreen) {
+          target.msRequestFullscreen();
+        }
+      }
+    };
 
-      fsBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleFs();
-      });
+    fsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleFs();
+    });
 
+    if (vid) {
       vid.addEventListener('click', (e) => {
         e.stopPropagation();
         if (vid.paused) {
@@ -471,8 +554,13 @@ function setLightboxMainMedia(holder, mediaUrl, isVideo) {
         resetFsControls();
       });
     }
-  } else {
-    holder.innerHTML = `<img src="${mediaUrl}" alt="">`;
+
+    if (img) {
+      img.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFs();
+      });
+    }
   }
 }
 
@@ -503,7 +591,21 @@ async function openLightbox(url, type, context = null) {
   setLightboxMainMedia(holder, url, isVideo);
 
   if (caption && context && context.title) {
-    caption.innerHTML = `<strong>${escapeHtml(context.title)}</strong> ${context.subtitle ? '<span>· ' + escapeHtml(context.subtitle) + '</span>' : ''}`;
+    caption.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:12px; flex-wrap:wrap;">
+        <div>
+          <strong>${escapeHtml(context.title)}</strong> ${context.subtitle ? '<span>· ' + escapeHtml(context.subtitle) + '</span>' : ''}
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" class="lightbox-action-pill" onclick="copiarEnlaceDirecto('${url}')" title="Copiar enlace al portapapeles">
+            <i class="fa-solid fa-link"></i> Copiar enlace
+          </button>
+          <button type="button" class="lightbox-action-pill" onclick="descargarArchivoDirecto('${url}')" title="Descargar archivo">
+            <i class="fa-solid fa-download"></i> Descargar
+          </button>
+        </div>
+      </div>
+    `;
   }
 
   box.classList.add('open');
@@ -571,6 +673,21 @@ async function openLightbox(url, type, context = null) {
             caption.innerHTML = `<strong>${escapeHtml(context.title || '')}</strong> <span>· ${escapeHtml(catLabel)}</span>`;
           }
         });
+
+        if (isVid) {
+          const sideVid = card.querySelector('video');
+          if (sideVid) {
+            card.addEventListener('mouseenter', () => {
+              sideVid.loop = true;
+              const p = sideVid.play();
+              if (p !== undefined) p.catch(() => {});
+            });
+            card.addEventListener('mouseleave', () => {
+              sideVid.pause();
+              sideVid.currentTime = 0;
+            });
+          }
+        }
 
         listEl.appendChild(card);
       });

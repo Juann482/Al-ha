@@ -12,6 +12,7 @@ class JuegoBase(BaseModel):
     correo_id: int = Field(..., description="ID del correo asociado")
     vJugados: int = Field(..., description="Número de veces jugado")
     puntos: float = Field(default=0.0, description="Puntos del juego")
+    estado: Optional[str] = Field(default="en proceso", max_length=50, description="Estado del juego (en proceso, finalizado, olvidado)")
 
 class JuegoInput(JuegoBase):
     """Modelo para la creación de juegos"""
@@ -28,6 +29,7 @@ class JuegoUpdate(BaseModel):
     correo_id: Optional[int] = Field(None, description="ID del correo asociado")
     vJugados: Optional[int] = Field(None, description="Número de veces jugado")
     puntos: Optional[float] = Field(None, description="Puntos del juego")
+    estado: Optional[str] = Field(None, max_length=50, description="Estado del juego (en proceso, finalizado, olvidado)")
 
 class JuegoResponse(JuegoBase):
     """Modelo de respuesta para juegos"""

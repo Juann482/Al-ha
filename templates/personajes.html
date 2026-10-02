@@ -10,6 +10,9 @@
       <p>{{ total_personajes | default(355) }} personajes organizados por puesto oficial.</p>
     </div>
     <div class="head-actions">
+      <button class="btn btn-ghost" onclick="abrirModalVersus()" data-tooltip="Comparar 2 personajes cara a cara">
+        <i class="fa-solid fa-bolt" style="color:#f59e0b; margin-right:5px;"></i>Comparador VS
+      </button>
       <a href="/formularios" class="btn btn-primary">
         <i class="fa-solid fa-plus"></i>Nuevo Personaje
       </a>
@@ -51,27 +54,57 @@
     <table class="table-centered">
       <thead>
         <tr>
-          <th style="width: 70px;" data-sort="puesto">Puesto</th>
+          <th style="width: 75px;" data-sort="puesto">Puesto</th>
           <th style="width: 65px;">Retrato</th>
           <th data-sort="nombre">Personaje</th>
           <th data-sort="total">Total Ponderado</th>
-          <th data-sort="juego">Juego</th>
+          <!-- COLUMNAS DE LOGROS TOP (Semanas/Veces en cada Top) -->
+          <th style="width: 48px;" data-sort="top1" data-tooltip="Veces/Semanas en Puesto #1"><i class="fa-solid fa-crown" style="color:#f59e0b;"></i> #1</th>
+          <th style="width: 48px;" data-sort="top2" data-tooltip="Veces/Semanas en Puesto #2"><i class="fa-solid fa-medal" style="color:#cbd5e1;"></i> #2</th>
+          <th style="width: 48px;" data-sort="top3" data-tooltip="Veces/Semanas en Puesto #3"><i class="fa-solid fa-medal" style="color:#d97706;"></i> #3</th>
+          <th style="width: 48px;" data-sort="top4" data-tooltip="Veces/Semanas en Puesto #4"><i class="fa-solid fa-award" style="color:#38bdf8;"></i> #4</th>
+          <th style="width: 48px;" data-sort="top5" data-tooltip="Veces/Semanas en Puesto #5"><i class="fa-solid fa-award" style="color:#34d399;"></i> #5</th>
+          <th style="width: 52px;" data-sort="top10" data-tooltip="Veces/Semanas acumuladas en Top 10"><i class="fa-solid fa-fire" style="color:#fb923c;"></i> T10</th>
+          <th style="width: 52px;" data-sort="top50" data-tooltip="Veces/Semanas acumuladas en Top 50"><i class="fa-solid fa-star" style="color:#c084fc;"></i> T50</th>
+          <th style="width: 56px;" data-sort="top100" data-tooltip="Veces/Semanas acumuladas en Top 100"><i class="fa-solid fa-shield-halved" style="color:#818cf8;"></i> T100</th>
+          <th style="width: 85px;" data-sort="sex">Sexo</th>
           <th style="width: 195px;">Acciones</th>
         </tr>
       </thead>
       <tbody id="table-body">
         {% for p in personajes %}
+        {% set lg = logros_personajes[p.id] if logros_personajes and p.id in logros_personajes else None %}
+        {% set desg = lg.desglose if lg else {'top1':0,'top2':0,'top3':0,'top4':0,'top5':0,'top10':0,'top50':0,'top100':0} %}
         <tr 
           id="char-row-{{ p.id }}"
           data-name="{{ p.nombre | lower }} {{ p.caracteristica | lower }}" 
           data-puesto="{{ p.puesto }}" 
           data-total="{{ p.total }}"
           data-juego="{{ p.juego_nombre | default('') | lower }}"
+          data-cuerpo="{{ p.cuerpo | default('Estandar') | escape }}"
+          data-cabello="{{ p.cabello | default('Castaño') | escape }}"
+          data-piel="{{ p.piel | default('Clara / Trigueña') | escape }}"
+          data-tamano="{{ p.tamano | default('Mediana') | escape }}"
+          data-sex="{{ p.sex | default('SI') | escape }}"
+          data-tam-tetas="{{ p.tamTetas | default('Estandar') | escape }}"
+          data-tam-culo="{{ p.tamCulo | default('Estandar') | escape }}"
+          data-top1="{{ desg.top1 }}"
+          data-top2="{{ desg.top2 }}"
+          data-top3="{{ desg.top3 }}"
+          data-top4="{{ desg.top4 }}"
+          data-top5="{{ desg.top5 }}"
+          data-top10="{{ desg.top10 }}"
+          data-top50="{{ desg.top50 }}"
+          data-top100="{{ desg.top100 }}"
         >
-          <!-- Puesto (Medalla a la izquierda y número al lado derecho, sin recuadro, color según puntos) -->
+          <!-- Puesto (Corona si puntaje perfecto >= 99.99, Medalla si normal) -->
           <td>
             <div class="tbl-puesto-badge {% if p.total >= 80 %}puesto-oro{% elif p.total >= 60 %}puesto-plata{% elif p.total >= 40 %}puesto-bronce{% else %}puesto-normal{% endif %}">
-              <i class="fa-solid fa-medal tbl-puesto-medal"></i>
+              {% if p.total >= 99.99 %}
+                <i class="fa-solid fa-crown tbl-puesto-crown" data-tooltip="Puntaje Perfecto ({{ p.total }} pts)"></i>
+              {% else %}
+                <i class="fa-solid fa-medal tbl-puesto-medal"></i>
+              {% endif %}
               <span class="tbl-puesto-num">{{ p.puesto }}</span>
             </div>
           </td>
@@ -96,11 +129,23 @@
             </div>
           </td>
 
-          <!-- Personaje (Nombre y características) -->
+          <!-- Personaje (Nombre y Juego asignado en lugar de descripción) -->
           <td>
             <div class="tbl-personaje-info">
-              <div class="tbl-personaje-name">{{ p.nombre }}</div>
-              <div class="tbl-personaje-sub">{{ p.caracteristica | default('Sin descripción') }}</div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="tbl-personaje-name">{{ p.nombre }}</span>
+                {% if p.puesto == 1 %}
+                  <span class="hall-badge hall-badge-top1" data-tooltip="Puesto #1 Actual"><i class="fa-solid fa-crown"></i> #1</span>
+                {% elif desg.top1 > 0 %}
+                  <span class="hall-badge hall-badge-veteran" data-tooltip="{{ desg.top1 }} semanas en el Top 1"><i class="fa-solid fa-trophy"></i> {{ desg.top1 }}W</span>
+                {% elif desg.top10 >= 3 %}
+                  <span class="hall-badge hall-badge-elite" data-tooltip="Élite: {{ desg.top10 }} semanas en Top 10"><i class="fa-solid fa-fire"></i> Élite</span>
+                {% endif %}
+              </div>
+              <div class="tbl-personaje-sub" data-tooltip="{% if p.caracteristica %}Descripción: {{ p.caracteristica | escape }}{% else %}Juego: {{ p.juego_nombre | default('Sin juego') }}{% endif %}">
+                <i class="fa-solid fa-gamepad"></i>
+                <span class="tbl-game-name">{{ p.juego_nombre | default('Sin juego asignado') }}</span>
+              </div>
             </div>
           </td>
 
@@ -147,11 +192,100 @@
             </div>
           </td>
 
-          <!-- Juego asignado (reemplaza a columna valores) -->
+          <!-- Semanas en #1 -->
+          <td class="col-top-cell">
+            {% if desg.top1 > 0 %}
+              <span class="top-cnt-pill top-cnt-top1 {% if p.puesto == 1 %}top-cnt-current{% endif %}" data-tooltip="{{ desg.top1 }} {% if desg.top1 == 1 %}semana{% else %}semanas{% endif %} en el Puesto #1{% if p.puesto == 1 %} (Actual){% endif %}">
+                {{ desg.top1 }}
+              </span>
+            {% else %}
+              <span class="top-cnt-zero">-</span>
+            {% endif %}
+          </td>
+
+          <!-- Semanas en #2 -->
+          <td class="col-top-cell">
+            {% if desg.top2 > 0 %}
+              <span class="top-cnt-pill top-cnt-top2 {% if p.puesto == 2 %}top-cnt-current{% endif %}" data-tooltip="{{ desg.top2 }} {% if desg.top2 == 1 %}semana{% else %}semanas{% endif %} en el Puesto #2{% if p.puesto == 2 %} (Actual){% endif %}">
+                {{ desg.top2 }}
+              </span>
+            {% else %}
+              <span class="top-cnt-zero">-</span>
+            {% endif %}
+          </td>
+
+          <!-- Semanas en #3 -->
+          <td class="col-top-cell">
+            {% if desg.top3 > 0 %}
+              <span class="top-cnt-pill top-cnt-top3 {% if p.puesto == 3 %}top-cnt-current{% endif %}" data-tooltip="{{ desg.top3 }} {% if desg.top3 == 1 %}semana{% else %}semanas{% endif %} en el Puesto #3{% if p.puesto == 3 %} (Actual){% endif %}">
+                {{ desg.top3 }}
+              </span>
+            {% else %}
+              <span class="top-cnt-zero">-</span>
+            {% endif %}
+          </td>
+
+          <!-- Semanas en #4 -->
+          <td class="col-top-cell">
+            {% if desg.top4 > 0 %}
+              <span class="top-cnt-pill top-cnt-top4 {% if p.puesto == 4 %}top-cnt-current{% endif %}" data-tooltip="{{ desg.top4 }} {% if desg.top4 == 1 %}semana{% else %}semanas{% endif %} en el Puesto #4{% if p.puesto == 4 %} (Actual){% endif %}">
+                {{ desg.top4 }}
+              </span>
+            {% else %}
+              <span class="top-cnt-zero">-</span>
+            {% endif %}
+          </td>
+
+          <!-- Semanas en #5 -->
+          <td class="col-top-cell">
+            {% if desg.top5 > 0 %}
+              <span class="top-cnt-pill top-cnt-top5 {% if p.puesto == 5 %}top-cnt-current{% endif %}" data-tooltip="{{ desg.top5 }} {% if desg.top5 == 1 %}semana{% else %}semanas{% endif %} en el Puesto #5{% if p.puesto == 5 %} (Actual){% endif %}">
+                {{ desg.top5 }}
+              </span>
+            {% else %}
+              <span class="top-cnt-zero">-</span>
+            {% endif %}
+          </td>
+
+          <!-- Semanas en Top 10 -->
+          <td class="col-top-cell">
+            {% if desg.top10 > 0 %}
+              <span class="top-cnt-pill top-cnt-top10 {% if p.puesto <= 10 %}top-cnt-current{% endif %}" data-tooltip="{{ desg.top10 }} {% if desg.top10 == 1 %}semana{% else %}semanas{% endif %} en el Top 10{% if p.puesto <= 10 %} (Actual){% endif %}">
+                {{ desg.top10 }}
+              </span>
+            {% else %}
+              <span class="top-cnt-zero">-</span>
+            {% endif %}
+          </td>
+
+          <!-- Semanas en Top 50 -->
+          <td class="col-top-cell">
+            {% if desg.top50 > 0 %}
+              <span class="top-cnt-pill top-cnt-top50 {% if p.puesto <= 50 %}top-cnt-current{% endif %}" data-tooltip="{{ desg.top50 }} {% if desg.top50 == 1 %}semana{% else %}semanas{% endif %} en el Top 50{% if p.puesto <= 50 %} (Actual){% endif %}">
+                {{ desg.top50 }}
+              </span>
+            {% else %}
+              <span class="top-cnt-zero">-</span>
+            {% endif %}
+          </td>
+
+          <!-- Semanas en Top 100 -->
+          <td class="col-top-cell">
+            {% if desg.top100 > 0 %}
+              <span class="top-cnt-pill top-cnt-top100 {% if p.puesto <= 100 %}top-cnt-current{% endif %}" data-tooltip="{{ desg.top100 }} {% if desg.top100 == 1 %}semana{% else %}semanas{% endif %} en el Top 100{% if p.puesto <= 100 %} (Actual){% endif %}">
+                {{ desg.top100 }}
+              </span>
+            {% else %}
+              <span class="top-cnt-zero">-</span>
+            {% endif %}
+          </td>
+
+          <!-- Sexo (Verde si es SI, Rojo si es NO) -->
           <td>
-            <span class="tbl-game-pill" data-tooltip="Juego: {{ p.juego_nombre | default('Sin juego') }}">
-              <i class="fa-solid fa-gamepad"></i>
-              <span class="tbl-game-name">{{ p.juego_nombre | default('Sin juego asignado') }}</span>
+            {% set is_sex_si = (p.sex | default('') | upper | trim) == 'SI' %}
+            <span class="tbl-sex-badge {% if is_sex_si %}sex-si{% else %}sex-no{% endif %}" data-tooltip="Sexo: {{ 'SÍ' if is_sex_si else 'NO' }}">
+              <i class="fa-solid {% if is_sex_si %}fa-check{% else %}fa-xmark{% endif %}"></i>
+              <span class="tbl-sex-text">{{ 'SÍ' if is_sex_si else 'NO' }}</span>
             </span>
           </td>
 
@@ -163,7 +297,7 @@
                 type="button" 
                 class="tbl-action-btn action-edit" 
                 data-tooltip="Editar personaje"
-                onclick="abrirModalEditar('{{ p.id }}', '{{ p.nombre | escape }}', '{{ p.caracteristica | default('') | escape }}', '{{ p.puesto }}', '{{ p.valor1 }}', '{{ p.valor2 }}', '{{ p.valor3 }}', '{{ p.cuerpo | default('') | escape }}', '{{ p.cabello | default('') | escape }}', '{{ p.piel | default('') | escape }}', '{{ p.juego_id | default('') }}', '{{ p.imagen_url }}')"
+                onclick="abrirModalEditar('{{ p.id }}', '{{ p.nombre | escape }}', '{{ p.caracteristica | default('') | escape }}', '{{ p.puesto }}', '{{ p.valor1 }}', '{{ p.valor2 }}', '{{ p.valor3 }}', '{{ p.cuerpo | default('Estandar') | escape }}', '{{ p.cabello | default('Castaño') | escape }}', '{{ p.piel | default('Clara / Trigueña') | escape }}', '{{ p.juego_id | default('') }}', '{{ p.imagen_url }}', '{{ p.tamano | default('Mediana') | escape }}', '{{ p.sex | default('SI') | escape }}', '{{ p.tamTetas | default('Estandar') | escape }}', '{{ p.tamCulo | default('Estandar') | escape }}')"
                 aria-label="Editar personaje"
               >
                 <i class="fa-solid fa-pen-to-square"></i>
@@ -185,10 +319,32 @@
                 type="button" 
                 class="tbl-action-btn action-info" 
                 data-tooltip="Ver ficha técnica"
-                onclick="abrirModalDetalles('{{ p.id }}', '{{ p.nombre | escape }}', '{{ p.imagen_url }}', '{{ p.puesto }}', '{{ p.total }}', '{{ p.juego_nombre | default('Sin juego') | escape }}', '{{ p.caracteristica | default('Sin descripción') | escape }}', '{{ p.cuerpo | default('-') }}', '{{ p.cabello | default('-') }}', '{{ p.piel | default('-') }}', '{{ p.valor1 }}', '{{ p.valor2 }}', '{{ p.valor3 }}')"
+                onclick="abrirModalDetalles('{{ p.id }}', '{{ p.nombre | escape }}', '{{ p.imagen_url }}', '{{ p.puesto }}', '{{ p.total }}', '{{ p.juego_nombre | default('Sin juego') | escape }}', '{{ p.caracteristica | default('Sin descripción') | escape }}', '{{ p.cuerpo | default('-') }}', '{{ p.cabello | default('-') }}', '{{ p.piel | default('-') }}', '{{ p.valor1 }}', '{{ p.valor2 }}', '{{ p.valor3 }}', '{{ p.tamano | default('-') }}', '{{ p.sex | default('-') }}', '{{ p.tamTetas | default('-') }}', '{{ p.tamCulo | default('-') }}')"
                 aria-label="Ver detalles"
               >
                 <i class="fa-solid fa-circle-info"></i>
+              </button>
+
+              <!-- Trayectoria / Gráfica Histórica -->
+              <button 
+                type="button" 
+                class="tbl-action-btn action-history" 
+                data-tooltip="Ver historial y evolución semanal"
+                onclick="abrirModalHistorial('{{ p.id }}', '{{ p.nombre | escape }}')"
+                aria-label="Ver historial"
+              >
+                <i class="fa-solid fa-chart-line"></i>
+              </button>
+
+              <!-- Comparar en Versus -->
+              <button 
+                type="button" 
+                class="tbl-action-btn action-versus" 
+                data-tooltip="Comparar con otro personaje"
+                onclick="iniciarComparacionVersus('{{ p.id }}')"
+                aria-label="Comparar VS"
+              >
+                <i class="fa-solid fa-bolt"></i>
               </button>
 
               <!-- Ver en Galería -->
@@ -287,11 +443,15 @@
             <h2 id="modal-char-name" style="margin:0; font-size:18px; font-weight:700; color:var(--text-1); line-height:1.2;"></h2>
           </div>
           <p id="modal-char-desc" style="margin:0 0 8px; font-size:12.5px; color:var(--text-3); line-height:1.4;"></p>
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span id="modal-char-game" class="tbl-game-pill" style="font-size:11.5px; padding:3px 8px;">
               <i class="fa-solid fa-gamepad"></i>
               <span></span>
             </span>
+            <div id="modal-char-logro-pill" class="logro-pill-tbl" style="display:none; padding:4px 8px; border-radius:6px; font-size:11.5px; font-weight:600;">
+              <i id="modal-char-logro-icon" class="fa-solid fa-crown" style="margin-right:4px;"></i>
+              <span id="modal-char-logro-text"></span>
+            </div>
           </div>
         </div>
       </div>
@@ -334,6 +494,24 @@
         <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
           <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Piel</span>
           <strong id="modal-char-piel" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; font-size:12px; margin-top:8px;">
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Tamaño</span>
+          <strong id="modal-char-tamano" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Sexo</span>
+          <strong id="modal-char-sex" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Tetas</span>
+          <strong id="modal-char-tetas" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Culo</span>
+          <strong id="modal-char-culo" style="color:var(--text-2); font-weight:600;">-</strong>
         </div>
       </div>
     </div>
@@ -401,7 +579,7 @@
 
 <!-- Modal para Subir Destacados -->
 <div class="modal-overlay" id="modal-subir-destacado" style="z-index: 10010;" onclick="cerrarModalSubirDestacado(event)">
-  <div class="modal-box" style="max-width: 530px;" onclick="event.stopPropagation()">
+  <div class="modal-box" style="max-width: 580px;" onclick="event.stopPropagation()">
     <div class="modal-header">
       <h3 class="modal-title">
         <i class="fa-solid fa-cloud-arrow-up" style="color:#f43f5e; font-size:15px;"></i>
@@ -411,34 +589,37 @@
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
-    <form id="form-subir-destacado" onsubmit="enviarNuevoDestacado(event)">
+    <form id="form-subir-destacado" onsubmit="enviarNuevoDestacado(event)" novalidate>
       <input type="hidden" id="subir-dest-personaje-id">
       <div class="modal-body" style="display:flex; flex-direction:column; gap:16px; padding:20px;">
         
-        <!-- Selector de Categoría -->
+        <!-- Selector de Categoría Predeterminada -->
         <div class="form-group" style="margin:0;">
-          <label style="display:block; font-size:12px; font-weight:600; color:var(--text-2); margin-bottom:8px;">
-            Categoría del Destacado <span style="color:#f43f5e;">*</span>
-          </label>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <label style="font-size:12px; font-weight:600; color:var(--text-2); margin:0;">
+              Categoría Predeterminada <span style="color:#f43f5e;">*</span>
+            </label>
+            <span style="font-size:11px; color:var(--text-3); font-weight:400;">(Puedes personalizarla abajo por archivo)</span>
+          </div>
           <div class="dest-categoria-pill-group">
             <label class="dest-cat-pill">
-              <input type="radio" name="dest_categoria" value="pose" checked>
+              <input type="radio" name="dest_categoria" value="pose" checked onchange="actualizarCategoriaPredeterminada(this.value)">
               <span><i class="fa-solid fa-person-rays"></i> Pose</span>
             </label>
             <label class="dest-cat-pill">
-              <input type="radio" name="dest_categoria" value="culos">
+              <input type="radio" name="dest_categoria" value="culos" onchange="actualizarCategoriaPredeterminada(this.value)">
               <span><i class="fa-solid fa-heart"></i> Culos</span>
             </label>
             <label class="dest-cat-pill">
-              <input type="radio" name="dest_categoria" value="tetas">
+              <input type="radio" name="dest_categoria" value="tetas" onchange="actualizarCategoriaPredeterminada(this.value)">
               <span><i class="fa-solid fa-circle-dot"></i> Tetas</span>
             </label>
             <label class="dest-cat-pill">
-              <input type="radio" name="dest_categoria" value="mamada">
+              <input type="radio" name="dest_categoria" value="mamada" onchange="actualizarCategoriaPredeterminada(this.value)">
               <span><i class="fa-solid fa-fire"></i> Mamada</span>
             </label>
             <label class="dest-cat-pill">
-              <input type="radio" name="dest_categoria" value="sin categoria">
+              <input type="radio" name="dest_categoria" value="sin categoria" onchange="actualizarCategoriaPredeterminada(this.value)">
               <span><i class="fa-solid fa-tag"></i> Sin Categoría</span>
             </label>
           </div>
@@ -561,7 +742,7 @@
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
-    <form id="form-editar-personaje" onsubmit="guardarEdicionPersonaje(event)">
+    <form id="form-editar-personaje" onsubmit="guardarEdicionPersonaje(event)" novalidate>
       <input type="hidden" id="edit-char-id">
       <input type="hidden" id="edit-char-img-url">
       <div class="modal-body" style="padding: 18px 22px; max-height: 75vh; overflow-y: auto;">
@@ -602,7 +783,7 @@
             <label for="edit-char-puesto">
               <i class="fa-solid fa-medal" style="color:#fbbf24; margin-right:4px;"></i>Puesto Actual
             </label>
-            <input type="number" id="edit-char-puesto" min="1" readonly style="background: rgba(255, 255, 255, 0.05); cursor: default; font-weight: bold; color: #38bdf8;" required>
+            <input type="number" id="edit-char-puesto" min="1" readonly style="background: rgba(255, 255, 255, 0.05); cursor: default; font-weight: bold; color: #38bdf8;">
           </div>
 
           <!-- Juego asignado (Combobox) -->
@@ -610,7 +791,7 @@
             <label for="edit-juego-search-input">
               <i class="fa-solid fa-gamepad" style="color:#a855f7; margin-right:4px;"></i>Juego Asignado <span style="color:#f43f5e;">*</span>
             </label>
-            <select id="edit-char-juego" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;" required tabindex="-1">
+            <select id="edit-char-juego" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;" tabindex="-1">
               {% for j in juegos | default([]) %}
               <option value="{{ j.id }}">{{ j.nombre }}</option>
               {% endfor %}
@@ -654,67 +835,130 @@
           </div>
 
           <!-- Valores Ponderados en 3 columnas -->
-          <div class="modal-edit-group">
+          <div class="modal-edit-group col-span-2">
             <label for="edit-char-v1">
               <span>Calidad</span> <span class="badge-weight">20%</span>
             </label>
             <input type="number" id="edit-char-v1" min="0" max="100" required oninput="actualizarCalculoEdicionEnVivo()">
           </div>
-          <div class="modal-edit-group">
+          <div class="modal-edit-group col-span-2">
             <label for="edit-char-v2">
               <span>Cuerpo</span> <span class="badge-weight">35%</span>
             </label>
             <input type="number" id="edit-char-v2" min="0" max="100" required oninput="actualizarCalculoEdicionEnVivo()">
           </div>
-          <div class="modal-edit-group">
+          <div class="modal-edit-group col-span-2">
             <label for="edit-char-v3">
               <span>Sexo</span> <span class="badge-weight">45%</span>
             </label>
             <input type="number" id="edit-char-v3" min="0" max="100" required oninput="actualizarCalculoEdicionEnVivo()">
           </div>
 
-          <!-- Atributos Físicos -->
-          <div class="modal-edit-group">
-            <label for="edit-char-cuerpo">
-              <i class="fa-solid fa-person" style="color:#f43f5e; margin-right:4px;"></i>Cuerpo
-            </label>
-            <input type="text" id="edit-char-cuerpo" list="list-cuerpos-edit" placeholder="Ej: Delgado, Curvy...">
-            <datalist id="list-cuerpos-edit">
-              <option value="Delgado"></option>
-              <option value="Atlético"></option>
-              <option value="Curvy"></option>
-              <option value="Semi-grueso"></option>
-              <option value="Voluptuoso"></option>
-            </datalist>
+          <!-- Atributos Físicos y Rasgos -->
+          <div class="col-span-6" style="margin-top: 6px; margin-bottom: 2px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px;">
+              <i class="fa-solid fa-person-dress" style="color: #38bdf8;"></i>
+              <span>Rasgos Físicos y Atributos</span>
+            </div>
           </div>
-          <div class="modal-edit-group">
+
+          <!-- Fila 1: Cuerpo, Cabello, Piel -->
+          <div class="modal-edit-group col-span-2">
+            <label for="edit-char-cuerpo">
+              <i class="fa-solid fa-person" style="color:#f43f5e; margin-right:4px;"></i>Tipo de Cuerpo
+            </label>
+            <select id="edit-char-cuerpo" name="cuerpo" class="custom-select-styled">
+              <option value="Delgado">Delgado</option>
+              <option value="Estandar">Estándar</option>
+              <option value="Semi-grueso">Semi-grueso</option>
+              <option value="Grueso">Grueso</option>
+              <option value="Atlético">Atlético</option>
+              <option value="Curvilíneo">Curvilíneo</option>
+            </select>
+          </div>
+
+          <div class="modal-edit-group col-span-2">
             <label for="edit-char-cabello">
               <i class="fa-solid fa-wand-magic-sparkles" style="color:#f59e0b; margin-right:4px;"></i>Cabello
             </label>
-            <input type="text" id="edit-char-cabello" list="list-cabellos-edit" placeholder="Ej: Pelirrojo, Rubio...">
-            <datalist id="list-cabellos-edit">
-              <option value="Negro"></option>
-              <option value="Castaño"></option>
-              <option value="Rubio"></option>
-              <option value="Pelirrojo"></option>
-              <option value="Blanco"></option>
-              <option value="Plateado"></option>
-              <option value="Azul"></option>
-              <option value="Rosa"></option>
-            </datalist>
+            <select id="edit-char-cabello" name="cabello" class="custom-select-styled">
+              <option value="Rubio">Rubio</option>
+              <option value="Castaño">Castaño</option>
+              <option value="Negro">Negro</option>
+              <option value="Pelirrojo">Pelirrojo</option>
+              <option value="Blanco / Plata">Blanco / Plata</option>
+              <option value="Azul">Azul</option>
+              <option value="Rosa">Rosa</option>
+              <option value="Verde">Verde</option>
+              <option value="Púrpura / Morado">Púrpura / Morado</option>
+              <option value="Otros">Otros</option>
+            </select>
           </div>
-          <div class="modal-edit-group">
+
+          <div class="modal-edit-group col-span-2">
             <label for="edit-char-piel">
-              <i class="fa-solid fa-sun" style="color:#eab308; margin-right:4px;"></i>Piel
+              <i class="fa-solid fa-sun" style="color:#eab308; margin-right:4px;"></i>Tono de Piel
             </label>
-            <input type="text" id="edit-char-piel" list="list-pieles-edit" placeholder="Ej: Pálida, Morena...">
-            <datalist id="list-pieles-edit">
-              <option value="Pálida"></option>
-              <option value="Clara"></option>
-              <option value="Bronceada"></option>
-              <option value="Canela"></option>
-              <option value="Morena"></option>
-            </datalist>
+            <select id="edit-char-piel" name="piel" class="custom-select-styled">
+              <option value="Palida">Pálida</option>
+              <option value="Clara / Trigueña">Clara / Trigueña</option>
+              <option value="Bronceada">Bronceada</option>
+              <option value="Morena">Morena</option>
+              <option value="Negra">Negra</option>
+              <option value="Otros">Otros</option>
+            </select>
+          </div>
+
+          <!-- Fila 2: Tamaño / Estatura y Sexo -->
+          <div class="modal-edit-group col-span-3">
+            <label>
+              <i class="fa-solid fa-arrows-up-down" style="color:#38bdf8; margin-right:4px;"></i>Tamaño / Estatura
+            </label>
+            <input type="hidden" name="tamano" id="edit-char-tamano" value="Mediana">
+            <div class="segmented-pills" data-target="#edit-char-tamano">
+              <div class="segmented-pill-opt" data-val="Baja">Baja</div>
+              <div class="segmented-pill-opt active" data-val="Mediana">Mediana</div>
+              <div class="segmented-pill-opt" data-val="Alta">Alta</div>
+              <div class="segmented-pill-opt" data-val="Muy alta">Muy alta</div>
+            </div>
+          </div>
+
+          <div class="modal-edit-group col-span-3">
+            <label>
+              <i class="fa-solid fa-fire" style="color:#f43f5e; margin-right:4px;"></i>Contenido Sex
+            </label>
+            <input type="hidden" name="sex" id="edit-char-sex" value="SI">
+            <div class="segmented-pills" data-target="#edit-char-sex">
+              <div class="segmented-pill-opt active" data-val="SI"><i class="fa-solid fa-check" style="font-size:10px; margin-right:3px;"></i>SI</div>
+              <div class="segmented-pill-opt" data-val="NO"><i class="fa-solid fa-xmark" style="font-size:10px; margin-right:3px;"></i>NO</div>
+            </div>
+          </div>
+
+          <!-- Fila 3: Tamaño Tetas y Tamaño Culo -->
+          <div class="modal-edit-group col-span-3">
+            <label>
+              <i class="fa-solid fa-heart" style="color:#f43f5e; margin-right:4px;"></i>Tamaño de Tetas
+            </label>
+            <input type="hidden" name="tamTetas" id="edit-char-tamTetas" value="Estandar">
+            <div class="segmented-pills" data-target="#edit-char-tamTetas">
+              <div class="segmented-pill-opt" data-val="Pequeñas">Pequeñas</div>
+              <div class="segmented-pill-opt active" data-val="Estandar">Estándar</div>
+              <div class="segmented-pill-opt" data-val="Grande">Grande</div>
+              <div class="segmented-pill-opt" data-val="Muy grande">Muy grande</div>
+            </div>
+          </div>
+
+          <div class="modal-edit-group col-span-3">
+            <label>
+              <i class="fa-solid fa-gem" style="color:#a78bfa; margin-right:4px;"></i>Tamaño del Culo
+            </label>
+            <input type="hidden" name="tamCulo" id="edit-char-tamCulo" value="Estandar">
+            <div class="segmented-pills" data-target="#edit-char-tamCulo">
+              <div class="segmented-pill-opt" data-val="Pequeño">Pequeño</div>
+              <div class="segmented-pill-opt active" data-val="Estandar">Estándar</div>
+              <div class="segmented-pill-opt" data-val="Grande">Grande</div>
+              <div class="segmented-pill-opt" data-val="Muy grande">Muy grande</div>
+            </div>
           </div>
 
         </div>
@@ -765,6 +1009,6 @@
 {% endblock %}
  
 {% block extra_js %}
-<script src="{{ url_for('static', path='js/personaje.js') }}?v=1"></script>
+<script src="{{ url_for('static', path='js/personaje.js') }}?v=4"></script>
 {% endblock %}
 

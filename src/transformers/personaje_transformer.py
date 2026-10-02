@@ -135,7 +135,9 @@ def transform_personaje_input(
 
 def transform_personaje(
     personaje: Optional[Dict[str, Any]],
-    ruta_base: str = "/imagenes/retratos/"
+    ruta_base: str = "/imagenes/retratos/",
+    logros_dict: Optional[Dict[int, Any]] = None,
+    cargar_logros: bool = True,
 ) -> Optional[Dict[str, Any]]:
     """
     Transforma un registro de personaje para la respuesta de la API:
@@ -152,7 +154,7 @@ def transform_personaje(
 
     total_val = float(personaje.get("total", 0.0))
 
-    return {
+    res = {
         "id": int(personaje["id"]) if personaje.get("id") is not None else None,
         "nombre": limpiar_texto(personaje.get("nombre")),
         "puesto": int(personaje["puesto"]) if personaje.get("puesto") is not None else None,
@@ -174,18 +176,47 @@ def transform_personaje(
         "juego_nombre": limpiar_texto(personaje.get("juego_nombre")) if personaje.get("juego_nombre") else "Sin juego asignado",
     }
 
+    if "ascenso" in personaje:
+        res["ascenso"] = personaje["ascenso"]
+
+    if cargar_logros and res.get("id"):
+        if logros_dict is not None:
+            res["logros_semanales"] = logros_dict.get(res["id"])
+        else:
+            try:
+                from src.services.logros_service import obtener_logro_personaje
+                res["logros_semanales"] = obtener_logro_personaje(res["id"])
+            except Exception:
+                pass
+
+    return res
+
 
 def transform_personajes(
     personajes: List[Dict[str, Any]],
     recalcular_puestos: bool = False,
-    ruta_base: str = "/imagenes/retratos/"
+    ruta_base: str = "/imagenes/retratos/",
+    incluir_logros: bool = True,
 ) -> List[Dict[str, Any]]:
     """
     Transforma una lista de personajes para la API.
     Si recalcular_puestos=True, ordena de mayor a menor y asigna puestos únicos (1..N).
+    Carga todos los logros en una sola consulta por lotes para máximo rendimiento.
     """
     if not personajes:
         return []
 
     lista = asignar_puestos_personajes(personajes) if recalcular_puestos else personajes
-    return [transform_personaje(p, ruta_base=ruta_base) for p in lista if p is not None]
+
+    logros_dict = None
+    if incluir_logros:
+        try:
+            from src.services.logros_service import obtener_logros_todos_los_personajes
+            logros_dict = obtener_logros_todos_los_personajes()
+        except Exception:
+            logros_dict = {}
+
+    return [
+        transform_personaje(p, ruta_base=ruta_base, logros_dict=logros_dict, cargar_logros=incluir_logros)
+        for p in lista if p is not None
+    ]

@@ -183,27 +183,39 @@ def DELETE_personaje_db(personaje_id: int) -> bool:
         raise e
 
 
-def REORGANIZAR_PUESTOS_DB() -> int:
+def REORGANIZAR_PUESTOS_DB(retornar_detalles: bool = False):
     """
     Reorganiza y asigna secuencialmente los puestos (1, 2, 3... N) a todos los personajes
     en la base de datos según su total ponderado descendente (y valores de desempate).
-    Retorna la cantidad de personajes actualizados.
+    Retorna la cantidad de personajes actualizados, o (cantidad, detalles_cambios) si retornar_detalles=True.
     """
     from src.transformers.personaje_transformer import calcular_total_personaje
     try:
         with GET_DB_CONNECTION() as conexion:
             with conexion.cursor() as cursor:
                 cursor.execute("""
-                    SELECT id, puesto, total, valor1, valor2, valor3 
-                    FROM personaje
+                    SELECT p.id, p.puesto, p.total, p.valor1, p.valor2, p.valor3,
+                           p.nombre, p.imagen, j.nombre AS juego_nombre
+                    FROM personaje p
+                    LEFT JOIN juegos j ON p.juego_id = j.id
                 """)
                 personajes = cursor.fetchall()
                 if not personajes:
-                    return 0
+                    return (0, {}) if retornar_detalles else 0
 
                 for p in personajes:
                     if p.get("total") is None:
                         p["total"] = calcular_total_personaje(p.get("valor1", 0), p.get("valor2", 0), p.get("valor3", 0))
+
+                # Diccionario con el personaje que ocupaba cada puesto antes de reorganizar
+                antiguos_por_puesto = {}
+                for p in personajes:
+                    try:
+                        p_val = int(p.get("puesto")) if p.get("puesto") is not None else None
+                        if p_val is not None:
+                            antiguos_por_puesto[p_val] = p
+                    except (ValueError, TypeError):
+                        pass
 
                 personajes.sort(
                     key=lambda p: (
@@ -219,10 +231,39 @@ def REORGANIZAR_PUESTOS_DB() -> int:
                 # Desplazamiento temporal para no violar UNIQUE
                 cursor.execute("UPDATE personaje SET puesto = puesto + 100000;")
 
+                detalles_cambios = {}
+                todos_los_cambios = {}
                 for index, p in enumerate(personajes, start=1):
                     cursor.execute("UPDATE personaje SET puesto = %s WHERE id = %s;", (index, p["id"]))
+                    old_p = int(p.get("puesto") or 999999)
+                    if index != old_p and old_p < 90000:
+                        todos_los_cambios[p["id"]] = {
+                            "puesto_anterior": old_p,
+                            "puesto_nuevo": index,
+                        }
+                    if index < old_p:
+                        desplazado = antiguos_por_puesto.get(index)
+                        if desplazado and desplazado.get("id") == p.get("id"):
+                            desplazado = None
+                        detalles_cambios[p["id"]] = {
+                            "puesto_anterior": old_p,
+                            "puesto_nuevo": index,
+                            "desplazado_id": desplazado.get("id") if desplazado else None,
+                            "desplazado_nombre": desplazado.get("nombre") if desplazado else None,
+                            "desplazado_juego": desplazado.get("juego_nombre") if desplazado else None,
+                            "desplazado_imagen": desplazado.get("imagen") if desplazado else None,
+                        }
 
                 conexion.commit()
+
+                try:
+                    from src.services.logros_service import registrar_cambio_puestos_logros
+                    registrar_cambio_puestos_logros(todos_los_cambios)
+                except Exception as ex_logro:
+                    print(f"⚠️ Error actualizando logros tras reorganización: {ex_logro}")
+
+                if retornar_detalles:
+                    return len(personajes), detalles_cambios
                 return len(personajes)
     except Exception as e:
         print(f"❌ Error al reorganizar puestos de personajes: {e}")

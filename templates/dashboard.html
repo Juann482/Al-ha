@@ -1,17 +1,28 @@
 {% extends "base.html" %}
 
-{% block title %}Panel — Nimbus{% endblock %}
+{% block title %}Panel de Control — Aléha{% endblock %}
 
 {% block content %}
 <section class="page">
+  <!-- Cabecera del Dashboard -->
   <div class="page-head">
     <div>
-      <h1>Buenas tardes, {{ nombre_usuario | default('Ana') }}</h1>
-      <p>Esto es lo que sucede en tu estudio hoy, {{ fecha_hoy | default('4 de septiembre') }}.</p>
+      <h1>Centro de Control & Clasificación</h1>
+      <p>Monitorea ascensos en tiempo real, estadísticas de tier y métricas del ranking de personajes y videojuegos.</p>
     </div>
     <div class="head-actions">
-      <button class="btn btn-ghost">Últimos 30 días</button>
-      <button class="btn btn-primary">+ Nuevo proyecto</button>
+      <a href="/personajes" class="btn btn-ghost">
+        <i class="fa-solid fa-users" style="margin-right: 6px;"></i>Personajes
+      </a>
+      <a href="/juegos" class="btn btn-ghost">
+        <i class="fa-solid fa-gamepad" style="margin-right: 6px;"></i>Videojuegos
+      </a>
+      <button type="button" class="btn btn-ghost" onclick="abrirModalExportarBD()" data-tooltip="Descargar registros completos en CSV / ZIP">
+        <i class="fa-solid fa-file-csv" style="margin-right: 6px; color:var(--accent-1);"></i>Exportar BD
+      </button>
+      <a href="/formularios" class="btn btn-primary">
+        <i class="fa-solid fa-plus" style="margin-right: 6px;"></i>Nuevo Personaje
+      </a>
     </div>
   </div>
 
@@ -43,56 +54,528 @@
     {% endfor %}
   </div>
 
-  <!-- Paneles de Gráficos y Actividad Reciente -->
-  <div class="grid-2">
-    <div class="card panel">
-      <div class="panel-head">
-        <h3>Facturación semanal</h3>
-        <button class="btn btn-ghost">Ver informe</button>
-      </div>
-      <div class="bars">
-        {% set default_barras = [
-          {'dia': 'Lun', 'altura': '52%', 'delay': '.02s', 'is_peak': false},
-          {'dia': 'Mar', 'altura': '68%', 'delay': '.08s', 'is_peak': false},
-          {'dia': 'Mié', 'altura': '41%', 'delay': '.14s', 'is_peak': false},
-          {'dia': 'Jue', 'altura': '79%', 'delay': '.20s', 'is_peak': false},
-          {'dia': 'Vie', 'altura': '96%', 'delay': '.26s', 'is_peak': true},
-          {'dia': 'Sáb', 'altura': '33%', 'delay': '.32s', 'is_peak': false},
-          {'dia': 'Dom', 'altura': '22%', 'delay': '.38s', 'is_peak': false}
-        ] %}
-
-        {% for bar in barras | default(default_barras) %}
-        <div class="bar-col">
-          <div class="bar {% if bar.is_peak %}peak{% endif %}" style="height:{{ bar.altura }}; animation-delay:{{ bar.delay }}"></div>
-          <span class="bar-lbl">{{ bar.dia }}</span>
+  <!-- SECCIÓN PRINCIPAL: Avisos de Ascenso en el Ranking -->
+  <div class="dash-ascensos-panel">
+    <div class="dash-panel-header">
+      <div class="dash-panel-title-wrap">
+        <div class="dash-panel-icon">
+          <i class="fa-solid fa-arrow-trend-up"></i>
         </div>
-        {% endfor %}
+        <div class="dash-panel-titles">
+          <h2>
+            Avisos de Ascenso en el Ranking
+            <span class="live-pulse-badge">
+              <span class="pulse-dot"></span> Monitor Activo
+            </span>
+          </h2>
+          <p>Personajes y videojuegos que subieron de puesto, con su puntuación previa y su nuevo puntaje.</p>
+        </div>
+      </div>
+
+      <!-- Filtros por tipo de entidad -->
+      <div class="dash-panel-tabs" id="ascensos-tabs">
+        <button class="dash-tab-btn active" data-filter="all">
+          <i class="fa-solid fa-layer-group"></i> Todos ({{ ascensos | length }})
+        </button>
+        <button class="dash-tab-btn" data-filter="personaje">
+          <i class="fa-solid fa-user-ninja"></i> Personajes ({{ metricas_ascensos.total_ascensos_personajes }})
+        </button>
+        <button class="dash-tab-btn" data-filter="juego">
+          <i class="fa-solid fa-gamepad"></i> Videojuegos ({{ metricas_ascensos.total_ascensos_juegos }})
+        </button>
       </div>
     </div>
 
-    <div class="card panel">
-      <div class="panel-head">
-        <h3>Actividad reciente</h3>
-      </div>
-      <div class="activity-list">
-        {% set default_actividades = [
-          {'texto': 'Camila aprobó la propuesta «Rediseño Aura».', 'tiempo': 'Hace 12 min', 'activa': true},
-          {'texto': 'Nueva factura enviada a Estudio Norte.', 'tiempo': 'Hace 1 h', 'activa': false},
-          {'texto': 'Se completó la fase «Investigación».', 'tiempo': 'Hace 3 h', 'activa': true},
-          {'texto': 'Diego comentó en «Sistema tipográfico».', 'tiempo': 'Ayer', 'activa': false}
-        ] %}
+    <!-- Layout de dos columnas: Feed de Ascensos + Récords -->
+    <div class="ascensos-layout">
+      <!-- Columna Principal: Lista de Avisos de Ascenso -->
+      <div class="ascensos-feed-list" id="ascensos-feed">
+        {% if ascensos %}
+          {% for item in ascensos %}
+          <div class="ascenso-card {% if item.tipo == 'juego' %}is-juego{% endif %}" data-tipo="{{ item.tipo }}">
+            <div class="ascenso-left">
+              <div class="ascenso-avatar-wrap" {% if item.tipo == 'personaje' %}onclick="abrirModalPersonajePorId({{ item.entidad_id }})" style="cursor: pointer;" title="Ver ficha de {{ item.nombre }}"{% endif %}>
+                <img 
+                  class="ascenso-avatar-img" 
+                  src="{{ item.imagen_url }}" 
+                  alt="{{ item.nombre }}" 
+                  loading="lazy"
+                  onerror="this.onerror=null; this.src='/imagenes/retratos/default.png';"
+                >
+                <div class="ascenso-type-badge {% if item.tipo == 'personaje' %}badge-personaje{% else %}badge-juego{% endif %}" title="{{ item.tipo_label }}">
+                  <i class="fa-solid {{ item.tipo_icono }}"></i>
+                </div>
+              </div>
 
-        {% for act in actividades | default(default_actividades) %}
-        <div class="activity-item {% if act.activa %}on{% endif %}">
-          <span class="activity-dot"></span>
-          <div>
-            <div class="activity-text">{{ act.texto }}</div>
-            <div class="activity-time">{{ act.tiempo }}</div>
+              <div class="ascenso-info">
+                <div class="ascenso-meta-row">
+                  <span class="ascenso-entity-tag">{{ item.tipo_label }}</span>
+                  <span class="ascenso-name" {% if item.tipo == 'personaje' %}onclick="abrirModalPersonajePorId({{ item.entidad_id }})" style="cursor: pointer;" title="Ver ficha de {{ item.nombre }}"{% endif %}>{{ item.nombre }}</span>
+                  
+                  {# Insignias de Hitos alcanzados #}
+                  {% if item.puesto_nuevo == 1 %}
+                    <span class="hito-pill hito-top1"><i class="fa-solid fa-crown"></i> ¡Nuevo #1!</span>
+                  {% elif item.puesto_anterior > 5 and item.puesto_nuevo <= 5 %}
+                    <span class="hito-pill hito-top5"><i class="fa-solid fa-award"></i> ¡Top 5!</span>
+                  {% elif item.puesto_anterior > 10 and item.puesto_nuevo <= 10 %}
+                    <span class="hito-pill hito-top10"><i class="fa-solid fa-fire"></i> ¡Top 10!</span>
+                  {% elif item.puesto_anterior > 50 and item.puesto_nuevo <= 50 %}
+                    <span class="hito-pill hito-top50"><i class="fa-solid fa-star"></i> ¡Top 50!</span>
+                  {% elif item.puesto_anterior > 100 and item.puesto_nuevo <= 100 %}
+                    <span class="hito-pill hito-top100"><i class="fa-solid fa-shield-halved"></i> ¡Top 100!</span>
+                  {% endif %}
+                </div>
+                <div class="ascenso-climb-row">
+                  <span class="ascenso-climb-dest">
+                    <i class="fa-solid fa-arrow-trend-up"></i>
+                    ¡Subió al puesto #{{ item.puesto_nuevo }}!
+                  </span>
+                  <span class="ascenso-jump-pill">
+                    <i class="fa-solid fa-arrow-up"></i> +{{ item.puestos_subidos }} puestos
+                  </span>
+                  <span class="ascenso-prev-rank">
+                    (Antes puesto #{{ item.puesto_anterior }})
+                  </span>
+                </div>
+                <div class="ascenso-sub-row">
+                  {% if item.detalles %}
+                  <div class="ascenso-details">
+                    <i class="fa-solid fa-circle-info" style="font-size: 10px; margin-right: 4px; opacity: 0.7;"></i>{{ item.detalles }}
+                  </div>
+                  {% endif %}
+                  {% if item.desplazado_nombre %}
+                  <div class="ascenso-desplazado-pill" {% if item.desplazado_id and item.tipo == 'personaje' %}onclick="abrirModalPersonajePorId({{ item.desplazado_id }})" style="cursor: pointer;" title="Ver ficha técnica de {{ item.desplazado_nombre }}"{% endif %}>
+                    <i class="fa-solid fa-arrow-down desplazado-icon"></i>
+                    <span class="desplazado-label">
+                      {% if item.tipo == 'personaje' %}
+                        Le quitó el puesto a:
+                      {% else %}
+                        Superó al juego:
+                      {% endif %}
+                    </span>
+                    {% if item.desplazado_imagen and item.tipo == 'personaje' %}
+                    <img 
+                      src="/imagenes/retratos/{{ item.desplazado_imagen }}" 
+                      alt="{{ item.desplazado_nombre }}" 
+                      class="desplazado-mini-thumb"
+                      onerror="this.style.display='none';"
+                    >
+                    {% endif %}
+                    <strong class="desplazado-nombre">{{ item.desplazado_nombre }}</strong>
+                    <span class="desplazado-puestos">(#{{ item.puesto_nuevo }} → #{{ item.puesto_nuevo + 1 }})</span>
+                    {% if item.desplazado_juego %}
+                    <span class="desplazado-juego">({{ item.desplazado_juego }})</span>
+                    {% endif %}
+                  </div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <!-- Comparativa de Puntajes: Anterior vs Nuevo -->
+            <div class="ascenso-right">
+              <div class="ascenso-scores-box">
+                <div class="score-col left-col">
+                  <span class="sc-tag">Puntaje ant.</span>
+                  <span class="sc-val">{{ item.puntaje_anterior }} pts</span>
+                </div>
+                <i class="fa-solid fa-arrow-right score-arrow"></i>
+                <div class="score-col right-col">
+                  <span class="sc-tag">Nuevo puntaje</span>
+                  <span class="sc-val is-new">{{ item.puntaje_nuevo }} pts</span>
+                </div>
+                <span class="score-diff-pill">{{ item.puntaje_diff }} pts</span>
+              </div>
+              <span class="ascenso-time-label">
+                <i class="fa-regular fa-clock"></i> {{ item.tiempo_relativo }}
+              </span>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="ascensos-empty-state">
+            <i class="fa-solid fa-arrow-trend-up"></i>
+            <p>No hay ascensos registrados todavía. Cuando agregues o edites un personaje, aparecerá aquí.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Columna Lateral: Tarjetas de Récord, Rachas Semanales y Accesos Rápidos -->
+      <div class="dash-sidebar">
+        <!-- Récord de Personaje -->
+        {% if metricas_ascensos.top_char %}
+        {% set tc = metricas_ascensos.top_char %}
+        <div class="dash-record-card record-char">
+          <div class="record-top">
+            <span class="record-title-pill">
+              <i class="fa-solid fa-trophy"></i> Mayor Ascenso · Personaje
+            </span>
+            <span class="record-jump-val">
+              <i class="fa-solid fa-bolt" style="margin-right: 3px;"></i>+{{ tc.puestos_subidos }} puestos
+            </span>
+          </div>
+          <div class="record-body">
+            <img 
+              class="record-avatar" 
+              src="/imagenes/retratos/{{ tc.imagen | default('default.png') }}" 
+              alt="{{ tc.nombre }}"
+              onerror="this.onerror=null; this.src='/imagenes/retratos/default.png';"
+            >
+            <div class="record-content">
+              <div class="record-name">{{ tc.nombre }}</div>
+              <div class="record-dest-callout">
+                ¡Alcanzó el puesto #{{ tc.puesto_nuevo }}!
+              </div>
+              <div class="record-scores-sub">
+                <span>{{ tc.puntaje_anterior }} pts</span>
+                <i class="fa-solid fa-arrow-right" style="font-size: 10px; opacity: 0.6;"></i>
+                <strong style="color: #38bdf8;">{{ tc.puntaje_nuevo }} pts</strong>
+              </div>
+              {% if tc.desplazado_nombre %}
+              <div class="record-desplazado-sub">
+                <i class="fa-solid fa-arrow-down" style="font-size: 9.5px; color: #ef4444;"></i>
+                <span>Le quitó el puesto a <strong>{{ tc.desplazado_nombre }}</strong>{% if tc.desplazado_juego %} <small>({{ tc.desplazado_juego }})</small>{% endif %}</span>
+              </div>
+              {% endif %}
+            </div>
           </div>
         </div>
-        {% endfor %}
+        {% endif %}
+
+        <!-- Récords y Longevidad Semanal (Top 1..5 individual, Top 10/50/100) -->
+        <div class="dash-logros-panel">
+          <div class="logros-panel-header">
+            <div class="logros-panel-title">
+              <i class="fa-solid fa-trophy" style="color: #f59e0b;"></i>
+              <span>Rachas Semanales</span>
+            </div>
+            <button type="button" class="btn-corte-semanal" onclick="avanzarCorteSemanalBtn()" title="Registrar un nuevo corte semanal en el ranking">
+              <i class="fa-solid fa-forward-step"></i> Corte semanal
+            </button>
+          </div>
+
+          <div class="logros-top5-list">
+            <div class="logros-list-label">Rachas Individuales Top 1 a 5</div>
+            {% for c in resumen_semanal.top5_individual %}
+            <div class="logro-char-item" onclick="abrirModalPersonajePorId({{ c.id }})" title="Clic para ver ficha de {{ c.nombre }}">
+              <div class="logro-item-rank {% if c.puesto == 1 %}rank-1{% elif c.puesto == 2 %}rank-2{% elif c.puesto == 3 %}rank-3{% elif c.puesto == 4 %}rank-4{% else %}rank-5{% endif %}">
+                #{{ c.puesto }}
+              </div>
+              <img src="/imagenes/retratos/{{ c.imagen }}" alt="{{ c.nombre }}" class="logro-item-avatar" onerror="this.src='/imagenes/retratos/default.png';">
+              <div class="logro-item-info">
+                <div class="logro-item-name">{{ c.nombre }}</div>
+                <div class="logro-item-badge {{ c.clase_css }}">
+                  <i class="fa-solid {{ c.icono }}"></i> {{ c.titulo_logro }}
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Récords de longevidad en Top 10, 50 y 100 -->
+          <div class="logros-records-strip">
+            {% if resumen_semanal.top10_record %}
+            <div class="logro-record-chip" onclick="abrirModalPersonajePorId({{ resumen_semanal.top10_record.id }})" title="{{ resumen_semanal.top10_record.nombre }} lleva {{ resumen_semanal.top10_record.semanas_consecutivas }} semanas en el Top 10">
+              <i class="fa-solid fa-fire" style="color: #fb923c;"></i>
+              <span class="chip-cat">Top 10:</span>
+              <strong class="chip-name">{{ resumen_semanal.top10_record.nombre }}</strong>
+              <span class="chip-weeks">({{ resumen_semanal.top10_record.semanas_consecutivas }} sem)</span>
+            </div>
+            {% endif %}
+
+            {% if resumen_semanal.top50_record %}
+            <div class="logro-record-chip" onclick="abrirModalPersonajePorId({{ resumen_semanal.top50_record.id }})" title="{{ resumen_semanal.top50_record.nombre }} lleva {{ resumen_semanal.top50_record.semanas_consecutivas }} semanas en el Top 50">
+              <i class="fa-solid fa-star" style="color: #c084fc;"></i>
+              <span class="chip-cat">Top 50:</span>
+              <strong class="chip-name">{{ resumen_semanal.top50_record.nombre }}</strong>
+              <span class="chip-weeks">({{ resumen_semanal.top50_record.semanas_consecutivas }} sem)</span>
+            </div>
+            {% endif %}
+
+            {% if resumen_semanal.top100_record %}
+            <div class="logro-record-chip" onclick="abrirModalPersonajePorId({{ resumen_semanal.top100_record.id }})" title="{{ resumen_semanal.top100_record.nombre }} lleva {{ resumen_semanal.top100_record.semanas_consecutivas }} semanas en el Top 100">
+              <i class="fa-solid fa-shield-halved" style="color: #818cf8;"></i>
+              <span class="chip-cat">Top 100:</span>
+              <strong class="chip-name">{{ resumen_semanal.top100_record.nombre }}</strong>
+              <span class="chip-weeks">({{ resumen_semanal.top100_record.semanas_consecutivas }} sem)</span>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Récord de Videojuego -->
+        {% if metricas_ascensos.top_game %}
+        {% set tg = metricas_ascensos.top_game %}
+        <div class="dash-record-card record-game">
+          <div class="record-top">
+            <span class="record-title-pill">
+              <i class="fa-solid fa-gamepad"></i> Mayor Ascenso · Juego
+            </span>
+            <span class="record-jump-val">
+              <i class="fa-solid fa-bolt" style="margin-right: 3px;"></i>+{{ tg.puestos_subidos }} puestos
+            </span>
+          </div>
+          <div class="record-body">
+            <img 
+              class="record-avatar" 
+              src="/imagenes/retratos/{{ tg.imagen | default('default.png') }}" 
+              alt="{{ tg.nombre }}"
+              onerror="this.onerror=null; this.src='/imagenes/retratos/default.png';"
+            >
+            <div class="record-content">
+              <div class="record-name">{{ tg.nombre }}</div>
+              <div class="record-dest-callout">
+                ¡Alcanzó el puesto #{{ tg.puesto_nuevo }}!
+              </div>
+              <div class="record-scores-sub">
+                <span>{{ tg.puntaje_anterior }} pts</span>
+                <i class="fa-solid fa-arrow-right" style="font-size: 10px; opacity: 0.6;"></i>
+                <strong style="color: #818cf8;">{{ tg.puntaje_nuevo }} pts</strong>
+              </div>
+              {% if tg.desplazado_nombre %}
+              <div class="record-desplazado-sub">
+                <i class="fa-solid fa-arrow-down" style="font-size: 9.5px; color: #ef4444;"></i>
+                <span>Superó a <strong>{{ tg.desplazado_nombre }}</strong></span>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Accesos Rápidos -->
+        <div class="dash-quick-actions">
+          <div class="dash-quick-title">
+            <i class="fa-solid fa-compass" style="color: #38bdf8;"></i> Navegación Rápida
+          </div>
+          <div class="quick-links-list">
+            <a href="/formularios" class="quick-link-btn">
+              <span><i class="fa-solid fa-plus-circle" style="color: #10b981; margin-right: 8px;"></i>Formulario de Personaje</span>
+              <i class="fa-solid fa-chevron-right" style="font-size: 11px;"></i>
+            </a>
+            <a href="/personajes" class="quick-link-btn">
+              <span><i class="fa-solid fa-table-list" style="color: #f59e0b; margin-right: 8px;"></i>Tabla de Personajes</span>
+              <i class="fa-solid fa-chevron-right" style="font-size: 11px;"></i>
+            </a>
+            <a href="/juegos" class="quick-link-btn">
+              <span><i class="fa-solid fa-cubes" style="color: #818cf8; margin-right: 8px;"></i>Catálogo de Juegos</span>
+              <i class="fa-solid fa-chevron-right" style="font-size: 11px;"></i>
+            </a>
+            <a href="/galeria" class="quick-link-btn">
+              <span><i class="fa-solid fa-images" style="color: #ec4899; margin-right: 8px;"></i>Galería Multimedia</span>
+              <i class="fa-solid fa-chevron-right" style="font-size: 11px;"></i>
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 </section>
+
+<!-- Modal universal de Ficha de Personaje con Logros Semanales -->
+<div class="modal-overlay" id="modal-char-dash" onclick="cerrarModalCharDash(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-id-card-clip" style="color: #10b981; margin-right: 8px;"></i>
+        <span>Ficha del Personaje</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalCharDash()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-char-dash-body">
+      <!-- Encabezado con Retrato y Datos Principales -->
+      <div style="display:flex; gap:16px; align-items:center; margin-bottom:16px;">
+        <img 
+          id="dash-m-img" 
+          src="/imagenes/retratos/default.png" 
+          alt="Retrato" 
+          style="width:84px; height:84px; border-radius:12px; object-fit:cover; border:2px solid var(--border-2); background:#18181b;"
+        >
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+            <div id="dash-m-puesto" class="tbl-puesto-badge puesto-oro" style="padding: 2px 8px; border-radius: 6px; font-weight: 800; font-size: 13px;">
+              #1
+            </div>
+            <h2 id="dash-m-name" style="margin:0; font-size:19px; font-weight:700; color:var(--text-1); line-height:1.2;"></h2>
+          </div>
+          <p id="dash-m-desc" style="margin:0 0 6px; font-size:12.5px; color:var(--text-3); line-height:1.4;"></p>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="dash-m-game" class="tbl-game-pill" style="font-size:11.5px; padding:3px 8px; background:rgba(255,255,255,0.06); border-radius:6px; color:var(--text-2);">
+              <i class="fa-solid fa-gamepad" style="margin-right:4px;"></i><span></span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Banner de Logro Semanal Activo -->
+      <div id="dash-m-logro-banner" class="modal-logro-banner" style="margin-bottom:14px; padding:10px 14px; border-radius:8px; display:flex; align-items:center; gap:10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); color:#fbbf24;">
+        <i id="dash-m-logro-icon" class="fa-solid fa-crown" style="font-size:18px;"></i>
+        <div>
+          <div id="dash-m-logro-title" style="font-weight:700; font-size:13px; color:#ffffff;">4 semanas en el Puesto #1</div>
+          <div id="dash-m-logro-desc" style="font-size:11px; opacity:0.85;">Racha activa en el ranking</div>
+        </div>
+      </div>
+
+      <!-- Métricas y Valores Ponderados -->
+      <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:10px; padding:12px 14px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span style="font-size:11px; font-weight:600; color:var(--text-2); text-transform:uppercase; letter-spacing:0.04em;">Puntaje General</span>
+          <div style="display:flex; align-items:center; gap:4px;">
+            <span id="dash-m-total" style="font-size:18px; font-weight:800; color:var(--text-1);">0.00</span>
+            <span style="font-size:11px; color:var(--text-3);">pts</span>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; text-align:center;">
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:6px 4px;">
+            <div style="font-size:10px; color:var(--text-3); margin-bottom:2px;">Calidad (20%)</div>
+            <div id="dash-m-v1" style="font-size:13.5px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:6px 4px;">
+            <div style="font-size:10px; color:var(--text-3); margin-bottom:2px;">Cuerpo (35%)</div>
+            <div id="dash-m-v2" style="font-size:13.5px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:6px 4px;">
+            <div style="font-size:10px; color:var(--text-3); margin-bottom:2px;">Sexo (45%)</div>
+            <div id="dash-m-v3" style="font-size:13.5px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atributos Físicos -->
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; font-size:11.5px;">
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:6px 8px;">
+          <span style="display:block; font-size:9.5px; color:var(--text-3);">Cuerpo</span>
+          <strong id="dash-m-cuerpo" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:6px 8px;">
+          <span style="display:block; font-size:9.5px; color:var(--text-3);">Cabello</span>
+          <strong id="dash-m-cabello" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:6px 8px;">
+          <span style="display:block; font-size:9.5px; color:var(--text-3);">Piel</span>
+          <strong id="dash-m-piel" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" style="padding:12px 16px; border-top:1px solid var(--border-1); display:flex; justify-content:flex-end;">
+      <button type="button" class="btn btn-ghost" onclick="cerrarModalCharDash()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Script interactivo de filtrado en tiempo real, corte semanal y modal de detalles -->
+<script>
+  // Abrir modal de personaje dinámicamente desde el Dashboard
+  async function abrirModalPersonajePorId(charId) {
+    if (!charId) return;
+    try {
+      const res = await fetch(`/personajes/${charId}`);
+      if (!res.ok) throw new Error('No se pudo cargar la información del personaje.');
+      const data = await res.json();
+
+      document.getElementById('dash-m-name').textContent = data.nombre || 'Personaje';
+      document.getElementById('dash-m-img').src = data.imagen_url || '/imagenes/retratos/default.png';
+      document.getElementById('dash-m-desc').textContent = data.caracteristica || 'Sin descripción';
+      document.getElementById('dash-m-puesto').textContent = `#${data.puesto || '-'}`;
+      document.querySelector('#dash-m-game span').textContent = data.juego_nombre || 'Sin juego';
+      document.getElementById('dash-m-total').textContent = (parseFloat(data.total) || 0).toFixed(2);
+      document.getElementById('dash-m-v1').textContent = data.valor1 || '0';
+      document.getElementById('dash-m-v2').textContent = data.valor2 || '0';
+      document.getElementById('dash-m-v3').textContent = data.valor3 || '0';
+      document.getElementById('dash-m-cuerpo').textContent = data.cuerpo || '-';
+      document.getElementById('dash-m-cabello').textContent = data.cabello || '-';
+      document.getElementById('dash-m-piel').textContent = data.piel || '-';
+
+      // Logros semanales
+      const logroBanner = document.getElementById('dash-m-logro-banner');
+      const logroIcon = document.getElementById('dash-m-logro-icon');
+      const logroTitle = document.getElementById('dash-m-logro-title');
+      const logroDesc = document.getElementById('dash-m-logro-desc');
+
+      if (data.logros_semanales && data.logros_semanales.categoria !== 'fuera') {
+        const lg = data.logros_semanales;
+        logroBanner.style.display = 'flex';
+        logroIcon.className = `fa-solid ${lg.icono}`;
+        logroIcon.style.color = lg.color;
+        logroTitle.textContent = lg.titulo;
+        logroDesc.textContent = lg.descripcion;
+      } else {
+        logroBanner.style.display = 'none';
+      }
+
+      const modal = document.getElementById('modal-char-dash');
+      modal.classList.add('show');
+    } catch (e) {
+      console.error(e);
+      alert('Error al abrir la ficha del personaje.');
+    }
+  }
+
+  function cerrarModalCharDash(e) {
+    if (e && e.target && e.target.id !== 'modal-char-dash') return;
+    const modal = document.getElementById('modal-char-dash');
+    if (modal) modal.classList.remove('show');
+  }
+
+  // Avanzar corte semanal
+  async function avanzarCorteSemanalBtn() {
+    if (!confirm('¿Deseas registrar un nuevo corte semanal en el ranking? Esto aumentará las semanas de permanencia de los personajes en sus puestos.')) {
+      return;
+    }
+    try {
+      const res = await fetch('/api/ranking/corte-semanal', { method: 'POST' });
+      const data = await res.json();
+      if (data && data.success) {
+        alert(`¡Corte semanal registrado exitosamente! (${data.total_personajes} personajes actualizados)`);
+        window.location.reload();
+      } else {
+        alert(data.mensaje || 'Error al procesar el corte semanal.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error de conexión al ejecutar el corte semanal.');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const tabs = document.querySelectorAll('#ascensos-tabs .dash-tab-btn');
+    const cards = document.querySelectorAll('#ascensos-feed .ascenso-card');
+
+    // Filtrado interactivo por pestañas
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+
+        const filter = btn.dataset.filter;
+        cards.forEach(card => {
+          if (filter === 'all' || card.dataset.tipo === filter) {
+            card.style.display = 'flex';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    });
+
+    // Actualización silenciosa periódica (cada 20 segundos)
+    setInterval(async () => {
+      try {
+        const res = await fetch('/api/ascensos?limit=16');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.metricas) {
+          const tabChar = document.querySelector('[data-filter="personaje"]');
+          const tabGame = document.querySelector('[data-filter="juego"]');
+          if (tabChar) tabChar.innerHTML = `<i class="fa-solid fa-user-ninja"></i> Personajes (${data.metricas.total_ascensos_personajes || 0})`;
+          if (tabGame) tabGame.innerHTML = `<i class="fa-solid fa-gamepad"></i> Videojuegos (${data.metricas.total_ascensos_juegos || 0})`;
+        }
+      } catch (e) {
+        // Silencioso
+      }
+    }, 20000);
+  });
+</script>
 {% endblock %}

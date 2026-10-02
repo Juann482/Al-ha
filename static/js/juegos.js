@@ -407,9 +407,324 @@
   }
 
   // ==========================================
-  // Modal de Edición de Juego
   // ==========================================
-  function abrirModalEditarJuego(id, nombre, puesto, calificacion, jugados, album, drive, correoId) {
+  // Gestión de Portada y Modales de Juego
+  // ==========================================
+  let portadaEditSeleccionada = null;
+  let portadaNewSeleccionada = null;
+
+  function manejarCambioPortadaJuego(input) {
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      if (!file.type.startsWith('image/')) {
+        alert('Por favor selecciona un archivo de imagen válido.');
+        return;
+      }
+      portadaEditSeleccionada = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.getElementById('edit-juego-portada-preview');
+        if (img) img.src = e.target.result;
+        const badge = document.getElementById('edit-juego-cover-changed');
+        if (badge) badge.style.display = 'inline-flex';
+        const resetBtn = document.getElementById('edit-juego-cover-reset');
+        if (resetBtn) resetBtn.style.display = 'inline-flex';
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  function descartarCambioPortadaJuego() {
+    portadaEditSeleccionada = null;
+    const input = document.getElementById('edit-juego-file-input');
+    if (input) input.value = '';
+    const orig = document.getElementById('edit-juego-original-img')?.value || '/imagenes/retratos/default.png';
+    const img = document.getElementById('edit-juego-portada-preview');
+    if (img) img.src = orig;
+    const badge = document.getElementById('edit-juego-cover-changed');
+    if (badge) badge.style.display = 'none';
+    const resetBtn = document.getElementById('edit-juego-cover-reset');
+    if (resetBtn) resetBtn.style.display = 'none';
+  }
+
+  function manejarCambioPortadaNuevoJuego(input) {
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      if (!file.type.startsWith('image/')) {
+        alert('Por favor selecciona un archivo de imagen válido.');
+        return;
+      }
+      portadaNewSeleccionada = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.getElementById('new-juego-cover-preview');
+        const prompt = document.getElementById('new-juego-cover-prompt');
+        const actions = document.getElementById('new-juego-cover-actions');
+        if (img) {
+          img.src = e.target.result;
+          img.style.display = 'block';
+        }
+        if (prompt) prompt.style.display = 'none';
+        if (actions) actions.style.display = 'flex';
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  function removerPortadaNuevoJuego() {
+    portadaNewSeleccionada = null;
+    const input = document.getElementById('new-juego-file-input');
+    if (input) input.value = '';
+    const img = document.getElementById('new-juego-cover-preview');
+    const prompt = document.getElementById('new-juego-cover-prompt');
+    const actions = document.getElementById('new-juego-cover-actions');
+    if (img) {
+      img.src = '';
+      img.style.display = 'none';
+    }
+    if (prompt) prompt.style.display = 'flex';
+    if (actions) actions.style.display = 'none';
+  }
+
+  // ==========================================
+  // ==========================================
+  // Modal de Edición de Juego con Guardado en Caliente
+  // ==========================================
+  function escapeAttr(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '&quot;');
+  }
+
+  function generarEstrellasJuegoHTML(calif) {
+    const c = parseFloat(calif) || 0;
+    if (c >= 4.8) {
+      return `
+        <i class="fa-solid fa-star star-gold"></i>
+        <i class="fa-solid fa-star star-gold"></i>
+        <i class="fa-solid fa-star star-gold"></i>
+        <i class="fa-solid fa-star star-gold"></i>
+        <i class="fa-solid fa-star star-gold"></i>
+      `;
+    } else if (c >= 3.8) {
+      return `
+        <i class="fa-solid fa-star star-silver"></i>
+        <i class="fa-solid fa-star star-silver"></i>
+        <i class="fa-solid fa-star star-silver"></i>
+        <i class="fa-solid fa-star star-silver"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+      `;
+    } else if (c >= 2.8) {
+      return `
+        <i class="fa-solid fa-star star-bronze"></i>
+        <i class="fa-solid fa-star star-bronze"></i>
+        <i class="fa-solid fa-star star-bronze"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+      `;
+    } else {
+      return `
+        <i class="fa-solid fa-star star-accent"></i>
+        <i class="fa-solid fa-star star-accent"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+        <i class="fa-regular fa-star star-muted"></i>
+      `;
+    }
+  }
+
+  function mostrarToast(mensaje, tipo = 'success') {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'toast-container';
+      container.className = 'toast-container';
+      document.body.appendChild(container);
+    }
+    const toast = document.createElement('div');
+    toast.className = `toast-item toast-${tipo}`;
+    const icon = tipo === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation';
+    toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${mensaje}</span>`;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.style.transform = 'translateY(16px)';
+      toast.style.opacity = '0';
+      setTimeout(() => toast.remove(), 250);
+    }, 3200);
+  }
+
+  function actualizarCalculoEdicionJuegoEnVivo() {
+    const nombreInput = document.getElementById('edit-juego-nombre');
+    const califInput = document.getElementById('edit-juego-calif');
+    const estadoSelect = document.getElementById('edit-juego-estado');
+
+    const nombreVal = nombreInput ? (nombreInput.value.trim() || 'Nombre del juego') : 'Nombre del juego';
+    let califVal = califInput ? parseFloat(califInput.value) : 0;
+    if (isNaN(califVal)) califVal = 0;
+    califVal = Math.min(5, Math.max(0, califVal));
+
+    const estadoVal = estadoSelect ? (estadoSelect.value || 'en proceso').toLowerCase().trim() : 'en proceso';
+
+    const liveName = document.getElementById('edit-juego-live-name');
+    if (liveName) liveName.textContent = nombreVal;
+
+    const liveCalif = document.getElementById('edit-juego-live-calif');
+    if (liveCalif) liveCalif.textContent = califVal.toFixed(1);
+
+    const liveStars = document.getElementById('edit-juego-live-stars');
+    if (liveStars) liveStars.innerHTML = generarEstrellasJuegoHTML(califVal);
+
+    const liveEstado = document.getElementById('edit-juego-live-estado-badge');
+    if (liveEstado) {
+      let icon = '<i class="fa-solid fa-hourglass-half"></i> En proceso';
+      let estCls = 'estado-en-proceso';
+      if (estadoVal === 'finalizado') {
+        icon = '<i class="fa-solid fa-circle-check"></i> Finalizado';
+        estCls = 'estado-finalizado';
+      } else if (estadoVal === 'olvidado') {
+        icon = '<i class="fa-solid fa-box-archive"></i> Olvidado';
+        estCls = 'estado-olvidado';
+      }
+      liveEstado.innerHTML = `<span class="juego-estado-badge ${estCls}">${icon}</span>`;
+    }
+  }
+
+  function actualizarFilaJuegoEnCaliente(data, payload) {
+    const rowId = `juego-row-${data.id}`;
+    const row = document.getElementById(rowId) || document.querySelector(`tr[data-id="${data.id}"]`);
+    if (!row) return;
+
+    const nombre = data.nombre || payload.nombre;
+    const puesto = data.puesto || payload.puesto;
+    const calificacion = (typeof data.calificacion === 'number') ? data.calificacion : parseFloat(payload.calificacion || 0);
+    const vJugados = (typeof data.vJugados === 'number') ? data.vJugados : parseInt(payload.vJugados || 0, 10);
+    const estado = (data.estado || payload.estado || 'en proceso').toLowerCase().trim();
+    const enlaceAlbum = data.enlaceAlbum !== undefined ? data.enlaceAlbum : payload.enlaceAlbum;
+    const enlaceDrive = data.enlaceDrive !== undefined ? data.enlaceDrive : payload.enlaceDrive;
+    const imagenUrl = data.imagen_url || payload.imagen_url;
+
+    // 1. Actualizar atributos data-* en la fila para filtros y búsqueda
+    const currentNameData = row.getAttribute('data-name') || '';
+    const emailMatch = currentNameData.match(/[\w.-]+@[\w.-]+\.\w+/);
+    const emailSuffix = emailMatch ? ' ' + emailMatch[0] : '';
+    row.setAttribute('data-name', `${nombre.toLowerCase()}${emailSuffix}`);
+    row.setAttribute('data-puesto', puesto);
+    row.setAttribute('data-calificacion', calificacion);
+    row.setAttribute('data-jugados', vJugados);
+    row.setAttribute('data-estado', estado);
+
+    // 2. Actualizar Puesto
+    const puestoNumEl = row.querySelector('.tbl-puesto-num');
+    if (puestoNumEl) puestoNumEl.textContent = puesto;
+
+    // 3. Actualizar Portada / Imagen
+    const coverImg = row.querySelector('.tbl-cover-img');
+    const coverBox = row.querySelector('.tbl-cover-box');
+    if (imagenUrl) {
+      const cacheBustUrl = imagenUrl.includes('?') ? `${imagenUrl}&t=${Date.now()}` : `${imagenUrl}?t=${Date.now()}`;
+      if (coverImg) {
+        coverImg.src = cacheBustUrl;
+        coverImg.alt = nombre;
+      }
+      if (coverBox) {
+        coverBox.setAttribute('onclick', `openLightbox('${imagenUrl}', 'image')`);
+      }
+    }
+
+    // 4. Actualizar Nombre del Juego
+    const nameEl = row.querySelector('.tbl-personaje-name');
+    if (nameEl) nameEl.textContent = nombre;
+
+    // 5. Actualizar Estado Badge
+    const estadoBadge = row.querySelector('.flipper-estado .juego-estado-badge');
+    if (estadoBadge) {
+      let icon = '<i class="fa-solid fa-hourglass-half"></i> En proceso';
+      let estCls = 'estado-en-proceso';
+      let estTitle = 'En proceso';
+      if (estado === 'finalizado') {
+        icon = '<i class="fa-solid fa-circle-check"></i> Finalizado';
+        estCls = 'estado-finalizado';
+        estTitle = 'Finalizado';
+      } else if (estado === 'olvidado') {
+        icon = '<i class="fa-solid fa-box-archive"></i> Olvidado';
+        estCls = 'estado-olvidado';
+        estTitle = 'Olvidado';
+      }
+      estadoBadge.className = `juego-estado-badge ${estCls}`;
+      estadoBadge.setAttribute('data-tooltip', `Estado: ${estTitle}`);
+      estadoBadge.innerHTML = icon;
+    }
+
+    // 6. Actualizar Calificación del Juego (buscar celda con / 5.0)
+    const califCells = row.querySelectorAll('.total-rating-cell');
+    califCells.forEach(cell => {
+      const unit = cell.querySelector('.score-unit');
+      if (unit && unit.textContent.includes('5.0')) {
+        const starsRow = cell.querySelector('.tbl-stars-row');
+        if (starsRow) {
+          starsRow.innerHTML = generarEstrellasJuegoHTML(calificacion);
+          starsRow.setAttribute('data-tooltip', `Calificación: ${calificacion.toFixed(1)} / 5.0`);
+        }
+        const scoreNum = cell.querySelector('.score-num');
+        if (scoreNum) scoreNum.textContent = calificacion.toFixed(1);
+      }
+    });
+
+    // 7. Actualizar Veces Jugado
+    const playBadge = row.querySelector('.tbl-play-badge span');
+    if (playBadge) {
+      playBadge.textContent = `${vJugados} ${vJugados === 1 ? 'vez' : 'veces'}`;
+    }
+
+    // 8. Actualizar Enlaces Externos (Álbum / Drive)
+    const actionsGroup = row.cells[6]?.querySelector('.table-actions-group');
+    if (actionsGroup) {
+      const albumValid = enlaceAlbum && enlaceAlbum.trim() !== '' && enlaceAlbum !== 'None';
+      const driveValid = enlaceDrive && enlaceDrive.trim() !== '' && enlaceDrive !== 'None';
+      actionsGroup.innerHTML = `
+        ${albumValid 
+          ? `<a href="${enlaceAlbum}" target="_blank" rel="noopener noreferrer" class="tbl-action-btn action-album" data-tooltip="Abrir álbum de Google Fotos" aria-label="Álbum"><i class="fa-solid fa-images"></i></a>`
+          : `<span class="tbl-action-btn" style="opacity:0.3; cursor:not-allowed;" data-tooltip="Sin álbum registrado"><i class="fa-solid fa-images"></i></span>`
+        }
+        ${driveValid 
+          ? `<a href="${enlaceDrive}" target="_blank" rel="noopener noreferrer" class="tbl-action-btn action-drive" data-tooltip="Abrir carpeta en Google Drive" aria-label="Google Drive"><i class="fa-brands fa-google-drive"></i></a>`
+          : `<span class="tbl-action-btn" style="opacity:0.3; cursor:not-allowed;" data-tooltip="Sin carpeta de Drive"><i class="fa-brands fa-google-drive"></i></span>`
+        }
+      `;
+    }
+
+    // 9. Actualizar botones de acción (Editar, Personajes, Galería)
+    const effectiveImgUrl = imagenUrl || document.getElementById('edit-juego-original-img')?.value || (coverImg ? coverImg.src : '');
+    const editBtn = row.querySelector('.action-edit');
+    if (editBtn) {
+      editBtn.setAttribute('onclick', `abrirModalEditarJuego('${data.id}', '${escapeAttr(nombre)}', '${escapeAttr(puesto)}', '${calificacion}', '${vJugados}', '${escapeAttr(enlaceAlbum || '')}', '${escapeAttr(enlaceDrive || '')}', '${escapeAttr(data.correo_id || '')}', '${escapeAttr(effectiveImgUrl)}', '${escapeAttr(estado)}')`);
+    }
+
+    const infoBtn = row.querySelector('.action-info');
+    if (infoBtn) {
+      infoBtn.setAttribute('onclick', `abrirModalPersonajesJuego('${data.id}', '${escapeAttr(nombre)}')`);
+    }
+
+    const galBtn = row.querySelector('.action-gallery');
+    if (galBtn) {
+      galBtn.setAttribute('href', `/galeria?q=${encodeURIComponent(nombre)}`);
+    }
+
+    const countPill = row.querySelector('.tbl-count-pill');
+    if (countPill) {
+      countPill.setAttribute('onclick', `abrirModalPersonajesJuego('${data.id}', '${escapeAttr(nombre)}')`);
+    }
+
+    // 10. Efecto visual de flash en la fila para destacar que se actualizó en caliente
+    row.classList.remove('row-flash-success');
+    void row.offsetWidth; // Forzar reflow
+    row.classList.add('row-flash-success');
+  }
+
+  function abrirModalEditarJuego(id, nombre, puesto, calificacion, jugados, album, drive, correoId, imagenUrl, estado) {
     const modal = document.getElementById('modal-editar-juego');
     document.getElementById('edit-juego-id').value = id;
     document.getElementById('edit-juego-nombre').value = nombre;
@@ -418,6 +733,26 @@
     document.getElementById('edit-juego-jugados').value = jugados || 0;
     document.getElementById('edit-juego-album').value = (album && album !== 'None') ? album : '';
     document.getElementById('edit-juego-drive').value = (drive && drive !== 'None') ? drive : '';
+    
+    // Asignar estado
+    const estadoSelect = document.getElementById('edit-juego-estado');
+    if (estadoSelect) {
+      const estLimpio = (estado || 'en proceso').toLowerCase().trim();
+      estadoSelect.value = ['en proceso', 'finalizado', 'olvidado'].includes(estLimpio) ? estLimpio : 'en proceso';
+    }
+
+    // Configurar imagen de portada
+    const urlValida = (imagenUrl && imagenUrl !== 'None' && imagenUrl !== 'undefined') ? imagenUrl : '/imagenes/retratos/default.png';
+    const origInput = document.getElementById('edit-juego-original-img');
+    if (origInput) origInput.value = urlValida;
+    const previewImg = document.getElementById('edit-juego-portada-preview');
+    if (previewImg) previewImg.src = urlValida;
+
+    descartarCambioPortadaJuego();
+
+    // Actualizar cálculo / previsualización en vivo en caliente
+    actualizarCalculoEdicionJuegoEnVivo();
+
     if (modal) modal.classList.add('open');
   }
 
@@ -427,39 +762,122 @@
     }
     const modal = document.getElementById('modal-editar-juego');
     if (modal) modal.classList.remove('open');
+    descartarCambioPortadaJuego();
   }
 
   async function guardarEdicionJuego(e) {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    const form = document.getElementById('form-editar-juego');
+    limpiarErroresFormulario(form);
+
     const id = document.getElementById('edit-juego-id').value;
     const btn = document.getElementById('btn-save-juego');
+
+    const nombreInput = document.getElementById('edit-juego-nombre');
+    const puestoInput = document.getElementById('edit-juego-puesto');
+    const califInput = document.getElementById('edit-juego-calif');
+    const estadoSelect = document.getElementById('edit-juego-estado');
+
+    let hayErrores = false;
+    let primerError = null;
+
+    const nombre = nombreInput ? nombreInput.value.trim() : '';
+    if (!nombre) {
+      marcarCampoError(nombreInput, 'Introduce el nombre del juego');
+      if (!primerError) primerError = nombreInput;
+      hayErrores = true;
+    }
+
+    const puesto = puestoInput ? puestoInput.value.trim() : '';
+    if (!puesto) {
+      marcarCampoError(puestoInput, 'Indica el puesto del juego');
+      if (!primerError) primerError = puestoInput;
+      hayErrores = true;
+    }
+
+    const califVal = califInput ? parseFloat(califInput.value) : NaN;
+    if (isNaN(califVal) || califVal < 0 || califVal > 5) {
+      marcarCampoError(califInput, 'Calificación válida entre 0 y 5');
+      if (!primerError) primerError = califInput;
+      hayErrores = true;
+    }
+
+    const estadoVal = estadoSelect ? estadoSelect.value.trim() : '';
+    if (!estadoVal) {
+      marcarCampoError(estadoSelect, 'Selecciona el estado');
+      if (!primerError) primerError = estadoSelect;
+      hayErrores = true;
+    }
+
+    if (hayErrores) {
+      mostrarToast('Por favor completa los campos obligatorios marcados en rojo', 'danger');
+      if (primerError) primerError.focus();
+      return;
+    }
+
     if (btn) {
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Guardando...';
     }
 
     const payload = {
-      nombre: document.getElementById('edit-juego-nombre').value.trim(),
-      puesto: document.getElementById('edit-juego-puesto').value.trim(),
-      calificacion: parseFloat(document.getElementById('edit-juego-calif').value),
-      vJugados: parseInt(document.getElementById('edit-juego-jugados').value, 10),
+      nombre: nombre,
+      puesto: puesto || '1',
+      calificacion: califVal,
+      vJugados: parseInt(document.getElementById('edit-juego-jugados').value, 10) || 0,
+      estado: estadoVal,
       enlaceAlbum: document.getElementById('edit-juego-album').value.trim(),
       enlaceDrive: document.getElementById('edit-juego-drive').value.trim(),
     };
 
     try {
+      // 1. Guardar atributos del juego
       const res = await fetch(`/juegos/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.detail || 'Error al actualizar juego');
       }
-      location.reload();
+      let data = await res.json();
+
+      // 2. Si se seleccionó nueva foto de portada, subirla
+      if (portadaEditSeleccionada) {
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Subiendo portada...';
+        const imgFormData = new FormData();
+        imgFormData.append('archivo', portadaEditSeleccionada);
+        const imgRes = await fetch(`/juegos/${id}/imagen`, {
+          method: 'PATCH',
+          body: imgFormData
+        });
+        if (!imgRes.ok) {
+          const imgErr = await imgRes.json().catch(() => ({}));
+          throw new Error(imgErr.detail || 'Datos guardados, pero hubo un error al subir la portada');
+        }
+        const imgData = await imgRes.json();
+        data.imagen_url = imgData.imagen_url;
+        data.imagen = imgData.imagen;
+        const origImg = document.getElementById('edit-juego-original-img');
+        if (origImg) origImg.value = imgData.imagen_url;
+      }
+
+      // 3. Actualizar la fila en caliente sin recargar la página
+      actualizarFilaJuegoEnCaliente(data, payload);
+
+      // 4. Limpiar estado de portada
+      portadaEditSeleccionada = null;
+
+      // 5. Cerrar modal
+      cerrarModalEditarJuego();
+
+      // 6. Notificación toast animada
+      mostrarToast(`¡Juego "${data.nombre}" guardado con éxito!`, 'success');
+
     } catch (err) {
       alert(err.message || 'Error al guardar los cambios.');
+    } finally {
       if (btn) {
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>Guardar cambios';
@@ -471,6 +889,7 @@
   // Modal de Crear Nuevo Juego
   // ==========================================
   function abrirModalCrearJuego() {
+    removerPortadaNuevoJuego();
     const modal = document.getElementById('modal-crear-juego');
     if (modal) modal.classList.add('open');
   }
@@ -481,38 +900,112 @@
     }
     const modal = document.getElementById('modal-crear-juego');
     if (modal) modal.classList.remove('open');
+    removerPortadaNuevoJuego();
   }
 
   async function guardarNuevoJuego(e) {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    const form = document.getElementById('form-crear-juego');
+    limpiarErroresFormulario(form);
+
     const btn = document.getElementById('btn-create-juego');
+
+    const nombreInput = document.getElementById('new-juego-nombre');
+    const puestoInput = document.getElementById('new-juego-puesto');
+    const califInput = document.getElementById('new-juego-calif');
+    const estadoSelect = document.getElementById('new-juego-estado');
+
+    let hayErrores = false;
+    let primerError = null;
+
+    const nombre = nombreInput ? nombreInput.value.trim() : '';
+    if (!nombre) {
+      marcarCampoError(nombreInput, 'Introduce el nombre del juego');
+      if (!primerError) primerError = nombreInput;
+      hayErrores = true;
+    }
+
+    const puesto = puestoInput ? puestoInput.value.trim() : '';
+    if (!puesto) {
+      marcarCampoError(puestoInput, 'Indica el puesto del juego');
+      if (!primerError) primerError = puestoInput;
+      hayErrores = true;
+    }
+
+    const calificacion = califInput ? parseFloat(califInput.value) : NaN;
+    if (isNaN(calificacion) || calificacion < 0 || calificacion > 5) {
+      marcarCampoError(califInput, 'Calificación válida entre 0 y 5');
+      if (!primerError) primerError = califInput;
+      hayErrores = true;
+    }
+
+    const estado = estadoSelect ? estadoSelect.value.trim() : '';
+    if (!estado) {
+      marcarCampoError(estadoSelect, 'Selecciona el estado');
+      if (!primerError) primerError = estadoSelect;
+      hayErrores = true;
+    }
+
+    if (hayErrores) {
+      mostrarToast('Por favor completa los campos obligatorios marcados en rojo', 'danger');
+      if (primerError) primerError.focus();
+      return;
+    }
+
     if (btn) {
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Creando...';
     }
 
-    const payload = {
-      nombre: document.getElementById('new-juego-nombre').value.trim(),
-      puesto: document.getElementById('new-juego-puesto').value.trim(),
-      calificacion: parseFloat(document.getElementById('new-juego-calif').value),
-      vJugados: parseInt(document.getElementById('new-juego-jugados').value, 10),
-      enlaceAlbum: document.getElementById('new-juego-album').value.trim(),
-      enlaceDrive: document.getElementById('new-juego-drive').value.trim(),
-      imagen: '',
-      correo_id: 1, // Correo por defecto del sistema
-      puntos: 0.0,
-    };
+    const vJugados = parseInt(document.getElementById('new-juego-jugados').value, 10) || 0;
+    const enlaceAlbum = document.getElementById('new-juego-album').value.trim();
+    const enlaceDrive = document.getElementById('new-juego-drive').value.trim();
 
     try {
-      const res = await fetch('/juegos/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      let res;
+      if (portadaNewSeleccionada) {
+        // Subida con archivo
+        const formData = new FormData();
+        formData.append('nombre', nombre);
+        formData.append('puesto', puesto);
+        formData.append('calificacion', calificacion);
+        formData.append('vJugados', vJugados);
+        formData.append('estado', estado);
+        formData.append('enlaceAlbum', enlaceAlbum);
+        formData.append('enlaceDrive', enlaceDrive);
+        formData.append('correo_id', 1);
+        formData.append('archivo', portadaNewSeleccionada);
+
+        res = await fetch('/juegos/con-imagen', {
+          method: 'POST',
+          body: formData
+        });
+      } else {
+        // Registro estándar JSON
+        const payload = {
+          nombre: nombre,
+          puesto: puesto,
+          calificacion: calificacion,
+          vJugados: vJugados,
+          estado: estado,
+          enlaceAlbum: enlaceAlbum,
+          enlaceDrive: enlaceDrive,
+          imagen: '',
+          correo_id: 1,
+          puntos: 0.0,
+        };
+        res = await fetch('/juegos/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      }
+
       if (!res.ok) {
         const errData = await res.json();
         throw new Error(errData.detail || 'Error al registrar nuevo juego');
       }
+
       location.reload();
     } catch (err) {
       alert(err.message || 'Error al registrar el juego.');

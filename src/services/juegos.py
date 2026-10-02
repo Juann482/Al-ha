@@ -40,7 +40,8 @@ async def crear_juego_con_archivo_service(
     enlaceDrive: str,
     correo_id: int,
     vJugados: int,
-    archivo: UploadFile
+    archivo: UploadFile,
+    estado: Optional[str] = "en proceso"
 ) -> Dict[str, Any]:
     """
     Guarda físicamente la imagen del juego en 'imagenes/retratos/' y registra el juego en la BD.
@@ -56,6 +57,7 @@ async def crear_juego_con_archivo_service(
         "correo_id": correo_id,
         "vJugados": vJugados,
         "imagen": nombre_imagen,
+        "estado": estado or "en proceso",
     })
 
 
@@ -111,6 +113,7 @@ def obtener_todos_los_juegos_enriquecidos_service() -> List[Dict[str, Any]]:
             "correo_email": j.get("correo_email") or "",
             "vJugados": int(j.get("vJugados") or 0),
             "total_personajes": int(j.get("total_personajes") or 0),
+            "estado": j.get("estado") or "en proceso",
             "fechaRegistro": j.get("fechaRegistro"),
         })
     return resultado
@@ -203,18 +206,61 @@ def eliminar_juego_service(juego_id: int, borrar_imagen_disco: bool = True, casc
 
 def recalcular_puntos_juego_service(juego_id: int) -> float:
     """
-    Recalcula los puntos del juego promediando los totales de sus personajes
-    y actualiza el campo 'puntos' en la base de datos.
+    Recalcula los puntos del juego promediando los totales de sus personajes,
+    sincroniza los puestos de todos los juegos y registra ascensos si el juego subió.
     """
-    from src.loaders import GET_personajes_by_juego_id_db
+    from src.loaders import GET_personajes_by_juego_id_db, GETALL_juegos_db
     from src.transformers.juegos_transformer import calcular_puntos_juego
 
     juego_actual = GET_juego_db(juego_id)
     if not juego_actual:
         raise HTTPException(status_code=404, detail=f"Juego con id {juego_id} no encontrado.")
 
+    puntos_ant = float(juego_actual.get("puntos") or 0.0)
+    try:
+        puesto_ant = int(juego_actual.get("puesto") or 999)
+    except (ValueError, TypeError):
+        puesto_ant = 999
+
     personajes = GET_personajes_by_juego_id_db(juego_id)
     nuevos_puntos = calcular_puntos_juego(personajes)
 
     UPDATE_juego_db(juego_id, {"puntos": nuevos_puntos})
+
+    # Reorganizar puestos de juegos según nuevos puntos
+    try:
+        todos_juegos = GETALL_juegos_db()
+        todos_juegos.sort(key=lambda x: (float(x.get("puntos") or 0.0), -int(x["id"])), reverse=True)
+        puesto_nuevo_target = puesto_ant
+        for index, j in enumerate(todos_juegos, start=1):
+            if int(j["id"]) == juego_id:
+                puesto_nuevo_target = index
+            if str(j.get("puesto")) != str(index):
+                UPDATE_juego_db(j["id"], {"puesto": str(index)})
+
+        # Si el juego subió de puesto en la tabla
+        if puesto_nuevo_target < puesto_ant:
+            desplazado_juego_obj = next(
+                (g for g in todos_juegos if str(g.get("puesto")) == str(puesto_nuevo_target) and int(g["id"]) != juego_id),
+                None
+            )
+            from src.services.ascensos_service import registrar_ascenso
+            registrar_ascenso(
+                tipo="juego",
+                entidad_id=juego_id,
+                nombre=juego_actual.get("nombre") or "Videojuego",
+                imagen=juego_actual.get("imagen") or "default.png",
+                puesto_anterior=puesto_ant,
+                puesto_nuevo=puesto_nuevo_target,
+                puntaje_anterior=puntos_ant,
+                puntaje_nuevo=nuevos_puntos,
+                detalles=f"{len(personajes)} personaje(s) promediados",
+                desplazado_nombre=desplazado_juego_obj.get("nombre") if desplazado_juego_obj else None,
+                desplazado_juego="",
+                desplazado_imagen=desplazado_juego_obj.get("imagen") if desplazado_juego_obj else None,
+                desplazado_id=desplazado_juego_obj.get("id") if desplazado_juego_obj else None,
+            )
+    except Exception as e_juego_rank:
+        print(f"⚠️ Error al reorganizar o registrar ascenso del juego: {e_juego_rank}")
+
     return nuevos_puntos

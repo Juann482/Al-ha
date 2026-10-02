@@ -47,19 +47,22 @@ async def crear_destacado_con_archivo(
 
 @router.post("/con-archivos-multiples", status_code=status.HTTP_201_CREATED)
 async def crear_destacados_multiples_con_archivos(
-    categoria: str = Form(...),
     personaje_id: int = Form(...),
+    categoria: Optional[str] = Form("pose"),
+    categorias: Optional[List[str]] = Form(None),
     tipo: Optional[str] = Form("auto"),
     archivos: List[UploadFile] = File(...)
 ):
     """
     Sube múltiples archivos de imagen/video para un personaje, clasificándolos
-    en la categoría indicada y detectando o asignando el tipo (imagen/video).
+    en sus categorías correspondientes (individuales por archivo o global)
+    y detectando o asignando el tipo (imagen/video).
     """
     resultados = []
-    for archivo in archivos:
+    for idx, archivo in enumerate(archivos):
+        cat_especifica = (categorias[idx] if (categorias and idx < len(categorias)) else categoria) or "pose"
         destacado_creado = await crear_destacado_con_archivo_service(
-            categoria=categoria,
+            categoria=cat_especifica,
             tipo=tipo or "auto",
             personaje_id=personaje_id,
             archivo=archivo

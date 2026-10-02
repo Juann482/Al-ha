@@ -6,11 +6,15 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+db_host = os.getenv("DB_HOST", "127.0.0.1")
+if db_host.lower() == "localhost":
+    db_host = "127.0.0.1"
+
 POOL = PooledDB(
     creator=pymysql,
     maxconnections=15,
     mincached=2, 
-    host=os.getenv("DB_HOST", "localhost"),
+    host=db_host,
     port=int(os.getenv("DB_PORT", 3306)),
     user=os.getenv("DB_USER"),
     password=os.getenv("DB_PASSWORD"),
@@ -31,7 +35,7 @@ def GET_DB_CONNECTION():
         yield conexion
     except Exception as e:
         conexion.rollback()
-        print(f"❌❌ Error en la conexión a la base de datos desde database: {e} ❌❌")
+        print(f"[DB ERROR] Error en conexion a base de datos: {e}")
         raise e
     finally:
         conexion.close() 

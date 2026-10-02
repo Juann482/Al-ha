@@ -74,6 +74,7 @@ def transform_juego_input(
         "correo_id": int(datos["correo_id"]) if datos.get("correo_id") is not None else None,
         "vJugados": int(datos.get("vJugados", 0)),
         "puntos": puntos,
+        "estado": limpiar_texto(datos.get("estado")) if datos.get("estado") else "en proceso",
     }
 
     if "id" in datos and datos["id"] is not None:
@@ -123,6 +124,7 @@ def transform_juego(
         "correo_id": int(juego["correo_id"]) if juego.get("correo_id") is not None else None,
         "vJugados": int(juego.get("vJugados", 0)),
         "puntos": puntos,
+        "estado": juego.get("estado") or "en proceso",
         "fechaRegistro": fecha_reg,
     }
 

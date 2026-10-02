@@ -36,6 +36,7 @@ async def crear_juego_con_imagen(
     enlaceDrive: str = Form(...),
     correo_id: int = Form(...),
     vJugados: int = Form(0),
+    estado: Optional[str] = Form("en proceso"),
     archivo: UploadFile = File(...)
 ):
     """
@@ -49,7 +50,8 @@ async def crear_juego_con_imagen(
         enlaceDrive=enlaceDrive,
         correo_id=correo_id,
         vJugados=vJugados,
-        archivo=archivo
+        archivo=archivo,
+        estado=estado
     )
     return transform_juego(juego_creado)
 

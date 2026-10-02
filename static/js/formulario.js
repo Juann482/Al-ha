@@ -70,6 +70,8 @@
   const btnSubmitText = document.getElementById('btn-submit-text');
   const btnSubmitIcon = document.getElementById('btn-submit-icon');
 
+  const juegosRanking = (window.APP_CONFIG && window.APP_CONFIG.juegosRanking) || [];
+
   // =========================================================================
   // Selector con Buscador Interactivo de Videojuegos (Combobox)
   // =========================================================================
@@ -505,43 +507,65 @@
   // -------------------------------------------------------------------------
   function actualizarCamposVistaPrevia() {
     // Nombre
-    const nombre = inputNombre.value.trim();
-    previewCharName.textContent = nombre || 'Nombre del Personaje';
+    const nombre = inputNombre ? inputNombre.value.trim() : '';
+    if (previewCharName) previewCharName.textContent = nombre || 'Nombre del Personaje';
 
     // Puesto
-    const puesto = inputPuesto.value || defaultPuesto;
-    livePuestoNum.textContent = '#' + puesto;
-    previewNumPuesto.textContent = puesto;
+    const puesto = (inputPuesto ? inputPuesto.value : '') || defaultPuesto;
+    if (livePuestoNum) livePuestoNum.textContent = '#' + puesto;
+    if (previewNumPuesto) previewNumPuesto.textContent = puesto;
 
     // Juego
-    const optSelected = selectJuego.options[selectJuego.selectedIndex];
-    if (optSelected && optSelected.value) {
-      previewGameName.textContent = optSelected.dataset.nombre || optSelected.text;
-    } else {
-      previewGameName.textContent = 'Sin juego seleccionado';
+    if (selectJuego) {
+      const optSelected = selectJuego.options[selectJuego.selectedIndex];
+      if (previewGameName) {
+        if (optSelected && optSelected.value) {
+          previewGameName.textContent = optSelected.dataset.nombre || optSelected.text;
+        } else {
+          previewGameName.textContent = 'Sin juego seleccionado';
+        }
+      }
     }
 
-    // Descripción
-    const desc = textareaDesc.value.trim();
-    previewCharDesc.textContent = desc || 'Las características y descripción que redactes aparecerán aquí en tiempo real...';
-    descCounter.textContent = textareaDesc.value.length + ' / 255';
+    // Descripción (opcional, si existe el elemento en la vista previa)
+    if (textareaDesc) {
+      const desc = textareaDesc.value.trim();
+      if (previewCharDesc) previewCharDesc.textContent = desc || 'Las características y descripción que redactes aparecerán aquí en tiempo real...';
+      if (descCounter) descCounter.textContent = textareaDesc.value.length + ' / 255';
+    }
 
     // Ficha física
-    previewCuerpoTag.textContent = selectCuerpo.value;
-    previewCabelloTag.textContent = selectCabello.value;
-    previewPielTag.textContent = selectPiel.value;
-    previewTamanoTag.textContent = inputTamano.value;
-    previewTetasTag.textContent = inputTamTetas.value;
-    previewCuloTag.textContent = inputTamCulo.value;
-    previewSexPill.textContent = 'SEX: ' + inputSex.value;
+    if (previewCuerpoTag && selectCuerpo) previewCuerpoTag.textContent = selectCuerpo.value;
+    if (previewCabelloTag && selectCabello) previewCabelloTag.textContent = selectCabello.value;
+    if (previewPielTag && selectPiel) previewPielTag.textContent = selectPiel.value;
+    if (previewTamanoTag && inputTamano) previewTamanoTag.textContent = inputTamano.value;
+    if (previewTetasTag && inputTamTetas) previewTetasTag.textContent = inputTamTetas.value;
+    if (previewCuloTag && inputTamCulo) previewCuloTag.textContent = inputTamCulo.value;
+
+    // Pill de Sexo interactivo en la cabecera de la vista previa
+    if (previewSexPill && inputSex) {
+      const sexVal = (inputSex.value || 'SI').trim().toUpperCase();
+      if (sexVal === 'SI') {
+        previewSexPill.className = 'pill pill-sex-si';
+        previewSexPill.innerHTML = '<i class="fa-solid fa-fire" style="color:#f43f5e; font-size:10px;"></i> <span>SEX: SI</span>';
+      } else {
+        previewSexPill.className = 'pill pill-sex-no';
+        previewSexPill.innerHTML = '<i class="fa-solid fa-ban" style="color:#94a3b8; font-size:10px;"></i> <span>SEX: NO</span>';
+      }
+    }
   }
 
   // Listeners de actualización en vivo
   [inputNombre, textareaDesc, inputPuesto].forEach(el => {
-    el.addEventListener('input', actualizarCamposVistaPrevia);
+    if (el) el.addEventListener('input', () => {
+      actualizarCamposVistaPrevia();
+    });
   });
   [selectJuego, selectCabello, selectPiel, selectCuerpo].forEach(el => {
-    el.addEventListener('change', actualizarCamposVistaPrevia);
+    if (el) el.addEventListener('change', () => {
+      actualizarCamposVistaPrevia();
+      actualizarPuntuacionUI();
+    });
   });
 
   // -------------------------------------------------------------------------
@@ -659,23 +683,66 @@
   async function enviarFormularioPersonaje(event) {
     event.preventDefault();
 
+    const formPersonaje = document.getElementById('form-crear-personaje');
+    limpiarErroresFormulario(formPersonaje);
+
+    let hayErrores = false;
+    let primerError = null;
+
     // Validar nombre
-    const nombre = inputNombre.value.trim();
+    const nombre = inputNombre ? inputNombre.value.trim() : '';
     if (!nombre) {
-      mostrarToast('Por favor introduce el nombre del personaje', 'error');
-      inputNombre.focus();
-      return;
+      marcarCampoError(inputNombre, 'Introduce el nombre del personaje');
+      if (!primerError) primerError = inputNombre;
+      hayErrores = true;
     }
 
     // Validar juego
-    const juegoId = selectJuego.value;
+    const juegoId = selectJuego ? selectJuego.value : '';
     if (!juegoId) {
-      mostrarToast('Por favor selecciona un videojuego para el personaje', 'error');
-      if (searchInputJuego) {
-        searchInputJuego.focus();
-        abrirDropdownJuego();
-      } else {
-        selectJuego.focus();
+      const targetJuego = searchInputJuego || selectJuego;
+      marcarCampoError(targetJuego, 'Selecciona un videojuego');
+      if (!primerError) primerError = targetJuego;
+      hayErrores = true;
+    }
+
+    // Validar puesto
+    const puestoVal = inputPuesto ? parseInt(inputPuesto.value, 10) : NaN;
+    if (isNaN(puestoVal) || puestoVal < 1) {
+      marcarCampoError(inputPuesto, 'Puesto válido mayor o igual a 1');
+      if (!primerError) primerError = inputPuesto;
+      hayErrores = true;
+    }
+
+    // Validar atributos ponderados (0-100)
+    const v1Val = inputV1 ? parseFloat(inputV1.value) : NaN;
+    if (isNaN(v1Val) || v1Val < 0 || v1Val > 100) {
+      marcarCampoError(inputV1, 'Puntuación entre 0 y 100');
+      if (!primerError) primerError = inputV1;
+      hayErrores = true;
+    }
+
+    const v2Val = inputV2 ? parseFloat(inputV2.value) : NaN;
+    if (isNaN(v2Val) || v2Val < 0 || v2Val > 100) {
+      marcarCampoError(inputV2, 'Puntuación entre 0 y 100');
+      if (!primerError) primerError = inputV2;
+      hayErrores = true;
+    }
+
+    const v3Val = inputV3 ? parseFloat(inputV3.value) : NaN;
+    if (isNaN(v3Val) || v3Val < 0 || v3Val > 100) {
+      marcarCampoError(inputV3, 'Puntuación entre 0 y 100');
+      if (!primerError) primerError = inputV3;
+      hayErrores = true;
+    }
+
+    if (hayErrores) {
+      mostrarToast('Por favor completa los campos obligatorios marcados en rojo', 'error');
+      if (primerError) {
+        primerError.focus();
+        if (primerError === searchInputJuego && typeof abrirDropdownJuego === 'function') {
+          abrirDropdownJuego();
+        }
       }
       return;
     }
@@ -720,12 +787,17 @@
       }
 
       const nuevoPersonaje = await response.json();
-      mostrarToast(`¡Personaje "${nuevoPersonaje.nombre}" guardado con éxito!`, 'success');
+      if (nuevoPersonaje && nuevoPersonaje.ascenso && nuevoPersonaje.ascenso.subio) {
+        const asc = nuevoPersonaje.ascenso;
+        mostrarToast(`🚀 ¡"${nuevoPersonaje.nombre}" ingresó al puesto #${asc.puesto_nuevo} superando a ${asc.desplazado_nombre || 'otro personaje'}!`, 'success');
+      } else {
+        mostrarToast(`¡Personaje "${nuevoPersonaje.nombre}" guardado con éxito!`, 'success');
+      }
 
       // Pequeña pausa para deleite visual y redirección opcional
       setTimeout(() => {
         window.location.href = '/personajes';
-      }, 1400);
+      }, 1800);
 
     } catch (err) {
       console.error(err);

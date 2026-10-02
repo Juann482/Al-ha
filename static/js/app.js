@@ -50,16 +50,18 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// Lightbox genérico reutilizado por la galería
+// Lightbox genérico reutilizado por la galería y destacados
 function openLightbox(url, type) {
   const box = document.getElementById('lightbox');
   const holder = document.getElementById('lightbox-media');
   if (!box || !holder) return;
-  if (type === 'video') {
+
+  const isVideo = type === 'video';
+  if (isVideo) {
     holder.innerHTML = `
       <div class="lightbox-video-wrapper">
         <video src="${url}" autoplay loop muted playsinline controls></video>
-        <button class="lightbox-fs-btn" type="button" title="Pantalla completa" aria-label="Pantalla completa" onclick="toggleFullscreenVideo(this)">
+        <button class="lightbox-fs-btn" type="button" title="Pantalla completa" aria-label="Pantalla completa" onclick="toggleFullscreenMedia(this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
           </svg>
@@ -67,34 +69,83 @@ function openLightbox(url, type) {
       </div>
     `;
   } else {
-    holder.innerHTML = `<img src="${url}" alt="">`;
+    holder.innerHTML = `
+      <div class="lightbox-image-wrapper">
+        <img src="${url}" alt="" style="cursor:pointer;" onclick="toggleFullscreenMedia(this)">
+        <button class="lightbox-fs-btn" type="button" title="Pantalla completa" aria-label="Pantalla completa" onclick="toggleFullscreenMedia(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </button>
+      </div>
+    `;
   }
+  actualizarIconoFullscreenLightbox();
   box.classList.add('open');
 }
 
-function toggleFullscreenVideo(btn) {
+function toggleFullscreenMedia(btnOrEl) {
   const box = document.getElementById('lightbox');
-  const wrap = btn ? btn.closest('.lightbox-video-wrapper') : null;
-  const vid = wrap ? wrap.querySelector('video') : null;
-  const target = wrap || vid;
+  const wrap = btnOrEl ? (btnOrEl.closest('.lightbox-video-wrapper') || btnOrEl.closest('.lightbox-image-wrapper')) : null;
+  const isImg = wrap ? !!wrap.querySelector('img') : false;
+  const activeClass = isImg ? 'image-fullscreen-active' : 'video-fullscreen-active';
+  const target = wrap || btnOrEl;
   if (!target) return;
-  const isFs = (document.fullscreenElement || document.webkitFullscreenElement || (box && box.classList.contains('video-fullscreen-active')));
+
+  const hasNativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const isFs = hasNativeFs || (box && (box.classList.contains('video-fullscreen-active') || box.classList.contains('image-fullscreen-active')));
+
   if (isFs) {
-    if (box) box.classList.remove('video-fullscreen-active');
+    if (box) box.classList.remove('video-fullscreen-active', 'image-fullscreen-active');
     if (document.fullscreenElement || document.webkitFullscreenElement) {
       if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
       else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
     }
   } else {
-    if (box) box.classList.add('video-fullscreen-active');
+    if (box) box.classList.add(activeClass);
     if (target.requestFullscreen) {
       target.requestFullscreen().catch(() => {});
     } else if (target.webkitRequestFullscreen) {
       target.webkitRequestFullscreen();
     }
   }
+  actualizarIconoFullscreenLightbox();
 }
-window.toggleFullscreenVideo = toggleFullscreenVideo;
+
+function actualizarIconoFullscreenLightbox() {
+  const box = document.getElementById('lightbox');
+  const btn = document.querySelector('#lightbox .lightbox-fs-btn');
+  if (!btn) return;
+  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || (box && (box.classList.contains('video-fullscreen-active') || box.classList.contains('image-fullscreen-active'))));
+  btn.innerHTML = isFs
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+         <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+       </svg>`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+         <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+       </svg>`;
+  const text = isFs ? 'Salir de pantalla completa' : 'Pantalla completa';
+  btn.setAttribute('data-tooltip', text);
+  btn.setAttribute('aria-label', text);
+  btn.removeAttribute('title');
+}
+
+// Sincronizar salida de pantalla completa nativa (tecla ESC o gesto)
+['fullscreenchange', 'webkitfullscreenchange'].forEach(evt => {
+  document.addEventListener(evt, () => {
+    const hasFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const box = document.getElementById('lightbox');
+    if (!hasFs && box) {
+      box.classList.remove('video-fullscreen-active', 'image-fullscreen-active');
+    }
+    actualizarIconoFullscreenLightbox();
+  });
+});
+
+window.toggleFullscreenMedia = toggleFullscreenMedia;
+window.toggleFullscreenVideo = toggleFullscreenMedia;
+window.toggleFullscreenImage = toggleFullscreenMedia;
+
 function closeLightbox(e, force = false) {
   if (!force && e && (e.target.closest('#lightbox-media') || e.target.closest('#lightbox-container'))) return;
   const box = document.getElementById('lightbox');
@@ -106,7 +157,7 @@ function closeLightbox(e, force = false) {
     } catch (_) {}
   }
   if (!box) return;
-  box.classList.remove('open', 'has-sidebar', 'video-fullscreen-active');
+  box.classList.remove('open', 'has-sidebar', 'video-fullscreen-active', 'image-fullscreen-active');
   if (holder) {
     const vid = holder.querySelector('video');
     if (vid) { try { vid.pause(); vid.src = ''; } catch (_) {} }
@@ -243,3 +294,718 @@ function closeLightbox(e, force = false) {
     if (e.key === 'Escape') hide();
   }, { passive: true });
 })();
+
+// =========================================================================
+// Inicializador Universal de Selectores Personalizados (Custom Selects)
+// =========================================================================
+function initCustomSelects(root = document) {
+  const selects = root.querySelectorAll('select.custom-select-styled, select.form-control:not(.combobox-native-select)');
+  selects.forEach(selectEl => {
+    // Si ya fue inicializado, solo refrescar visual
+    if (selectEl.dataset.customSelectInit === 'true') {
+      if (selectEl._updateCustomSelect) selectEl._updateCustomSelect();
+      return;
+    }
+
+    // No aplicar a selects auxiliares de comboboxes
+    if (selectEl.closest('.custom-combobox') || selectEl.classList.contains('combobox-native-select')) {
+      return;
+    }
+
+    selectEl.dataset.customSelectInit = 'true';
+    selectEl.style.position = 'absolute';
+    selectEl.style.opacity = '0';
+    selectEl.style.pointerEvents = 'none';
+    selectEl.style.width = '1px';
+    selectEl.style.height = '1px';
+    selectEl.tabIndex = -1;
+
+    // Crear contenedor .custom-select-wrap
+    const wrap = document.createElement('div');
+    wrap.className = 'custom-select-wrap';
+    if (selectEl.className.includes('is-invalid')) wrap.classList.add('is-invalid');
+
+    // Trigger
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'custom-select-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'custom-select-text';
+
+    const arrowIcon = document.createElement('i');
+    arrowIcon.className = 'fa-solid fa-chevron-down custom-select-arrow';
+
+    trigger.appendChild(textSpan);
+    trigger.appendChild(arrowIcon);
+
+    // Dropdown Menu
+    const menu = document.createElement('div');
+    menu.className = 'custom-select-menu';
+    menu.setAttribute('role', 'listbox');
+
+    function rebuildOptions() {
+      menu.innerHTML = '';
+      Array.from(selectEl.options).forEach((opt) => {
+        const item = document.createElement('div');
+        item.className = 'custom-select-option';
+        item.setAttribute('role', 'option');
+        item.dataset.value = opt.value;
+        if (opt.selected) item.classList.add('is-selected');
+
+        const label = document.createElement('span');
+        label.textContent = opt.text;
+        item.appendChild(label);
+
+        const check = document.createElement('i');
+        check.className = 'fa-solid fa-check opt-check';
+        item.appendChild(check);
+
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectEl.value = opt.value;
+          selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+          updateVisual();
+          closeMenu();
+        });
+
+        menu.appendChild(item);
+      });
+    }
+
+    function updateVisual() {
+      const selectedOpt = selectEl.options[selectEl.selectedIndex];
+      textSpan.textContent = selectedOpt ? selectedOpt.text : 'Seleccionar...';
+
+      menu.querySelectorAll('.custom-select-option').forEach(item => {
+        const isMatch = item.dataset.value === selectEl.value;
+        item.classList.toggle('is-selected', isMatch);
+      });
+    }
+
+    function openMenu() {
+      document.querySelectorAll('.custom-select-wrap.is-open').forEach(w => {
+        if (w !== wrap) w.classList.remove('is-open');
+      });
+
+      // Comprobar si conviene abrir hacia arriba
+      const rect = trigger.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      if (spaceBelow < 220 && rect.top > 220) {
+        wrap.classList.add('open-upwards');
+      } else {
+        wrap.classList.remove('open-upwards');
+      }
+
+      wrap.classList.add('is-open');
+      trigger.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeMenu() {
+      wrap.classList.remove('is-open');
+      trigger.setAttribute('aria-expanded', 'false');
+    }
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      wrap.classList.contains('is-open') ? closeMenu() : openMenu();
+    });
+
+    trigger.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        wrap.classList.contains('is-open') ? closeMenu() : openMenu();
+      } else if (e.key === 'Escape') {
+        closeMenu();
+      }
+    });
+
+    selectEl.parentNode.insertBefore(wrap, selectEl.nextSibling);
+    wrap.appendChild(trigger);
+    wrap.appendChild(menu);
+
+    rebuildOptions();
+    updateVisual();
+
+    selectEl.addEventListener('change', () => {
+      updateVisual();
+    });
+
+    selectEl._updateCustomSelect = () => {
+      rebuildOptions();
+      updateVisual();
+    };
+  });
+}
+
+// Cierre global al hacer click fuera o pulsar Escape
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.custom-select-wrap')) {
+    document.querySelectorAll('.custom-select-wrap.is-open').forEach(w => w.classList.remove('is-open'));
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.custom-select-wrap.is-open').forEach(w => w.classList.remove('is-open'));
+  }
+});
+
+// Auto-inicializar cuando el DOM esté listo
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => initCustomSelects());
+} else {
+  initCustomSelects();
+}
+
+window.initCustomSelects = initCustomSelects;
+
+// =========================================================================
+// Sistema Global de Notificación (Toast) y Validación Visual de Formularios
+// =========================================================================
+function mostrarToast(mensaje, tipo = 'success') {
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+  const toast = document.createElement('div');
+  toast.className = `toast-item toast-${tipo}`;
+  let icon = 'fa-circle-check';
+  if (tipo === 'danger' || tipo === 'error') icon = 'fa-triangle-exclamation';
+  else if (tipo === 'warning') icon = 'fa-circle-exclamation';
+  else if (tipo === 'info') icon = 'fa-circle-info';
+
+  toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${mensaje}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.transform = 'translateY(16px)';
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 250);
+  }, 3400);
+}
+window.mostrarToast = mostrarToast;
+
+function marcarCampoError(inputEl, mensaje = 'Este campo es obligatorio') {
+  if (!inputEl) return;
+  const parentGroup = inputEl.closest('.modal-edit-group, .field, .form-group') || inputEl.parentElement;
+  
+  inputEl.classList.add('is-invalid');
+  
+  // Si está asociado a un combobox o custom-select wrap
+  if (parentGroup) {
+    const customWrap = parentGroup.querySelector('.custom-select-wrap, .custom-combobox, .combobox-trigger-wrap');
+    if (customWrap) customWrap.classList.add('is-invalid');
+
+    parentGroup.classList.add('has-error');
+    parentGroup.classList.remove('shake-error');
+    void parentGroup.offsetWidth; // Forzar reflow para reiniciar animación
+    parentGroup.classList.add('shake-error');
+
+    // Mensaje de error descriptivo inline
+    let errEl = parentGroup.querySelector('.field-error-msg');
+    if (!errEl) {
+      errEl = document.createElement('small');
+      errEl.className = 'field-error-msg';
+      errEl.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <span>${mensaje}</span>`;
+      parentGroup.appendChild(errEl);
+    } else {
+      const span = errEl.querySelector('span');
+      if (span) span.textContent = mensaje;
+    }
+  }
+
+  // Limpiar automáticamente cuando el usuario interactúe
+  const clearHandler = () => {
+    limpiarCampoError(inputEl);
+    inputEl.removeEventListener('input', clearHandler);
+    inputEl.removeEventListener('change', clearHandler);
+  };
+  inputEl.addEventListener('input', clearHandler);
+  inputEl.addEventListener('change', clearHandler);
+}
+window.marcarCampoError = marcarCampoError;
+
+function limpiarCampoError(inputEl) {
+  if (!inputEl) return;
+  const parentGroup = inputEl.closest('.modal-edit-group, .field, .form-group') || inputEl.parentElement;
+  inputEl.classList.remove('is-invalid');
+  
+  if (parentGroup) {
+    const customWrap = parentGroup.querySelector('.custom-select-wrap, .custom-combobox, .combobox-trigger-wrap');
+    if (customWrap) customWrap.classList.remove('is-invalid');
+
+    parentGroup.classList.remove('has-error', 'shake-error');
+    const errEl = parentGroup.querySelector('.field-error-msg');
+    if (errEl) errEl.remove();
+  }
+}
+window.limpiarCampoError = limpiarCampoError;
+
+function limpiarErroresFormulario(formEl) {
+  if (!formEl) return;
+  formEl.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+  formEl.querySelectorAll('.has-error, .shake-error').forEach(el => el.classList.remove('has-error', 'shake-error'));
+  formEl.querySelectorAll('.field-error-msg').forEach(el => el.remove());
+}
+window.limpiarErroresFormulario = limpiarErroresFormulario;
+
+// =============================================================================
+// 1. Control del Modal de Exportación de Base de Datos (CSV / ZIP)
+// =============================================================================
+function abrirModalExportarBD() {
+  const modal = document.getElementById('modal-exportar-bd');
+  if (modal) modal.classList.add('open');
+}
+window.abrirModalExportarBD = abrirModalExportarBD;
+
+function cerrarModalExportarBD(e) {
+  if (e && e.target && !e.target.classList.contains('modal-overlay') && !e.target.closest('.modal-close-btn')) return;
+  const modal = document.getElementById('modal-exportar-bd');
+  if (modal) modal.classList.remove('open');
+}
+window.cerrarModalExportarBD = cerrarModalExportarBD;
+
+// =============================================================================
+// 2. Paleta de Búsqueda Global Rápida (Ctrl + K / Cmd + K)
+// =============================================================================
+let searchDebounceTimer = null;
+let currentSearchSelectedIdx = -1;
+
+function abrirBuscadorGlobal() {
+  const modal = document.getElementById('modal-buscador-global');
+  const input = document.getElementById('global-search-input');
+  if (!modal) return;
+  modal.classList.add('open');
+  if (input) {
+    input.value = '';
+    setTimeout(() => input.focus(), 50);
+  }
+  renderDefaultSearchResults();
+}
+window.abrirBuscadorGlobal = abrirBuscadorGlobal;
+
+function cerrarBuscadorGlobal(e) {
+  if (e && e.target && !e.target.classList.contains('modal-overlay') && !e.target.closest('.modal-close-btn')) return;
+  const modal = document.getElementById('modal-buscador-global');
+  if (modal) modal.classList.remove('open');
+}
+window.cerrarBuscadorGlobal = cerrarBuscadorGlobal;
+
+// Atajo de teclado universal Ctrl+K o Cmd+K
+document.addEventListener('keydown', (e) => {
+  // Ignorar si el usuario está escribiendo en un input o textarea editable común
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    const modal = document.getElementById('modal-buscador-global');
+    if (modal && modal.classList.contains('open')) {
+      cerrarBuscadorGlobal();
+    } else {
+      abrirBuscadorGlobal();
+    }
+  } else if (e.key === 'Escape') {
+    cerrarBuscadorGlobal();
+    cerrarModalExportarBD();
+    cerrarModalHistorial();
+    cerrarModalVersus();
+  }
+});
+
+function renderDefaultSearchResults() {
+  const resultsEl = document.getElementById('global-search-results');
+  if (!resultsEl) return;
+  resultsEl.innerHTML = `
+    <div class="search-palette-hint">
+      <span>Escribe el nombre de un personaje o juego para buscar al instante...</span>
+      <div class="search-palette-quicklinks">
+        <span class="quicklink-label">Acceso directo:</span>
+        <a href="/dashboard" class="quicklink-pill"><i class="fa-solid fa-chart-pie"></i> Panel</a>
+        <a href="/personajes" class="quicklink-pill"><i class="fa-solid fa-users"></i> Personajes</a>
+        <a href="/juegos" class="quicklink-pill"><i class="fa-solid fa-gamepad"></i> Juegos</a>
+        <a href="/galeria" class="quicklink-pill"><i class="fa-solid fa-images"></i> Galería</a>
+        <a href="/formularios" class="quicklink-pill"><i class="fa-solid fa-plus"></i> Nuevo</a>
+      </div>
+    </div>
+  `;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const searchInput = document.getElementById('global-search-input');
+  if (!searchInput) return;
+
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchDebounceTimer);
+    const query = searchInput.value.trim();
+    if (!query) {
+      renderDefaultSearchResults();
+      return;
+    }
+
+    searchDebounceTimer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/buscar-global?q=${encodeURIComponent(query)}`);
+        const data = await res.json();
+        renderPaletteResults(data, query);
+      } catch (err) {
+        console.error('Error en búsqueda global:', err);
+      }
+    }, 140);
+  });
+});
+
+function renderPaletteResults(data, query) {
+  const resultsEl = document.getElementById('global-search-results');
+  if (!resultsEl) return;
+
+  const personajes = data.personajes || [];
+  const juegos = data.juegos || [];
+
+  if (personajes.length === 0 && juegos.length === 0) {
+    resultsEl.innerHTML = `
+      <div class="search-palette-hint">
+        <p>No se encontraron resultados para «<strong>${query}</strong>».</p>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+
+  if (personajes.length > 0) {
+    html += `<div class="search-group-title">Personajes (${personajes.length})</div>`;
+    personajes.forEach(p => {
+      html += `
+        <a href="/personajes" class="search-item-row" onclick="cerrarBuscadorGlobal()">
+          <img src="${p.imagen}" class="search-item-thumb" alt="${p.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
+          <div class="search-item-info">
+            <span class="search-item-title">${p.nombre}</span>
+            <span class="search-item-sub"><i class="fa-solid fa-gamepad" style="font-size:10px;"></i> ${p.juego} · ${p.total} pts</span>
+          </div>
+          <span class="search-item-badge">#${p.puesto}</span>
+        </a>
+      `;
+    });
+  }
+
+  if (juegos.length > 0) {
+    html += `<div class="search-group-title" style="margin-top:10px;">Videojuegos (${juegos.length})</div>`;
+    juegos.forEach(j => {
+      html += `
+        <a href="/juegos" class="search-item-row" onclick="cerrarBuscadorGlobal()">
+          <img src="${j.imagen}" class="search-item-thumb" alt="${j.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
+          <div class="search-item-info">
+            <span class="search-item-title">${j.nombre}</span>
+            <span class="search-item-sub">★ ${j.calificacion}/5 · ${j.total_personajes} personajes</span>
+          </div>
+          <span class="search-item-badge">Puesto #${j.puesto}</span>
+        </a>
+      `;
+    });
+  }
+
+  resultsEl.innerHTML = html;
+}
+
+// =============================================================================
+// 3. Modal de Historial y Gráfica de Evolución Semanal
+// =============================================================================
+async function abrirModalHistorial(personajeId, nombrePersonaje) {
+  const modal = document.getElementById('modal-historial-personaje');
+  const title = document.getElementById('historial-title');
+  const body = document.getElementById('historial-body');
+  if (!modal || !body) return;
+
+  if (title) title.textContent = `Evolución: ${nombrePersonaje || 'Personaje'}`;
+  body.innerHTML = `
+    <div style="text-align:center; padding:35px; color:var(--text-3);">
+      <i class="fa-solid fa-circle-notch fa-spin fa-2x"></i>
+      <p style="margin-top:10px; font-size:13px;">Consultando trayectoria semanal...</p>
+    </div>
+  `;
+  modal.classList.add('open');
+
+  try {
+    const res = await fetch(`/personajes/${personajeId}/historial`);
+    const data = await res.json();
+
+    if (!data || !data.encontrado) {
+      body.innerHTML = `<div style="text-align:center; padding:30px; color:var(--text-3); font-size:13px;">No se encontró historial para este personaje.</div>`;
+      return;
+    }
+
+    const p = data.personaje;
+    const cortes = data.cortes || [];
+    const logros = data.logros || {};
+
+    let chartHtml = '';
+    if (cortes.length > 1) {
+      // Dibujar gráfico SVG
+      const puestos = cortes.map(c => c.puesto);
+      const minP = Math.min(...puestos);
+      const maxP = Math.max(...puestos);
+      const rangeP = (maxP - minP) || 1;
+      const width = 500;
+      const height = 80;
+      const stepX = width / (cortes.length - 1);
+
+      // En el ranking, puesto 1 es el más alto (arriba)
+      const points = cortes.map((c, i) => {
+        const x = i * stepX;
+        const normalized = (c.puesto - minP) / rangeP;
+        const y = 15 + normalized * (height - 30);
+        return { x, y, puesto: c.puesto, semana: c.semana };
+      });
+
+      const polylinePoints = points.map(pt => `${pt.x},${pt.y}`).join(' ');
+
+      chartHtml = `
+        <div class="history-chart-card">
+          <h4>Trayectoria Semanal (Posición)</h4>
+          <svg class="history-svg-chart" viewBox="0 0 ${width} ${height}">
+            <polyline fill="none" stroke="var(--accent-1)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${polylinePoints}" />
+            ${points.map(pt => `
+              <circle cx="${pt.x}" cy="${pt.y}" r="4" fill="#fff" stroke="var(--accent-1)" stroke-width="2.5" />
+              <text x="${pt.x}" y="${pt.y - 8}" text-anchor="middle" fill="var(--text-1)" font-size="10" font-weight="700">#${pt.puesto}</text>
+            `).join('')}
+          </svg>
+        </div>
+      `;
+    }
+
+    body.innerHTML = `
+      <div class="history-hero">
+        <img src="/imagenes/retratos/${p.imagen}" class="history-hero-avatar" alt="${p.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
+        <div class="history-hero-details">
+          <h3>${p.nombre}</h3>
+          <p><i class="fa-solid fa-gamepad" style="font-size:11px;"></i> ${p.juego} · <strong>${p.total_actual} pts</strong></p>
+          <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
+            <span class="hall-badge hall-badge-top1">Puesto #${p.puesto_actual}</span>
+            ${logros.semanas_consecutivas ? `<span class="hall-badge hall-badge-elite"><i class="fa-solid fa-fire"></i> Racha: ${logros.semanas_consecutivas} sem</span>` : ''}
+          </div>
+        </div>
+      </div>
+
+      ${chartHtml}
+
+      <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--text-3); margin-bottom:8px; letter-spacing:0.04em;">
+        Registro de Cortes Semanales (${cortes.length})
+      </div>
+
+      <div class="history-cuts-list">
+        ${cortes.length === 0 ? `
+          <div style="text-align:center; padding:18px; color:var(--text-3); font-size:12.5px;">
+            Este personaje iniciará su curva histórica con el próximo corte semanal programado.
+          </div>
+        ` : cortes.slice().reverse().map(c => `
+          <div class="history-cut-item">
+            <span style="font-weight:700; color:var(--text-1);"><i class="fa-regular fa-calendar"></i> Semana ${c.semana}</span>
+            <span style="color:var(--text-2);">Puntaje: ${c.total} pts</span>
+            <span class="tbl-puesto-badge puesto-oro" style="padding:2px 8px; font-size:11px;">#${c.puesto}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } catch (err) {
+    console.error('Error al cargar historial:', err);
+    body.innerHTML = `<div style="text-align:center; padding:30px; color:#ef4444; font-size:13px;">Error al consultar el historial del personaje.</div>`;
+  }
+}
+window.abrirModalHistorial = abrirModalHistorial;
+
+function cerrarModalHistorial(e) {
+  if (e && e.target && !e.target.classList.contains('modal-overlay') && !e.target.closest('.modal-close-btn')) return;
+  const modal = document.getElementById('modal-historial-personaje');
+  if (modal) modal.classList.remove('open');
+}
+window.cerrarModalHistorial = cerrarModalHistorial;
+
+// =============================================================================
+// 4. Comparador Versus (1 vs 1)
+// =============================================================================
+let personajesCacheParaVersus = [];
+
+async function cargarPersonajesParaVersus() {
+  if (personajesCacheParaVersus.length > 0) return personajesCacheParaVersus;
+  try {
+    const res = await fetch('/personajes?ranking=true', { headers: { 'accept': 'application/json' } });
+    if (res.ok) {
+      personajesCacheParaVersus = await res.json();
+    }
+  } catch (e) {
+    console.error('Error cargando lista de personajes para Versus:', e);
+  }
+  return personajesCacheParaVersus;
+}
+
+async function abrirModalVersus(charIdA = null, charIdB = null) {
+  const modal = document.getElementById('modal-comparador-versus');
+  const selA = document.getElementById('versus-select-a');
+  const selB = document.getElementById('versus-select-b');
+  if (!modal || !selA || !selB) return;
+
+  modal.classList.add('open');
+
+  const lista = await cargarPersonajesParaVersus();
+  if (lista && lista.length > 0) {
+    selA.innerHTML = '<option value="">Selecciona Personaje A...</option>' + 
+      lista.map(p => `<option value="${p.id}" ${charIdA == p.id ? 'selected' : ''}>#${p.puesto} - ${p.nombre} (${p.juego_nombre || 'Sin juego'})</option>`).join('');
+    
+    selB.innerHTML = '<option value="">Selecciona Personaje B...</option>' + 
+      lista.map(p => `<option value="${p.id}" ${charIdB == p.id ? 'selected' : ''}>#${p.puesto} - ${p.nombre} (${p.juego_nombre || 'Sin juego'})</option>`).join('');
+  }
+
+  if (charIdA && !charIdB && lista.length > 1) {
+    // Si sólo pasaron el primero, auto-seleccionar el segundo como el puesto rival
+    const rival = lista.find(p => p.id != charIdA);
+    if (rival) selB.value = rival.id;
+  }
+
+  actualizarComparadorVersus();
+}
+window.abrirModalVersus = abrirModalVersus;
+
+function iniciarComparacionVersus(charId) {
+  abrirModalVersus(charId);
+}
+window.iniciarComparacionVersus = iniciarComparacionVersus;
+
+function cerrarModalVersus(e) {
+  if (e && e.target && !e.target.classList.contains('modal-overlay') && !e.target.closest('.modal-close-btn')) return;
+  const modal = document.getElementById('modal-comparador-versus');
+  if (modal) modal.classList.remove('open');
+}
+window.cerrarModalVersus = cerrarModalVersus;
+
+function actualizarComparadorVersus() {
+  const selA = document.getElementById('versus-select-a');
+  const selB = document.getElementById('versus-select-b');
+  const container = document.getElementById('versus-comparison-content');
+  if (!selA || !selB || !container) return;
+
+  const idA = selA.value;
+  const idB = selB.value;
+
+  if (!idA || !idB) {
+    container.innerHTML = `
+      <div style="text-align:center; padding:35px 10px; color:var(--text-3); font-size:13.5px;">
+        Selecciona ambos personajes en los selectores superiores para ver su comparativa cara a cara.
+      </div>
+    `;
+    return;
+  }
+
+  const pA = personajesCacheParaVersus.find(p => p.id == idA);
+  const pB = personajesCacheParaVersus.find(p => p.id == idB);
+
+  if (!pA || !pB) return;
+
+  const totalA = parseFloat(pA.total || 0);
+  const totalB = parseFloat(pB.total || 0);
+  const aWins = totalA >= totalB;
+
+  container.innerHTML = `
+    <div class="versus-arena-grid">
+      <!-- Tarjeta Personaje A -->
+      <div class="versus-char-card ${aWins ? 'is-winner' : ''}">
+        <img src="${pA.imagen_url || '/imagenes/retratos/' + (pA.imagen || 'default.png')}" class="versus-avatar" alt="${pA.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
+        <div class="versus-card-name">${pA.nombre}</div>
+        <div class="versus-card-game"><i class="fa-solid fa-gamepad"></i> ${pA.juego_nombre || 'Sin juego'}</div>
+        <div style="margin-bottom:12px;">
+          <span class="tbl-puesto-badge puesto-oro">#${pA.puesto} (${totalA} pts)</span>
+        </div>
+        <div class="versus-stat-row">
+          <span class="versus-stat-label">Valor 1 (20%):</span>
+          <span class="versus-stat-val">${pA.valor1 || 0}</span>
+        </div>
+        <div class="versus-stat-row">
+          <span class="versus-stat-label">Valor 2 (35%):</span>
+          <span class="versus-stat-val">${pA.valor2 || 0}</span>
+        </div>
+        <div class="versus-stat-row">
+          <span class="versus-stat-label">Valor 3 (45%):</span>
+          <span class="versus-stat-val">${pA.valor3 || 0}</span>
+        </div>
+        <div class="versus-stat-row">
+          <span class="versus-stat-label">Cuerpo:</span>
+          <span class="versus-stat-val">${pA.cuerpo || '-'}</span>
+        </div>
+        <div class="versus-stat-row">
+          <span class="versus-stat-label">Cabello:</span>
+          <span class="versus-stat-val">${pA.cabello || '-'}</span>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;">
+        <span style="font-weight:900; font-size:18px; color:#f59e0b;">VS</span>
+        <div style="font-size:11px; color:var(--text-3); text-align:center;">Diferencia:<br><strong>${Math.abs(totalA - totalB).toFixed(2)} pts</strong></div>
+      </div>
+
+      <!-- Tarjeta Personaje B -->
+      <div class="versus-char-card ${!aWins ? 'is-winner' : ''}">
+        <img src="${pB.imagen_url || '/imagenes/retratos/' + (pB.imagen || 'default.png')}" class="versus-avatar" alt="${pB.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
+        <div class="versus-card-name">${pB.nombre}</div>
+        <div class="versus-card-game"><i class="fa-solid fa-gamepad"></i> ${pB.juego_nombre || 'Sin juego'}</div>
+        <div style="margin-bottom:12px;">
+          <span class="tbl-puesto-badge puesto-oro">#${pB.puesto} (${totalB} pts)</span>
+        </div>
+        <div class="versus-stat-row">
+          <span class="versus-stat-label">Valor 1 (20%):</span>
+          <span class="versus-stat-val">${pB.valor1 || 0}</span>
+        </div>
+        <div class="versus-stat-row">
+          <span class="versus-stat-label">Valor 2 (35%):</span>
+          <span class="versus-stat-val">${pB.valor2 || 0}</span>
+        </div>
+        <div class="versus-stat-row">
+          <span class="versus-stat-label">Valor 3 (45%):</span>
+          <span class="versus-stat-val">${pB.valor3 || 0}</span>
+        </div>
+        <div class="versus-stat-row">
+          <span class="versus-stat-label">Cuerpo:</span>
+          <span class="versus-stat-val">${pB.cuerpo || '-'}</span>
+        </div>
+        <div class="versus-stat-row">
+          <span class="versus-stat-label">Cabello:</span>
+          <span class="versus-stat-val">${pB.cabello || '-'}</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+window.actualizarComparadorVersus = actualizarComparadorVersus;
+
+// =============================================================================
+// 5. Utilidades Lightbox: Copiar Enlace y Descargar Archivo
+// =============================================================================
+function copiarEnlaceDirecto(url) {
+  if (!url) return;
+  const fullUrl = url.startsWith('http') ? url : window.location.origin + url;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(fullUrl).then(() => {
+      mostrarToast('Enlace copiado al portapapeles', 'success');
+    }).catch(() => {
+      prompt('Copia el enlace manualmente:', fullUrl);
+    });
+  } else {
+    prompt('Copia el enlace:', fullUrl);
+  }
+}
+window.copiarEnlaceDirecto = copiarEnlaceDirecto;
+
+function descargarArchivoDirecto(url, filename = '') {
+  if (!url) return;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename || url.split('/').pop() || 'archivo';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  mostrarToast('Iniciando descarga del archivo...', 'info');
+}
+window.descargarArchivoDirecto = descargarArchivoDirecto;
+
+

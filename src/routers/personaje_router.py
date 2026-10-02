@@ -134,6 +134,16 @@ def listar_personajes_por_juego(
     return transform_personajes(personajes, recalcular_puestos=ranking)
 
 
+@router.get("/{personaje_id}/historial", status_code=status.HTTP_200_OK)
+def obtener_historial_personaje(personaje_id: int):
+    """
+    Obtiene la trayectoria histórica de puestos y puntajes en los cortes semanales para este personaje.
+    """
+    from src.services.logros_service import obtener_historial_personaje_service
+    return obtener_historial_personaje_service(personaje_id)
+
+
+
 @router.patch("/{personaje_id}", status_code=status.HTTP_200_OK)
 def actualizar_personaje(personaje_id: int, datos: PersonajeUpdate):
     """

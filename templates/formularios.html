@@ -7,8 +7,8 @@
   <!-- Encabezado de la página -->
   <div class="page-head form-hero">
     <div>
-      <div style=/personajes"display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-        <a href="" class="form-hero-pill" style="text-decoration:none;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+        <a href="/personajes" class="form-hero-pill" style="text-decoration:none;">
           <i class="fa-solid fa-arrow-left"></i>
           <span>Volver al Ranking</span>
         </a>
@@ -47,7 +47,7 @@
   <div class="form-two-col">
     <!-- Columna Izquierda: Formulario Principal -->
     <div class="form-main-column">
-      <form id="form-crear-personaje" onsubmit="enviarFormularioPersonaje(event)" autocomplete="off">
+      <form id="form-crear-personaje" onsubmit="enviarFormularioPersonaje(event)" autocomplete="off" novalidate>
         
         <!-- SECCIÓN 1: Identidad & Juego -->
         <div class="form-section-card">
@@ -168,7 +168,7 @@
                 <div 
                   class="btn btn-ghost" 
                   style="padding:8px 12px; font-size:12px; cursor: default; color: #38bdf8; background: rgba(56, 189, 248, 0.1);" 
-                  data-tooltip="Calculado en tiempo real según Valor 1, 2 y 3"
+                  data-tooltip="Calculado en tiempo real según calidad, cuerpo y sexo"
                 >
                   <i class="fa-solid fa-bolt"></i>
                 </div>
@@ -342,7 +342,7 @@
               <label for="char-cabello" class="form-label">
                 <span>Cabello <span class="required-dot">*</span></span>
               </label>
-              <select id="char-cabello" name="cabello" class="form-control" required>
+              <select id="char-cabello" name="cabello" class="form-control custom-select-styled" required>
                 <option value="Rubio">Rubio</option>
                 <option value="Castaño" selected>Castaño</option>
                 <option value="Negro">Negro</option>
@@ -356,7 +356,7 @@
               <label for="char-piel" class="form-label">
                 <span>Tono de Piel <span class="required-dot">*</span></span>
               </label>
-              <select id="char-piel" name="piel" class="form-control" required>
+              <select id="char-piel" name="piel" class="form-control custom-select-styled" required>
                 <option value="Palida">Pálida</option>
                 <option value="Clara / Trigueña" selected>Clara / Trigueña</option>
                 <option value="Morena">Morena</option>
@@ -369,7 +369,7 @@
               <label for="char-cuerpo" class="form-label">
                 <span>Tipo de Cuerpo <span class="required-dot">*</span></span>
               </label>
-              <select id="char-cuerpo" name="cuerpo" class="form-control" required>
+              <select id="char-cuerpo" name="cuerpo" class="form-control custom-select-styled" required>
                 <option value="Delgado">Delgado</option>
                 <option value="Estandar" selected>Estándar</option>
                 <option value="Semi-grueso">Semi-grueso</option>
@@ -466,7 +466,7 @@
               </div>
               <div class="dropzone-text">
                 <strong>Arrastra una imagen aquí o haz clic para explorar</strong>
-                <span>Formatos admitidos: PNG, JPG, JPEG o WEBP (máx. 10MB)</span>
+                <span>Formatos admitidos: PNG, JPG, JPEG o WEBP (Recomendado 4x4 cuadrada, máx. 10MB)</span>
               </div>
             </div>
 
@@ -515,7 +515,7 @@
             <span class="live-pulse-dot"></span>
             <span>Vista Previa en Vivo</span>
           </div>
-          <span class="pill" id="preview-sex-pill">SEX: SI</span>
+          <span class="pill pill-sex-si" id="preview-sex-pill"><i class="fa-solid fa-fire" style="color:#f43f5e; font-size:10px;"></i> <span>SEX: SI</span></span>
         </div>
 
         <div class="preview-media-wrap">
@@ -541,7 +541,6 @@
 
         <div class="preview-card-body">
           <h2 class="preview-char-name" id="preview-char-name">Nombre del Personaje</h2>
-          <p class="preview-char-desc" id="preview-char-desc">Las características y descripción que redactes aparecerán aquí en tiempo real...</p>
 
           <div class="preview-score-box">
             <div>
@@ -603,8 +602,9 @@
 <script>
   window.APP_CONFIG = {
     siguientePuesto: {{ siguiente_puesto | default(356) }},
-    rankingScores: {{ ranking_scores | default([]) | tojson | safe }}
+    rankingScores: {{ ranking_scores | default([]) | tojson | safe }},
+    juegosRanking: {{ juegos_ranking_data | default([]) | tojson | safe }}
   };
 </script>
-<script src="{{ url_for('static', path='js/formulario.js') }}?v=2"></script>
+<script src="{{ url_for('static', path='js/formulario.js') }}?v=3"></script>
 {% endblock %}

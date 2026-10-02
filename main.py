@@ -13,6 +13,7 @@ from src.routers import (
     destacado_router,
     juego_router,
     personaje_router,
+    export_router,
 )
 from src.services.galeria_service import (
     obtener_media_galeria_service,
@@ -42,6 +43,28 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
 )
+
+@app.on_event("startup")
+async def startup_event():
+    import asyncio
+    from src.services.logros_service import verificar_y_ejecutar_corte_semanal_automatico
+
+    # 1. Verificar y ejecutar corte semanal al iniciar si corresponde
+    try:
+        verificar_y_ejecutar_corte_semanal_automatico()
+    except Exception as e:
+        print(f"[STARTUP ERROR] Error al verificar corte semanal automatico: {e}")
+
+    # 2. Tarea de fondo: verifica cada hora si ya inició una nueva semana ISO
+    async def cron_loop_semanal():
+        while True:
+            await asyncio.sleep(3600)  # Cada 1 hora
+            try:
+                verificar_y_ejecutar_corte_semanal_automatico()
+            except Exception as e:
+                print(f"[CRON ERROR] Error en verificación de corte semanal: {e}")
+
+    asyncio.create_task(cron_loop_semanal())
 
 # ------------------------------------------------------------------------------
 # 3. Configuración de Middleware (CORS)
@@ -76,7 +99,13 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR)) if TEMPLATES_DIR.exist
 async def view_dashboard(request: Request):
     if templates:
         from src.services.personaje import obtener_metricas_puestos_personajes_service
+        from src.services.ascensos_service import obtener_ultimos_ascensos, obtener_metricas_ascensos
+        from datetime import datetime
+
         metricas = obtener_metricas_puestos_personajes_service()
+        ascensos = obtener_ultimos_ascensos(limit=16)
+        metricas_ascensos = obtener_metricas_ascensos()
+
         stats = [
             {
                 "card_class": "card-gold",
@@ -131,18 +160,113 @@ async def view_dashboard(request: Request):
                 "has_gradient": True,
             },
         ]
+        from src.services.logros_service import obtener_resumen_semanal_dashboard
+        resumen_semanal = obtener_resumen_semanal_dashboard()
+
         return templates.TemplateResponse(
             request=request,
             name="dashboard.html",
             context={
                 "active_page": "dashboard",
-                "nombre_usuario": "Ana",
-                "fecha_hoy": "4 de septiembre",
+                "nombre_usuario": "Aléha Studio",
+                "fecha_hoy": datetime.now().strftime("%d de %m de %Y"),
                 "metricas": metricas,
                 "stats": stats,
+                "ascensos": ascensos,
+                "metricas_ascensos": metricas_ascensos,
+                "resumen_semanal": resumen_semanal,
             },
         )
     return HTMLResponse("<h1>Dashboard</h1><p>Motor de plantillas no disponible.</p>")
+
+
+@app.get("/api/v1/ascensos", tags=["Ranking"], include_in_schema=False)
+@app.get("/api/ascensos", tags=["Ranking"])
+def api_obtener_ascensos(tipo: Optional[str] = None, limit: int = 16):
+    """
+    Endpoint para consultar los últimos ascensos registrados en tiempo real.
+    """
+    from src.services.ascensos_service import obtener_ultimos_ascensos, obtener_metricas_ascensos
+    return {
+        "ascensos": obtener_ultimos_ascensos(limit=limit, tipo_filtro=tipo),
+        "metricas": obtener_metricas_ascensos(),
+    }
+
+
+@app.post("/api/ranking/corte-semanal", tags=["Ranking"])
+def api_corte_semanal():
+    """
+    Ejecuta el corte semanal del ranking y avanza las rachas de longevidad.
+    """
+    from src.services.logros_service import avanzar_corte_semanal
+    return avanzar_corte_semanal(incrementar=True)
+
+
+@app.get("/api/ranking/resumen-semanal", tags=["Ranking"])
+def api_resumen_semanal():
+    """
+    Retorna el cuadro de honor y récords semanales en Top 1-5, 10, 50 y 100.
+    """
+    from src.services.logros_service import obtener_resumen_semanal_dashboard
+    return obtener_resumen_semanal_dashboard()
+
+
+@app.get("/api/buscar-global", tags=["Búsqueda"])
+def api_buscar_global(q: str = Query(default="", min_length=1)):
+    """
+    Búsqueda global reactiva entre Personajes y Videojuegos para la paleta de comandos (Ctrl+K).
+    """
+    from database import GET_DB_CONNECTION
+    patron = f"%{q.strip()}%"
+    resultados = {"personajes": [], "juegos": []}
+    try:
+        with GET_DB_CONNECTION() as conn:
+            with conn.cursor() as cur:
+                # 1. Personajes
+                cur.execute("""
+                    SELECT p.id, p.nombre, p.imagen, p.puesto, p.total,
+                           COALESCE(j.nombre, 'Sin juego') AS juego_nombre
+                    FROM personaje p
+                    LEFT JOIN juegos j ON p.juego_id = j.id
+                    WHERE p.nombre LIKE %s OR j.nombre LIKE %s OR p.caracteristica LIKE %s
+                    ORDER BY p.puesto ASC, p.total DESC
+                    LIMIT 6
+                """, (patron, patron, patron))
+                rows_p = cur.fetchall() or []
+                for r in rows_p:
+                    resultados["personajes"].append({
+                        "id": r["id"],
+                        "nombre": r["nombre"],
+                        "imagen": f"/imagenes/retratos/{r['imagen'] or 'default.png'}",
+                        "puesto": r["puesto"],
+                        "total": float(r["total"] or 0),
+                        "juego": r["juego_nombre"],
+                    })
+
+                # 2. Juegos
+                cur.execute("""
+                    SELECT j.id, j.nombre, j.imagen, j.puesto, j.puntos, j.calificacion,
+                           (SELECT COUNT(*) FROM personaje p WHERE p.juego_id = j.id) AS total_personajes
+                    FROM juegos j
+                    WHERE j.nombre LIKE %s
+                    ORDER BY j.puesto ASC
+                    LIMIT 4
+                """, (patron,))
+                rows_j = cur.fetchall() or []
+                for r in rows_j:
+                    resultados["juegos"].append({
+                        "id": r["id"],
+                        "nombre": r["nombre"],
+                        "imagen": f"/imagenes/retratos/{r['imagen'] or 'default.png'}",
+                        "puesto": r["puesto"],
+                        "puntos": float(r["puntos"] or 0),
+                        "calificacion": float(r["calificacion"] or 0),
+                        "total_personajes": r["total_personajes"],
+                    })
+    except Exception as e:
+        print(f"[Error Busqueda Global] {e}")
+    return resultados
+
 
 
 @app.get("/personajes", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
@@ -150,10 +274,12 @@ async def view_tablas(request: Request):
     if templates:
         from src.services.personaje import obtener_todos_los_personajes_service
         from src.services.juegos import obtener_todos_los_juegos_service
+        from src.services.logros_service import obtener_logros_todos_los_personajes
         from src.transformers.personaje_transformer import transform_personajes
         raw_personajes = obtener_todos_los_personajes_service()
         personajes = transform_personajes(raw_personajes)
         juegos = obtener_todos_los_juegos_service()
+        logros_personajes = obtener_logros_todos_los_personajes()
         return templates.TemplateResponse(
             request=request,
             name="personajes.html",
@@ -161,6 +287,7 @@ async def view_tablas(request: Request):
                 "active_page": "tablas",
                 "active_subtab": "personajes",
                 "personajes": personajes,
+                "logros_personajes": logros_personajes,
                 "total_personajes": len(personajes),
                 "total_juegos": len(juegos),
                 "juegos": juegos,
@@ -210,8 +337,24 @@ async def view_formularios(request: Request):
     if templates:
         from src.services.juegos import obtener_todos_los_juegos_service
         from src.services.personaje import obtener_todos_los_personajes_service
+        from src.loaders import GETALL_juegos_con_personajes_db
         juegos_raw = obtener_todos_los_juegos_service()
         juegos = sorted(juegos_raw, key=lambda j: (j.get("nombre") or "").lower())
+        juegos_enriquecidos = GETALL_juegos_con_personajes_db()
+        juegos_ranking_data = []
+        for j in juegos_enriquecidos:
+            try:
+                p_num = int(j.get("puesto") or 999)
+            except (ValueError, TypeError):
+                p_num = 999
+            juegos_ranking_data.append({
+                "id": j["id"],
+                "nombre": j.get("nombre") or "",
+                "puntos": round(float(j.get("puntos") or 0.0), 2),
+                "puesto": p_num,
+                "total_personajes": int(j.get("total_personajes") or 0),
+            })
+
         personajes = obtener_todos_los_personajes_service()
         total_personajes = len(personajes)
         max_puesto = max((int(p.get("puesto") or 0) for p in personajes), default=0)
@@ -238,6 +381,7 @@ async def view_formularios(request: Request):
             context={
                 "active_page": "formularios",
                 "juegos": juegos,
+                "juegos_ranking_data": juegos_ranking_data,
                 "total_personajes": total_personajes,
                 "total_juegos": len(juegos),
                 "siguiente_puesto": siguiente_puesto,
@@ -326,6 +470,7 @@ app.include_router(correo_router)
 app.include_router(juego_router)
 app.include_router(personaje_router)
 app.include_router(destacado_router)
+app.include_router(export_router)
 
 # ------------------------------------------------------------------------------
 # 8. Mapeo y Resolución Dinámica de Routers
@@ -360,10 +505,10 @@ Get_module_router = get_module_router
 if __name__ == "__main__":
     import uvicorn
 
-    host = os.getenv("HOST", "0.0.0.0")
-    port = int(os.getenv("PORT", 8001))
+    host = os.getenv("HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", 8003))
     reload_mode = os.getenv("RELOAD", "True").lower() in ("true", "1", "yes")
 
-    print(f"🚀 Iniciando servidor Aléha en http://localhost:{port}")
+    print(f"[ALEHA] Iniciando servidor en http://127.0.0.1:{port}")
     uvicorn.run("main:app", host=host, port=port, reload=reload_mode)
 

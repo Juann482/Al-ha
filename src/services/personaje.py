@@ -59,8 +59,42 @@ def crear_personaje_service(
 
     # Si se solicitó reorganizar puestos según puntuación
     if reorganizar_ranking:
-        REORGANIZAR_PUESTOS_DB()
+        puesto_base = payload.get("puesto") or (len(todos) + 1)
+        _, cambios = REORGANIZAR_PUESTOS_DB(retornar_detalles=True)
         nuevo_personaje = GET_personaje_db(nuevo_personaje["id"]) or nuevo_personaje
+        
+        # Registrar ascenso si el personaje subió de puesto
+        try:
+            from src.services.ascensos_service import registrar_ascenso
+            p_nuevo = int(nuevo_personaje.get("puesto") or puesto_base)
+            if p_nuevo < puesto_base:
+                j_obj = GET_juego_db(juego_id) or {}
+                info_cambio = cambios.get(nuevo_personaje["id"]) or {}
+                registrar_ascenso(
+                    tipo="personaje",
+                    entidad_id=nuevo_personaje["id"],
+                    nombre=nuevo_personaje.get("nombre") or "Personaje",
+                    imagen=nuevo_personaje.get("imagen") or "default.png",
+                    puesto_anterior=puesto_base,
+                    puesto_nuevo=p_nuevo,
+                    puntaje_anterior=0.0,
+                    puntaje_nuevo=float(nuevo_personaje.get("total") or 0.0),
+                    detalles=f"Juego: {j_obj.get('nombre', 'Asociado')}",
+                    desplazado_nombre=info_cambio.get("desplazado_nombre"),
+                    desplazado_juego=info_cambio.get("desplazado_juego"),
+                    desplazado_imagen=info_cambio.get("desplazado_imagen"),
+                    desplazado_id=info_cambio.get("desplazado_id"),
+                )
+                nuevo_personaje["ascenso"] = {
+                    "subio": True,
+                    "puestos_subidos": int(puesto_base - p_nuevo),
+                    "puesto_nuevo": p_nuevo,
+                    "puesto_anterior": puesto_base,
+                    "desplazado_nombre": info_cambio.get("desplazado_nombre"),
+                    "desplazado_juego": info_cambio.get("desplazado_juego"),
+                }
+        except Exception as e_asc:
+            print(f"⚠️ Error al registrar ascenso de nuevo personaje: {e_asc}")
 
     # Recalcular puntos del juego asociado automáticamente
     from src.services.juegos import recalcular_puntos_juego_service
@@ -148,8 +182,43 @@ def actualizar_personaje_service(personaje_id: int, datos: Union[PersonajeUpdate
 
     # Si los valores fueron actualizados, reorganizar automáticamente los puestos de todos según el nuevo puntaje
     if valores_modificados:
-        REORGANIZAR_PUESTOS_DB()
+        puesto_ant = int(personaje_actual.get("puesto") or 999)
+        pts_ant = float(personaje_actual.get("total") or 0.0)
+        _, cambios = REORGANIZAR_PUESTOS_DB(retornar_detalles=True)
         personaje_actualizado = GET_personaje_db(personaje_id) or personaje_actualizado
+        
+        try:
+            from src.services.ascensos_service import registrar_ascenso
+            p_nuevo = int(personaje_actualizado.get("puesto") or puesto_ant)
+            pts_nue = float(personaje_actualizado.get("total") or pts_ant)
+            if p_nuevo < puesto_ant:
+                j_obj = GET_juego_db(personaje_actualizado.get("juego_id")) or {}
+                info_cambio = cambios.get(personaje_id) or {}
+                registrar_ascenso(
+                    tipo="personaje",
+                    entidad_id=personaje_id,
+                    nombre=personaje_actualizado.get("nombre") or "Personaje",
+                    imagen=personaje_actualizado.get("imagen") or "default.png",
+                    puesto_anterior=puesto_ant,
+                    puesto_nuevo=p_nuevo,
+                    puntaje_anterior=pts_ant,
+                    puntaje_nuevo=pts_nue,
+                    detalles=f"Juego: {j_obj.get('nombre', 'Asociado')}",
+                    desplazado_nombre=info_cambio.get("desplazado_nombre"),
+                    desplazado_juego=info_cambio.get("desplazado_juego"),
+                    desplazado_imagen=info_cambio.get("desplazado_imagen"),
+                    desplazado_id=info_cambio.get("desplazado_id"),
+                )
+                personaje_actualizado["ascenso"] = {
+                    "subio": True,
+                    "puestos_subidos": int(puesto_ant - p_nuevo),
+                    "puesto_nuevo": p_nuevo,
+                    "puesto_anterior": puesto_ant,
+                    "desplazado_nombre": info_cambio.get("desplazado_nombre"),
+                    "desplazado_juego": info_cambio.get("desplazado_juego"),
+                }
+        except Exception as e_asc:
+            print(f"⚠️ Error al registrar ascenso de personaje editado: {e_asc}")
 
     # Recalcular puntos del juego (o de ambos si cambió de juego)
     from src.services.juegos import recalcular_puntos_juego_service

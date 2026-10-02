@@ -197,6 +197,10 @@
         valA = (a.dataset.juego || '').toLowerCase();
         valB = (b.dataset.juego || '').toLowerCase();
         return dir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      } else if (key === 'sex') {
+        valA = (a.dataset.sex || '').toLowerCase();
+        valB = (b.dataset.sex || '').toLowerCase();
+        return dir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
       } else {
         valA = (a.dataset.name || '').toLowerCase();
         valB = (b.dataset.name || '').toLowerCase();
@@ -217,7 +221,7 @@
   let activeModalImg = '';
   let activeModalName = '';
 
-  function abrirModalDetalles(id, nombre, imagenUrl, puesto, total, juego, caracteristica, cuerpo, cabello, piel, v1, v2, v3) {
+  function abrirModalDetalles(id, nombre, imagenUrl, puesto, total, juego, caracteristica, cuerpo, cabello, piel, v1, v2, v3, tamano, sex, tamTetas, tamCulo) {
     activeModalImg = imagenUrl;
     activeModalName = nombre;
 
@@ -234,6 +238,10 @@
     const cuerpoEl = document.getElementById('modal-char-cuerpo');
     const cabelloEl = document.getElementById('modal-char-cabello');
     const pielEl = document.getElementById('modal-char-piel');
+    const tamanoEl = document.getElementById('modal-char-tamano');
+    const sexEl = document.getElementById('modal-char-sex');
+    const tetasEl = document.getElementById('modal-char-tetas');
+    const culoEl = document.getElementById('modal-char-culo');
 
     if (imgEl) imgEl.src = imagenUrl || '/imagenes/retratos/default.png';
     if (nameEl) nameEl.textContent = nombre;
@@ -253,6 +261,35 @@
     if (cuerpoEl) cuerpoEl.textContent = cuerpo || '-';
     if (cabelloEl) cabelloEl.textContent = cabello || '-';
     if (pielEl) pielEl.textContent = piel || '-';
+    if (tamanoEl) tamanoEl.textContent = tamano || '-';
+    if (sexEl) sexEl.textContent = sex || '-';
+    if (tetasEl) tetasEl.textContent = tamTetas || '-';
+    if (culoEl) culoEl.textContent = tamCulo || '-';
+
+    // Cargar logros semanales del personaje en el modal
+    const logroPill = document.getElementById('modal-char-logro-pill');
+    const logroIcon = document.getElementById('modal-char-logro-icon');
+    const logroText = document.getElementById('modal-char-logro-text');
+    if (logroPill) {
+      logroPill.style.display = 'none';
+      if (id) {
+        fetch(`/personajes/${id}`)
+          .then(r => r.json())
+          .then(d => {
+            if (d && d.logros_semanales && d.logros_semanales.categoria !== 'fuera') {
+              const lg = d.logros_semanales;
+              logroPill.style.display = 'inline-flex';
+              logroPill.className = `logro-pill-tbl ${lg.clase_css}`;
+              if (logroIcon) {
+                logroIcon.className = `fa-solid ${lg.icono}`;
+                logroIcon.style.color = lg.color;
+              }
+              if (logroText) logroText.textContent = lg.titulo;
+            }
+          })
+          .catch(() => {});
+      }
+    }
 
     if (modal) modal.classList.add('open');
   }
@@ -288,6 +325,7 @@
   let activeDestacadosList = [];
   let currentDestacadosFilter = 'todas';
   let archivosParaSubir = [];
+  let categoriaActualPredeterminada = 'pose';
 
   function getCategoriaMeta(cat) {
     const clean = (cat || '').trim().toLowerCase();
@@ -420,7 +458,9 @@
       return;
     }
 
-    const filtrados = activeDestacadosList.filter(item => {
+    let currentDestacadosMediaType = window._destacadosMediaType || 'all';
+
+    const porCategoria = activeDestacadosList.filter(item => {
       if (currentDestacadosFilter === 'todas') return true;
       const c = (item.categoria || '').trim().toLowerCase();
       if (currentDestacadosFilter === 'sin categoria') {
@@ -429,20 +469,46 @@
       return c === currentDestacadosFilter;
     });
 
+    const isItemVideo = (item) => item.tipo === 'video' || (item.imagen && (item.imagen.endsWith('.mp4') || item.imagen.endsWith('.webm') || item.imagen.endsWith('.mov') || item.imagen.endsWith('.mkv')));
+
+    const totalVideos = porCategoria.filter(isItemVideo).length;
+    const totalFotos = porCategoria.length - totalVideos;
+
+    const filtrados = porCategoria.filter(item => {
+      if (currentDestacadosMediaType === 'video') return isItemVideo(item);
+      if (currentDestacadosMediaType === 'image') return !isItemVideo(item);
+      return true;
+    });
+
+    let mediaTabsHtml = `
+      <div class="modal-destacados-media-tabs">
+        <button type="button" class="modal-media-tab ${currentDestacadosMediaType === 'all' ? 'active' : ''}" onclick="window._destacadosMediaType = 'all'; renderizarDestacadosGrid();">
+          <i class="fa-solid fa-border-all"></i> Todos (${porCategoria.length})
+        </button>
+        <button type="button" class="modal-media-tab ${currentDestacadosMediaType === 'video' ? 'active' : ''}" onclick="window._destacadosMediaType = 'video'; renderizarDestacadosGrid();">
+          <i class="fa-solid fa-video"></i> Videos (${totalVideos})
+        </button>
+        <button type="button" class="modal-media-tab ${currentDestacadosMediaType === 'image' ? 'active' : ''}" onclick="window._destacadosMediaType = 'image'; renderizarDestacadosGrid();">
+          <i class="fa-solid fa-image"></i> Fotos (${totalFotos})
+        </button>
+      </div>
+    `;
+
     if (filtrados.length === 0) {
       bodyEl.innerHTML = `
+        ${mediaTabsHtml}
         <div style="text-align:center; padding:36px 16px; color:var(--text-3); font-size:13px;">
           <i class="fa-solid fa-filter" style="font-size:30px; opacity:0.3; margin-bottom:10px; display:block;"></i>
-          No hay destacados en la categoría seleccionada (${currentDestacadosFilter}).
+          No hay elementos para el formato seleccionado.
         </div>
       `;
       return;
     }
 
-    let gridHtml = '<div class="modal-destacados-grid">';
+    let gridHtml = mediaTabsHtml + '<div class="modal-destacados-grid">';
     filtrados.forEach(item => {
       const imgUrl = item.imagen_url || `/imagenes/destacados/${item.imagen}`;
-      const isVideo = item.tipo === 'video' || (item.imagen && (item.imagen.endsWith('.mp4') || item.imagen.endsWith('.webm') || item.imagen.endsWith('.mov') || item.imagen.endsWith('.mkv')));
+      const isVideo = isItemVideo(item);
       const meta = getCategoriaMeta(item.categoria);
 
       gridHtml += `
@@ -463,8 +529,11 @@
             <i class="fa-solid fa-trash"></i>
           </button>
           ${isVideo ? `
-            <video src="${imgUrl}" muted preload="metadata"></video>
+            <video src="${imgUrl}" muted preload="metadata" loop playsinline></video>
             <div class="modal-destacado-play"><i class="fa-solid fa-play"></i></div>
+            <button class="modal-destacado-audio-btn" type="button" title="Activar/Silenciar sonido" aria-label="Audio">
+              <i class="fa-solid fa-volume-xmark"></i>
+            </button>
           ` : `
             <img src="${imgUrl}" alt="Destacado" loading="lazy">
           `}
@@ -473,6 +542,41 @@
     });
     gridHtml += '</div>';
     bodyEl.innerHTML = gridHtml;
+
+    // Vista previa automática y control de audio al pasar el cursor sobre videos destacados
+    bodyEl.querySelectorAll('.modal-destacado-item').forEach(card => {
+      const vid = card.querySelector('video');
+      const audioBtn = card.querySelector('.modal-destacado-audio-btn');
+      if (vid) {
+        if (audioBtn) {
+          audioBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            vid.muted = !vid.muted;
+            if (!vid.muted) {
+              audioBtn.classList.add('is-unmuted');
+              audioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+            } else {
+              audioBtn.classList.remove('is-unmuted');
+              audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+            }
+          });
+        }
+        card.addEventListener('mouseenter', () => {
+          vid.loop = true;
+          const p = vid.play();
+          if (p !== undefined) p.catch(() => {});
+        });
+        card.addEventListener('mouseleave', () => {
+          vid.pause();
+          vid.currentTime = 0;
+          vid.muted = true;
+          if (audioBtn) {
+            audioBtn.classList.remove('is-unmuted');
+            audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+          }
+        });
+      }
+    });
   }
 
   async function eliminarDestacado(e, destacadoId) {
@@ -525,6 +629,7 @@
 
     // Resetear formulario
     archivosParaSubir = [];
+    categoriaActualPredeterminada = 'pose';
     const fileInput = document.getElementById('dest-file-input');
     if (fileInput) fileInput.value = '';
 
@@ -563,6 +668,17 @@
     if (modal) modal.classList.remove('open');
   }
 
+  function actualizarCategoriaPredeterminada(nuevaCat) {
+    categoriaActualPredeterminada = nuevaCat || 'pose';
+  }
+
+  function cambiarCategoriaItem(index, nuevaCat) {
+    if (archivosParaSubir[index]) {
+      archivosParaSubir[index].categoria = nuevaCat;
+      archivosParaSubir[index].categoriaModificadaManualmente = true;
+    }
+  }
+
   function actualizarBadgeTipo() {
     const badge = document.getElementById('dest-tipo-badge');
     const selectedTipo = document.querySelector('input[name="dest_tipo"]:checked')?.value || 'auto';
@@ -581,8 +697,8 @@
     } else {
       // Auto detección
       if (archivosParaSubir.length > 0) {
-        const hasVid = archivosParaSubir.some(f => esArchivoVideo(f.name));
-        const hasImg = archivosParaSubir.some(f => !esArchivoVideo(f.name));
+        const hasVid = archivosParaSubir.some(item => esArchivoVideo((item.file || item).name));
+        const hasImg = archivosParaSubir.some(item => !esArchivoVideo((item.file || item).name));
         if (hasVid && hasImg) {
           badge.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Mixto Auto';
         } else if (hasVid) {
@@ -613,8 +729,14 @@
 
   function manejarArchivosSeleccionados(files) {
     if (!files || files.length === 0) return;
-    const nuevos = Array.from(files);
+    const nuevos = Array.from(files).map(f => ({
+      file: f,
+      categoria: categoriaActualPredeterminada,
+      categoriaModificadaManualmente: false
+    }));
     archivosParaSubir = [...archivosParaSubir, ...nuevos];
+    const fileInput = document.getElementById('dest-file-input');
+    if (fileInput) fileInput.value = '';
     renderizarPreviewsSubida();
     actualizarBadgeTipo();
   }
@@ -637,20 +759,40 @@
 
     container.style.display = 'flex';
     let html = '';
-    archivosParaSubir.forEach((f, idx) => {
+    const categoriasDisponibles = [
+      { val: 'pose', label: 'Pose' },
+      { val: 'culos', label: 'Culos' },
+      { val: 'tetas', label: 'Tetas' },
+      { val: 'mamada', label: 'Mamada' },
+      { val: 'sin categoria', label: 'Sin Categoría' }
+    ];
+
+    archivosParaSubir.forEach((item, idx) => {
+      const f = item.file;
       const isVid = esArchivoVideo(f.name);
       const url = URL.createObjectURL(f);
+      const catActual = item.categoria || categoriaActualPredeterminada;
+
+      const optionsHtml = categoriasDisponibles.map(c => `
+        <option value="${c.val}" ${c.val === catActual ? 'selected' : ''}>${c.label}</option>
+      `).join('');
+
       html += `
         <div class="dest-preview-item">
           ${isVid 
             ? `<video src="${url}" class="dest-preview-thumb" muted preload="metadata"></video>` 
             : `<img src="${url}" class="dest-preview-thumb" alt="Preview">`}
           <div class="dest-preview-info">
-            <div class="dest-preview-name" title="${f.name}">${f.name}</div>
+            <div class="dest-preview-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
             <div class="dest-preview-meta">
               <span>${formatBytes(f.size)}</span>
               <span class="dest-preview-type-badge ${isVid ? 'badge-video' : 'badge-image'}">${isVid ? 'Video' : 'Imagen'}</span>
             </div>
+          </div>
+          <div class="dest-preview-cat-wrap">
+            <select class="dest-preview-cat-select" onchange="cambiarCategoriaItem(${idx}, this.value)" title="Categoría para este archivo">
+              ${optionsHtml}
+            </select>
           </div>
           <button type="button" class="dest-preview-remove" onclick="removerArchivoSubida(${idx})" title="Quitar archivo">
             <i class="fa-solid fa-xmark"></i>
@@ -690,17 +832,25 @@
   async function enviarNuevoDestacado(e) {
     e.preventDefault();
     if (archivosParaSubir.length === 0) {
-      alert('Por favor selecciona al menos un archivo de imagen o video para subir.');
+      if (typeof mostrarToast === 'function') {
+        mostrarToast('Por favor selecciona al menos un archivo para subir.', 'warning');
+      } else {
+        alert('Por favor selecciona al menos un archivo de imagen o video para subir.');
+      }
       return;
     }
 
     const personajeId = document.getElementById('subir-dest-personaje-id')?.value;
     if (!personajeId) {
-      alert('No se pudo identificar el personaje.');
+      if (typeof mostrarToast === 'function') {
+        mostrarToast('No se pudo identificar el personaje.', 'error');
+      } else {
+        alert('No se pudo identificar el personaje.');
+      }
       return;
     }
 
-    const categoria = document.querySelector('input[name="dest_categoria"]:checked')?.value || 'pose';
+    const categoriaPred = document.querySelector('input[name="dest_categoria"]:checked')?.value || categoriaActualPredeterminada || 'pose';
     const tipo = document.querySelector('input[name="dest_tipo"]:checked')?.value || 'auto';
 
     const submitBtn = document.getElementById('btn-submit-subir-dest');
@@ -720,12 +870,15 @@
 
     try {
       const formData = new FormData();
-      formData.append('categoria', categoria);
+      formData.append('categoria', categoriaPred);
       formData.append('tipo', tipo);
       formData.append('personaje_id', personajeId);
 
-      archivosParaSubir.forEach(f => {
+      archivosParaSubir.forEach(item => {
+        const f = item.file || item;
+        const c = item.categoria || categoriaPred;
         formData.append('archivos', f);
+        formData.append('categorias', c);
       });
 
       if (progressBar) progressBar.style.width = '65%';
@@ -744,6 +897,10 @@
       if (progressBar) progressBar.style.width = '100%';
       if (progressPct) progressPct.textContent = '100%';
 
+      if (typeof mostrarToast === 'function') {
+        mostrarToast(`¡${archivosParaSubir.length} momentos destacados subidos exitosamente!`, 'success');
+      }
+
       // Cerrar modal de subida
       cerrarModalSubirDestacado();
 
@@ -751,7 +908,11 @@
       await abrirModalDestacados(personajeId, activeDestacadosCharName);
 
     } catch (err) {
-      alert(err.message || 'Ocurrió un error al subir los destacados.');
+      if (typeof mostrarToast === 'function') {
+        mostrarToast(err.message || 'Ocurrió un error al subir los destacados.', 'error');
+      } else {
+        alert(err.message || 'Ocurrió un error al subir los destacados.');
+      }
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -760,6 +921,15 @@
       if (progressContainer) progressContainer.style.display = 'none';
     }
   }
+
+  // Exponer funciones globales para interacción desde HTML
+  window.actualizarCategoriaPredeterminada = actualizarCategoriaPredeterminada;
+  window.cambiarCategoriaItem = cambiarCategoriaItem;
+  window.manejarArchivosSeleccionados = manejarArchivosSeleccionados;
+  window.removerArchivoSubida = removerArchivoSubida;
+  window.abrirModalSubirDestacado = abrirModalSubirDestacado;
+  window.cerrarModalSubirDestacado = cerrarModalSubirDestacado;
+  window.enviarNuevoDestacado = enviarNuevoDestacado;
 
   // ==========================================
   // Combobox Buscador de Juego para Modal de Edición
@@ -1055,13 +1225,102 @@
     if (resetBtn) resetBtn.style.display = 'none';
   }
 
-  function abrirModalEditar(id, nombre, desc, puesto, v1, v2, v3, cuerpo, cabello, piel, juegoId, avatarUrl) {
+  // Función auxiliar para fijar valor en select de forma flexible (ignora tildes, mayúsculas y mojibake)
+  function setSelectValueFlexible(selectEl, value, defaultValue) {
+    if (!selectEl) return;
+    if (!value || value === '-' || value === 'None') {
+      selectEl.value = defaultValue;
+      selectEl.dispatchEvent(new Event('change'));
+      return;
+    }
+    // 1. Intento exacto
+    selectEl.value = value;
+    if (selectEl.selectedIndex >= 0 && selectEl.value === value) {
+      selectEl.dispatchEvent(new Event('change'));
+      return;
+    }
+    // 2. Intento normalizado
+    const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+    const targetNorm = norm(value);
+    let matched = false;
+    for (let i = 0; i < selectEl.options.length; i++) {
+      const optNorm = norm(selectEl.options[i].value);
+      if (optNorm === targetNorm || (targetNorm.length >= 4 && (optNorm.includes(targetNorm) || targetNorm.includes(optNorm)))) {
+        selectEl.selectedIndex = i;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) {
+      selectEl.value = defaultValue;
+    }
+    selectEl.dispatchEvent(new Event('change'));
+  }
+
+  // Función auxiliar para sincronizar controles segmentados
+  function syncSegmentedPill(targetSelector, val) {
+    const input = document.querySelector(targetSelector);
+    const group = document.querySelector(`.segmented-pills[data-target="${targetSelector}"]`);
+    if (!group) {
+      if (input) input.value = val;
+      return;
+    }
+
+    const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const targetNorm = norm(val);
+    const options = group.querySelectorAll('.segmented-pill-opt');
+    let matched = false;
+
+    options.forEach(opt => {
+      const optNorm = norm(opt.dataset.val);
+      const isMatch = optNorm === targetNorm ||
+        (targetNorm.includes('peque') && optNorm.includes('baja')) ||
+        (targetNorm.includes('baja') && optNorm.includes('peque')) ||
+        (targetNorm === 'si' && optNorm === 'si') ||
+        (targetNorm === 'no' && optNorm === 'no');
+
+      if (isMatch && !matched) {
+        opt.classList.add('active');
+        if (input) input.value = opt.dataset.val;
+        matched = true;
+      } else {
+        opt.classList.remove('active');
+      }
+    });
+
+    if (!matched && options.length > 0) {
+      const defaultOpt = options[1] || options[0];
+      defaultOpt.classList.add('active');
+      if (input) input.value = defaultOpt.dataset.val;
+    }
+  }
+
+  // Inicializar listeners de segmented pills en el modal de edición
+  document.querySelectorAll('#modal-editar .segmented-pills').forEach(group => {
+    const targetSelector = group.dataset.target;
+    const targetInput = document.querySelector(targetSelector);
+    const options = group.querySelectorAll('.segmented-pill-opt');
+
+    options.forEach(opt => {
+      opt.addEventListener('click', () => {
+        options.forEach(o => o.classList.remove('active'));
+        opt.classList.add('active');
+        if (targetInput) {
+          targetInput.value = opt.dataset.val;
+          targetInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    });
+  });
+
+  function abrirModalEditar(id, nombre, desc, puesto, v1, v2, v3, cuerpo, cabello, piel, juegoId, avatarUrl, tamano, sex, tamTetas, tamCulo) {
     const modal = document.getElementById('modal-editar');
     document.getElementById('edit-char-id').value = id;
     document.getElementById('edit-char-img-url').value = avatarUrl || '';
     document.getElementById('edit-char-name').value = nombre;
     
-    // Restablecer selección de foto previa
+    // Limpiar errores previos de validación y restablecer selección de foto previa
+    limpiarErroresFormulario(document.getElementById('form-editar-personaje'));
     descartarCambioFotoPerfil();
     fotoPerfilOriginalUrl = avatarUrl || '/imagenes/retratos/default.png';
 
@@ -1076,9 +1335,22 @@
     document.getElementById('edit-char-v1').value = v1 || 0;
     document.getElementById('edit-char-v2').value = v2 || 0;
     document.getElementById('edit-char-v3').value = v3 || 0;
-    document.getElementById('edit-char-cuerpo').value = (cuerpo && cuerpo !== '-') ? cuerpo : '';
-    document.getElementById('edit-char-cabello').value = (cabello && cabello !== '-') ? cabello : '';
-    document.getElementById('edit-char-piel').value = (piel && piel !== '-') ? piel : '';
+    
+    // Asignar y refrescar selectores físicos con Custom Select de forma flexible
+    const cuerpoEl = document.getElementById('edit-char-cuerpo');
+    setSelectValueFlexible(cuerpoEl, cuerpo, 'Estandar');
+
+    const cabelloEl = document.getElementById('edit-char-cabello');
+    setSelectValueFlexible(cabelloEl, cabello, 'Castaño');
+
+    const pielEl = document.getElementById('edit-char-piel');
+    setSelectValueFlexible(pielEl, piel, 'Clara / Trigueña');
+
+    // Sincronizar controles segmentados de tamaño, sex, tetas, culo
+    syncSegmentedPill('#edit-char-tamano', (tamano && tamano !== '-') ? tamano : 'Mediana');
+    syncSegmentedPill('#edit-char-sex', (sex && sex !== '-') ? sex : 'SI');
+    syncSegmentedPill('#edit-char-tamTetas', (tamTetas && tamTetas !== '-') ? tamTetas : 'Estandar');
+    syncSegmentedPill('#edit-char-tamCulo', (tamCulo && tamCulo !== '-') ? tamCulo : 'Estandar');
     
     const avatarImg = document.getElementById('edit-char-avatar-preview');
     if (avatarImg) {
@@ -1152,12 +1424,21 @@
     row.setAttribute('data-juego', (juegoNombre || '').toLowerCase());
     row.setAttribute('data-puesto', puesto);
 
-    // 2. Actualizar Celda de Nombre y Descripción
+    // 2. Actualizar Celda de Nombre y Juego
     const nameEl = row.querySelector('.tbl-personaje-name');
     if (nameEl) nameEl.textContent = nombre;
 
-    const subEl = row.querySelector('.tbl-personaje-sub');
-    if (subEl) subEl.textContent = descLimpia;
+    const subGameEl = row.querySelector('.tbl-personaje-sub .tbl-game-name');
+    if (subGameEl) {
+      subGameEl.textContent = juegoNombre;
+    } else {
+      const subEl = row.querySelector('.tbl-personaje-sub');
+      if (subEl) subEl.textContent = juegoNombre;
+    }
+    const subContainer = row.querySelector('.tbl-personaje-sub');
+    if (subContainer) {
+      subContainer.setAttribute('data-tooltip', descLimpia ? `Descripción: ${descLimpia}` : `Juego: ${juegoNombre}`);
+    }
 
     // 3. Actualizar Puesto y Medalla
     const puestoBadge = row.querySelector('.tbl-puesto-badge');
@@ -1177,11 +1458,13 @@
       starsRow.setAttribute('data-tooltip', getStarsTooltip(total));
     }
 
-    // 5. Actualizar Píldora de Videojuego
-    const gameNameEl = row.querySelector('.tbl-game-name');
-    if (gameNameEl) gameNameEl.textContent = juegoNombre;
+    // 5. Actualizar Píldora de Videojuego si existiera
     const gamePill = row.querySelector('.tbl-game-pill');
-    if (gamePill) gamePill.setAttribute('data-tooltip', 'Juego: ' + juegoNombre);
+    if (gamePill) {
+      const gameNameEl = gamePill.querySelector('.tbl-game-name');
+      if (gameNameEl) gameNameEl.textContent = juegoNombre;
+      gamePill.setAttribute('data-tooltip', 'Juego: ' + juegoNombre);
+    }
 
     // 6. Actualizar Retrato del Avatar y Tooltip
     const avatarBox = row.querySelector('.tbl-avatar-box');
@@ -1197,17 +1480,42 @@
       if (avatarBox) avatarBox.setAttribute('onclick', `openLightbox('${data.imagen_url}', 'image')`);
     }
 
+    const tamano = data.tamano || payload.tamano || 'Mediana';
+    const sex = data.sex || payload.sex || 'SI';
+    const tamTetas = data.tamTetas || payload.tamTetas || 'Estandar';
+    const tamCulo = data.tamCulo || payload.tamCulo || 'Estandar';
+
+    row.setAttribute('data-cuerpo', cuerpo);
+    row.setAttribute('data-cabello', cabello);
+    row.setAttribute('data-piel', piel);
+    row.setAttribute('data-tamano', tamano);
+    row.setAttribute('data-sex', sex);
+    row.setAttribute('data-tam-tetas', tamTetas);
+    row.setAttribute('data-tam-culo', tamCulo);
+
+    // Actualizar Celda de Sexo
+    const sexBadge = row.querySelector('.tbl-sex-badge');
+    if (sexBadge) {
+      const isSi = String(sex).toUpperCase().trim() === 'SI';
+      sexBadge.className = `tbl-sex-badge ${isSi ? 'sex-si' : 'sex-no'}`;
+      sexBadge.setAttribute('data-tooltip', `Sexo: ${isSi ? 'SÍ' : 'NO'}`);
+      sexBadge.innerHTML = `
+        <i class="fa-solid ${isSi ? 'fa-check' : 'fa-xmark'}"></i>
+        <span class="tbl-sex-text">${isSi ? 'SÍ' : 'NO'}</span>
+      `;
+    }
+
     // 7. Actualizar los botones de acción para que una posterior apertura use los nuevos datos
     const avatarUrl = data.imagen_url || document.getElementById('edit-char-img-url')?.value || (avatarImg ? avatarImg.src : '');
     
     const editBtn = row.querySelector('.action-edit');
     if (editBtn) {
-      editBtn.setAttribute('onclick', `abrirModalEditar('${data.id}', '${escapeAttr(nombre)}', '${escapeAttr(descLimpia)}', '${puesto}', '${v1}', '${v2}', '${v3}', '${escapeAttr(cuerpo)}', '${escapeAttr(cabello)}', '${escapeAttr(piel)}', '${juegoId}', '${escapeAttr(avatarUrl)}')`);
+      editBtn.setAttribute('onclick', `abrirModalEditar('${data.id}', '${escapeAttr(nombre)}', '${escapeAttr(descLimpia)}', '${puesto}', '${v1}', '${v2}', '${v3}', '${escapeAttr(cuerpo)}', '${escapeAttr(cabello)}', '${escapeAttr(piel)}', '${juegoId}', '${escapeAttr(avatarUrl)}', '${escapeAttr(tamano)}', '${escapeAttr(sex)}', '${escapeAttr(tamTetas)}', '${escapeAttr(tamCulo)}')`);
     }
 
     const infoBtn = row.querySelector('.action-info');
     if (infoBtn) {
-      infoBtn.setAttribute('onclick', `abrirModalDetalles('${data.id}', '${escapeAttr(nombre)}', '${escapeAttr(avatarUrl)}', '${puesto}', '${total}', '${escapeAttr(juegoNombre)}', '${escapeAttr(descLimpia)}', '${escapeAttr(cuerpo || '-')}', '${escapeAttr(cabello || '-')}', '${escapeAttr(piel || '-')}', '${v1}', '${v2}', '${v3}')`);
+      infoBtn.setAttribute('onclick', `abrirModalDetalles('${data.id}', '${escapeAttr(nombre)}', '${escapeAttr(avatarUrl)}', '${puesto}', '${total}', '${escapeAttr(juegoNombre)}', '${escapeAttr(descLimpia)}', '${escapeAttr(cuerpo || '-')}', '${escapeAttr(cabello || '-')}', '${escapeAttr(piel || '-')}', '${v1}', '${v2}', '${v3}', '${escapeAttr(tamano)}', '${escapeAttr(sex)}', '${escapeAttr(tamTetas)}', '${escapeAttr(tamCulo)}')`);
     }
 
     const destBtn = row.querySelector('.action-destacados');
@@ -1232,25 +1540,97 @@
   }
 
   async function guardarEdicionPersonaje(e) {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
+    const form = document.getElementById('form-editar-personaje');
+    limpiarErroresFormulario(form);
+
     const id = document.getElementById('edit-char-id').value;
     const btn = document.getElementById('btn-save-edit');
+
+    const nameInput = document.getElementById('edit-char-name');
+    const juegoSelect = document.getElementById('edit-char-juego');
+    const puestoInput = document.getElementById('edit-char-puesto');
+    const v1Input = document.getElementById('edit-char-v1');
+    const v2Input = document.getElementById('edit-char-v2');
+    const v3Input = document.getElementById('edit-char-v3');
+
+    let hayErrores = false;
+    let primerError = null;
+
+    const nombre = nameInput ? nameInput.value.trim() : '';
+    if (!nombre) {
+      marcarCampoError(nameInput, 'Introduce el nombre del personaje');
+      if (!primerError) primerError = nameInput;
+      hayErrores = true;
+    }
+
+    const juegoIdVal = juegoSelect ? parseInt(juegoSelect.value, 10) : NaN;
+    if (!juegoIdVal || isNaN(juegoIdVal)) {
+      const targetJuego = editJuegoSearchInput || juegoSelect;
+      marcarCampoError(targetJuego, 'Selecciona un videojuego');
+      if (!primerError) primerError = targetJuego;
+      hayErrores = true;
+    }
+
+    const puestoVal = puestoInput ? parseInt(puestoInput.value, 10) : NaN;
+    if (isNaN(puestoVal) || puestoVal < 1) {
+      marcarCampoError(puestoInput, 'Puesto válido mayor o igual a 1');
+      if (!primerError) primerError = puestoInput;
+      hayErrores = true;
+    }
+
+    const v1Val = v1Input ? parseFloat(v1Input.value) : NaN;
+    if (isNaN(v1Val) || v1Val < 0 || v1Val > 100) {
+      marcarCampoError(v1Input, 'Puntuación entre 0 y 100');
+      if (!primerError) primerError = v1Input;
+      hayErrores = true;
+    }
+
+    const v2Val = v2Input ? parseFloat(v2Input.value) : NaN;
+    if (isNaN(v2Val) || v2Val < 0 || v2Val > 100) {
+      marcarCampoError(v2Input, 'Puntuación entre 0 y 100');
+      if (!primerError) primerError = v2Input;
+      hayErrores = true;
+    }
+
+    const v3Val = v3Input ? parseFloat(v3Input.value) : NaN;
+    if (isNaN(v3Val) || v3Val < 0 || v3Val > 100) {
+      marcarCampoError(v3Input, 'Puntuación entre 0 y 100');
+      if (!primerError) primerError = v3Input;
+      hayErrores = true;
+    }
+
+    if (hayErrores) {
+      mostrarToast('Por favor completa los campos obligatorios marcados en rojo', 'danger');
+      if (primerError) {
+        primerError.focus();
+        if (primerError === editJuegoSearchInput && typeof abrirDropdownEditarJuego === 'function') {
+          abrirDropdownEditarJuego();
+        }
+      }
+      return;
+    }
+
     if (btn) {
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Guardando...';
     }
 
     const payload = {
-      nombre: document.getElementById('edit-char-name').value.trim(),
+      nombre: nombre,
       caracteristica: document.getElementById('edit-char-desc').value.trim(),
       puesto: parseInt(document.getElementById('edit-char-puesto').value, 10),
-      valor1: parseInt(document.getElementById('edit-char-v1').value, 10),
-      valor2: parseInt(document.getElementById('edit-char-v2').value, 10),
-      valor3: parseInt(document.getElementById('edit-char-v3').value, 10),
-      cuerpo: document.getElementById('edit-char-cuerpo').value.trim(),
-      cabello: document.getElementById('edit-char-cabello').value.trim(),
-      piel: document.getElementById('edit-char-piel').value.trim(),
-      juego_id: parseInt(document.getElementById('edit-char-juego').value, 10),
+      valor1: parseInt(document.getElementById('edit-char-v1').value, 10) || 0,
+      valor2: parseInt(document.getElementById('edit-char-v2').value, 10) || 0,
+      valor3: parseInt(document.getElementById('edit-char-v3').value, 10) || 0,
+      cuerpo: (document.getElementById('edit-char-cuerpo')?.value || 'Estandar').trim(),
+      cabello: (document.getElementById('edit-char-cabello')?.value || 'Castaño').trim(),
+      piel: (document.getElementById('edit-char-piel')?.value || 'Clara / Trigueña').trim(),
+      tamano: (document.getElementById('edit-char-tamano')?.value || 'Mediana').trim(),
+      sex: (document.getElementById('edit-char-sex')?.value || 'SI').trim(),
+      tamTetas: (document.getElementById('edit-char-tamTetas')?.value || 'Estandar').trim(),
+      tamCulo: (document.getElementById('edit-char-tamCulo')?.value || 'Estandar').trim(),
+      juego_id: juegoIdVal,
     };
 
     try {
@@ -1295,8 +1675,13 @@
       // 5. Cerrar modal
       cerrarModalEditar();
 
-      // 6. Notificación toast animada
-      mostrarToast(`¡Personaje "${data.nombre}" guardado con éxito!`, 'success');
+      // 6. Notificación toast animada (con celebración de ascenso si subió)
+      if (data && data.ascenso && data.ascenso.subio) {
+        const asc = data.ascenso;
+        mostrarToast(`🚀 ¡"${data.nombre}" subió +${asc.puestos_subidos} puestos (#${asc.puesto_nuevo}) y superó a ${asc.desplazado_nombre || 'otro personaje'}!`, 'success');
+      } else {
+        mostrarToast(`¡Personaje "${data.nombre}" guardado con éxito!`, 'success');
+      }
 
     } catch (err) {
       alert(err.message || 'Error al guardar los cambios.');
