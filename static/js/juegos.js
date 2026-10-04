@@ -1020,20 +1020,32 @@
   // Eliminación de Personaje desde Modal de Juego
   // ==========================================
   async function eliminarPersonajeDesdeModalJuego(personajeId, nombre, juegoId, juegoNombre) {
-    if (!confirm(`¿Eliminar al personaje "${nombre}"? Esta acción borrará permanentemente sus destacados e imagen.`)) {
+    const confirmado = await window.mostrarModalConfirmacion({
+      titulo: 'Eliminar Personaje',
+      subtitulo: `¿Eliminar a "${nombre}"?`,
+      mensaje: 'Esta acción borrará permanentemente sus momentos destacados, imagen y datos asociados.',
+      textoAceptar: 'Eliminar',
+      textoCancelar: 'Cancelar',
+      tipo: 'danger',
+      icono: 'fa-trash-can'
+    });
+
+    if (!confirmado) {
       return;
     }
+
     try {
       const res = await fetch(`/personajes/${personajeId}`, { method: 'DELETE' });
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.detail || 'Error al eliminar');
       }
+      mostrarToast(`Personaje "${nombre}" eliminado correctamente.`, 'success');
       // Recargar modal de personajes y actualizar tabla
       abrirModalPersonajesJuego(juegoId, juegoNombre);
       setTimeout(() => location.reload(), 700);
     } catch (e) {
-      alert(e.message || 'No se pudo eliminar el personaje.');
+      mostrarToast(e.message || 'No se pudo eliminar el personaje.', 'error');
     }
   }
 

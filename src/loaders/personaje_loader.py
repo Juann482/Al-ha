@@ -42,7 +42,7 @@ def CREATE_personaje_db(personaje: Dict[str, Any]) -> Dict[str, Any]:
                 personaje_id = cursor.lastrowid
                 return {"id": personaje_id, **personaje}
     except Exception as e:
-        print(f"❌ Error al crear personaje en la base de datos: {e}")
+        print(f"[ERROR] Error al crear personaje en la base de datos: {e}")
         raise e
 
 
@@ -63,7 +63,7 @@ def GET_personaje_db(personaje_id: int) -> Optional[Dict[str, Any]]:
                 cursor.execute(sql, (personaje_id,))
                 return cursor.fetchone()
     except Exception as e:
-        print(f"❌ Error al obtener personaje con id {personaje_id}: {e}")
+        print(f"[ERROR] Error al obtener personaje con id {personaje_id}: {e}")
         raise e
 
 
@@ -84,7 +84,7 @@ def GET_personaje_by_puesto_db(puesto: int) -> Optional[Dict[str, Any]]:
                 cursor.execute(sql, (puesto,))
                 return cursor.fetchone()
     except Exception as e:
-        print(f"❌ Error al obtener personaje por puesto {puesto}: {e}")
+        print(f"[ERROR] Error al obtener personaje por puesto {puesto}: {e}")
         raise e
 
 
@@ -107,7 +107,7 @@ def GETALL_personajes_db() -> List[Dict[str, Any]]:
                 cursor.execute(sql)
                 return cursor.fetchall()
     except Exception as e:
-        print(f"❌ Error al listar personajes: {e}")
+        print(f"[ERROR] Error al listar personajes: {e}")
         raise e
 
 
@@ -129,7 +129,7 @@ def GET_personajes_by_juego_id_db(juego_id: int) -> List[Dict[str, Any]]:
                 cursor.execute(sql, (juego_id,))
                 return cursor.fetchall()
     except Exception as e:
-        print(f"❌ Error al obtener personajes del juego_id {juego_id}: {e}")
+        print(f"[ERROR] Error al obtener personajes del juego_id {juego_id}: {e}")
         raise e
 
 
@@ -163,7 +163,7 @@ def UPDATE_personaje_db(personaje_id: int, datos: Dict[str, Any]) -> Optional[Di
                 conexion.commit()
         return GET_personaje_db(personaje_id)
     except Exception as e:
-        print(f"❌ Error al actualizar personaje {personaje_id}: {e}")
+        print(f"[ERROR] Error al actualizar personaje {personaje_id}: {e}")
         raise e
 
 
@@ -179,7 +179,7 @@ def DELETE_personaje_db(personaje_id: int) -> bool:
                 conexion.commit()
                 return cursor.rowcount > 0
     except Exception as e:
-        print(f"❌ Error al eliminar personaje {personaje_id}: {e}")
+        print(f"[ERROR] Error al eliminar personaje {personaje_id}: {e}")
         raise e
 
 
@@ -266,5 +266,5 @@ def REORGANIZAR_PUESTOS_DB(retornar_detalles: bool = False):
                     return len(personajes), detalles_cambios
                 return len(personajes)
     except Exception as e:
-        print(f"❌ Error al reorganizar puestos de personajes: {e}")
+        print(f"[ERROR] Error al reorganizar puestos de personajes: {e}")
         raise e

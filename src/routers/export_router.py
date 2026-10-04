@@ -1,5 +1,5 @@
 from datetime import datetime
-from fastapi import APIRouter, Response, HTTPException, status
+from fastapi import APIRouter, Response, HTTPException, status, UploadFile, File
 from fastapi.responses import StreamingResponse
 import io
 
@@ -10,6 +10,7 @@ from src.services.export_service import (
     exportar_csv_correos,
     exportar_zip_completo,
 )
+from src.services.import_service import procesar_importacion_archivo
 
 router = APIRouter(prefix="/exportar", tags=["Exportación"])
 
@@ -74,3 +75,23 @@ def descargar_csv_entidad(entidad: str):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Entidad no reconocida '{entidad}'. Opciones válidas: 'personajes', 'juegos', 'destacados', 'correos', 'todo'."
         )
+
+
+@router.post("/importar", status_code=status.HTTP_200_OK)
+async def importar_base_datos(archivo: UploadFile = File(...)):
+    """
+    Importa o actualiza registros desde un archivo .CSV o .ZIP mediante UPSERT inteligente en MySQL.
+    """
+    if not archivo or not archivo.filename:
+        raise HTTPException(status_code=400, detail="No se proporcionó ningún archivo para importar.")
+
+    ext = archivo.filename.lower()
+    if not (ext.endswith(".csv") or ext.endswith(".zip")):
+        raise HTTPException(status_code=400, detail="Solo se permiten archivos en formato .CSV o .ZIP.")
+
+    contenido = await archivo.read()
+    resultado = procesar_importacion_archivo(contenido, archivo.filename)
+    if not resultado.get("success"):
+        raise HTTPException(status_code=400, detail=resultado.get("mensaje", "Error en la importación."))
+
+    return resultado

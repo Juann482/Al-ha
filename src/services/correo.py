@@ -9,7 +9,7 @@ from src.loaders import (
     DELETE_correo_db,
 )
 from src.schemas import CorreoInput, CorreoUpdate
-from src.utils import hash_password, verify_password
+from src.utils import hash_password, verify_password, dummy_verify, needs_rehash
 
 
 def crear_correo_service(datos: Union[CorreoInput, Dict[str, Any]]) -> Dict[str, Any]:
@@ -110,14 +110,25 @@ def eliminar_correo_service(correo_id: int) -> Dict[str, str]:
 def autenticar_correo_service(email: str, password: str) -> Dict[str, Any]:
     """
     Servicio para autenticar credenciales (login).
+    Incluye protección contra timing attacks y migración transparente de contraseñas a bcrypt.
     """
     correo = GET_correo_by_email_db(email)
     if not correo:
-        raise HTTPException(status_code=401, detail="Credenciales inválidas.")
+        # Mitigación de timing attack para evitar enumeración de correos
+        dummy_verify()
+        raise HTTPException(status_code=401, detail="Correo electrónico o contraseña incorrectos.")
 
     contrasena_hash = correo.get("contraseña") or ""
     if not verify_password(password, contrasena_hash):
-        raise HTTPException(status_code=401, detail="Credenciales inválidas.")
+        raise HTTPException(status_code=401, detail="Correo electrónico o contraseña incorrectos.")
+
+    # Si la contraseña almacenada era texto plano o necesita actualización a bcrypt
+    if needs_rehash(contrasena_hash):
+        try:
+            nuevo_hash = hash_password(password)
+            UPDATE_correo_db(correo["id"], {"contraseña": nuevo_hash})
+        except Exception as e:
+            print(f"[SECURITY] No se pudo migrar el hash del correo {correo.get('id')}: {e}")
 
     correo.pop("contraseña", None)
     return correo

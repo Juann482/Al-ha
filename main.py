@@ -1,10 +1,18 @@
 import os
+import sys
 from pathlib import Path
 from typing import Optional, Union
 
-from fastapi import FastAPI, Request, status, Query, Response
+# Asegurar codificación segura de consola en Windows (evitar UnicodeEncodeError charmap)
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+
+from fastapi import FastAPI, Request, status, Query, Response, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -19,6 +27,26 @@ from src.services.galeria_service import (
     obtener_media_galeria_service,
     obtener_conteos_galeria_db,
 )
+from src.services.correo import autenticar_correo_service
+from src.utils import (
+    obtener_usuario_actual,
+    fijar_cookie_sesion,
+    eliminar_cookie_sesion,
+    validar_url_redireccion,
+    generar_iniciales,
+    get_client_ip,
+    check_login_rate_limit,
+    record_failed_login,
+    reset_login_attempts,
+    create_access_token,
+)
+import mimetypes
+
+# Asegurar tipos MIME para reproducción de video en navegador
+mimetypes.add_type("video/ogg", ".ogv")
+mimetypes.add_type("video/ogg", ".ogg")
+mimetypes.add_type("video/webm", ".webm")
+mimetypes.add_type("video/mp4", ".mp4")
 
 # ------------------------------------------------------------------------------
 # 1. Configuración de Rutas y Directorios Base
@@ -67,7 +95,7 @@ async def startup_event():
     asyncio.create_task(cron_loop_semanal())
 
 # ------------------------------------------------------------------------------
-# 3. Configuración de Middleware (CORS)
+# 3. Configuración de Middleware (CORS y Seguridad)
 # ------------------------------------------------------------------------------
 app.add_middleware(
     CORSMiddleware,
@@ -77,19 +105,67 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    """
+    Inyecta cabeceras HTTP de endurecimiento de seguridad (Security Hardening).
+    """
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+def check_web_auth(request: Request):
+    """
+    Comprueba si existe un usuario autenticado para las vistas web.
+    Si no hay sesión válida, retorna (None, RedirectResponse hacia /login?next=...).
+    Si hay sesión activa, retorna (usuario, None).
+    """
+    usuario = obtener_usuario_actual(request)
+    if not usuario:
+        dest_path = str(request.url.path)
+        if request.url.query:
+            dest_path += f"?{request.url.query}"
+        return None, RedirectResponse(url=f"/login?next={dest_path}", status_code=303)
+    return usuario, None
+
 # ------------------------------------------------------------------------------
-# 4. Montaje de Archivos Estáticos y Recursos Multimedia
+# 4. Montaje de Archivos Estáticos y Recursos Multimedia con Caché Óptima
 # ------------------------------------------------------------------------------
+class CachedStaticFiles(StaticFiles):
+    """
+    Subclase de StaticFiles que añade cabeceras de caché prolongada y streaming de rangos
+    para evitar re-descargas pesadas y stuttering de videos e imágenes.
+    """
+    def file_response(self, *args, **kwargs) -> Response:
+        resp = super().file_response(*args, **kwargs)
+        resp.headers.setdefault("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800")
+        resp.headers.setdefault("Accept-Ranges", "bytes")
+        return resp
+
+
 if IMAGENES_DIR.exists():
-    app.mount("/imagenes", StaticFiles(directory=str(IMAGENES_DIR)), name="imagenes")
+    app.mount("/imagenes", CachedStaticFiles(directory=str(IMAGENES_DIR)), name="imagenes")
 
 if STATIC_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    app.mount("/static", CachedStaticFiles(directory=str(STATIC_DIR)), name="static")
     # Alias /assets para plantillas que referencian recursos como 'assets/styles.css'
-    app.mount("/assets", StaticFiles(directory=str(STATIC_DIR)), name="assets")
+    app.mount("/assets", CachedStaticFiles(directory=str(STATIC_DIR)), name="assets")
 
 # Configuración de motor de plantillas HTML
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR)) if TEMPLATES_DIR.exists() else None
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    fav_path = STATIC_DIR / "img" / "favicon.ico"
+    if fav_path.exists():
+        return FileResponse(fav_path, media_type="image/x-icon")
+    return Response(status_code=204)
 
 # ------------------------------------------------------------------------------
 # 5. Vistas Web / Plantillas HTML del Frontend
@@ -97,6 +173,10 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR)) if TEMPLATES_DIR.exist
 @app.get("/dashboard", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 @app.get("/dashboard.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 async def view_dashboard(request: Request):
+    usuario, redirect = check_web_auth(request)
+    if redirect:
+        return redirect
+
     if templates:
         from src.services.personaje import obtener_metricas_puestos_personajes_service
         from src.services.ascensos_service import obtener_ultimos_ascensos, obtener_metricas_ascensos
@@ -168,7 +248,10 @@ async def view_dashboard(request: Request):
             name="dashboard.html",
             context={
                 "active_page": "dashboard",
-                "nombre_usuario": "Aléha Studio",
+                "usuario_actual": usuario,
+                "nombre_usuario": usuario.get("nombre") or "Aléha Studio",
+                "usuario_iniciales": generar_iniciales(usuario.get("nombre")),
+                "usuario_email": usuario.get("email") or "",
                 "fecha_hoy": datetime.now().strftime("%d de %m de %Y"),
                 "metricas": metricas,
                 "stats": stats,
@@ -271,6 +354,10 @@ def api_buscar_global(q: str = Query(default="", min_length=1)):
 
 @app.get("/personajes", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 async def view_tablas(request: Request):
+    usuario, redirect = check_web_auth(request)
+    if redirect:
+        return redirect
+
     if templates:
         from src.services.personaje import obtener_todos_los_personajes_service
         from src.services.juegos import obtener_todos_los_juegos_service
@@ -286,6 +373,10 @@ async def view_tablas(request: Request):
             context={
                 "active_page": "tablas",
                 "active_subtab": "personajes",
+                "usuario_actual": usuario,
+                "nombre_usuario": usuario.get("nombre") or "Usuario",
+                "usuario_iniciales": generar_iniciales(usuario.get("nombre")),
+                "usuario_email": usuario.get("email") or "",
                 "personajes": personajes,
                 "logros_personajes": logros_personajes,
                 "total_personajes": len(personajes),
@@ -306,6 +397,10 @@ async def view_juegos(request: Request):
         from src.transformers.juegos_transformer import transform_juegos
         return JSONResponse(content=transform_juegos(obtener_todos_los_juegos_service()))
 
+    usuario, redirect = check_web_auth(request)
+    if redirect:
+        return redirect
+
     if templates:
         from src.services.juegos import obtener_todos_los_juegos_enriquecidos_service
         from src.services.personaje import obtener_todos_los_personajes_service
@@ -321,6 +416,10 @@ async def view_juegos(request: Request):
             context={
                 "active_page": "juegos",
                 "active_subtab": "juegos",
+                "usuario_actual": usuario,
+                "nombre_usuario": usuario.get("nombre") or "Usuario",
+                "usuario_iniciales": generar_iniciales(usuario.get("nombre")),
+                "usuario_email": usuario.get("email") or "",
                 "juegos": juegos,
                 "total_juegos": total_juegos,
                 "total_personajes": total_personajes,
@@ -334,6 +433,10 @@ async def view_juegos(request: Request):
 @app.get("/formularios", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 @app.get("/formularios.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 async def view_formularios(request: Request):
+    usuario, redirect = check_web_auth(request)
+    if redirect:
+        return redirect
+
     if templates:
         from src.services.juegos import obtener_todos_los_juegos_service
         from src.services.personaje import obtener_todos_los_personajes_service
@@ -380,6 +483,10 @@ async def view_formularios(request: Request):
             name="formularios.html",
             context={
                 "active_page": "formularios",
+                "usuario_actual": usuario,
+                "nombre_usuario": usuario.get("nombre") or "Usuario",
+                "usuario_iniciales": generar_iniciales(usuario.get("nombre")),
+                "usuario_email": usuario.get("email") or "",
                 "juegos": juegos,
                 "juegos_ranking_data": juegos_ranking_data,
                 "total_personajes": total_personajes,
@@ -394,6 +501,10 @@ async def view_formularios(request: Request):
 @app.get("/galeria", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 @app.get("/galeria.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 async def view_galeria(request: Request):
+    usuario, redirect = check_web_auth(request)
+    if redirect:
+        return redirect
+
     if templates:
         conteos = obtener_conteos_galeria_db()
         return templates.TemplateResponse(
@@ -401,6 +512,10 @@ async def view_galeria(request: Request):
             name="galeria.html",
             context={
                 "active_page": "galeria",
+                "usuario_actual": usuario,
+                "nombre_usuario": usuario.get("nombre") or "Usuario",
+                "usuario_iniciales": generar_iniciales(usuario.get("nombre")),
+                "usuario_email": usuario.get("email") or "",
                 "conteos": conteos,
             },
         )
@@ -435,20 +550,142 @@ def get_galeria_media(
 
 @app.get("/login", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 @app.get("/login.html", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
-async def view_login(request: Request):
+async def view_login(
+    request: Request,
+    next: Optional[str] = Query(None),
+    mensaje: Optional[str] = Query(None),
+    error: Optional[str] = Query(None),
+):
+    # Si el usuario ya posee una sesión activa, redirigir al dashboard directamente
+    usuario = obtener_usuario_actual(request)
+    if usuario:
+        dest = validar_url_redireccion(next, default="/dashboard")
+        return RedirectResponse(url=dest, status_code=303)
+
     if templates:
         return templates.TemplateResponse(
             request=request,
             name="login.html",
-            context={},
+            context={
+                "next": next or "",
+                "mensaje": mensaje,
+                "error": error,
+            },
         )
     return HTMLResponse("<h1>Login</h1><p>Motor de plantillas no disponible.</p>")
+
+
+@app.post("/login", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
+async def process_login(
+    request: Request,
+    email: str = Form(...),
+    password: str = Form(...),
+    remember: Optional[str] = Form(None),
+    next: Optional[str] = Form(None),
+):
+    client_ip = get_client_ip(request)
+    clean_email = email.strip().lower()
+    identifier = f"{client_ip}:{clean_email}"
+
+    # 1. Verificación de tasa de intentos fallidos (Anti-Brute Force)
+    is_blocked, remaining = check_login_rate_limit(identifier)
+    if is_blocked:
+        minutos = max(1, (remaining + 59) // 60)
+        msg_bloqueo = (
+            f"Demasiados intentos fallidos. Tu acceso está temporalmente suspendido "
+            f"por seguridad. Por favor, intenta de nuevo en {minutos} minuto(s)."
+        )
+        if templates:
+            return templates.TemplateResponse(
+                request=request,
+                name="login.html",
+                context={
+                    "error": msg_bloqueo,
+                    "email": email,
+                    "next": next or "",
+                    "remember": bool(remember),
+                },
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        return HTMLResponse(f"<h3>{msg_bloqueo}</h3>", status_code=status.HTTP_429_TOO_MANY_REQUESTS)
+
+    # 2. Validación de credenciales del usuario
+    try:
+        usuario = autenticar_correo_service(clean_email, password)
+    except HTTPException:
+        bloqueado, remaining_secs = record_failed_login(identifier)
+        if bloqueado:
+            minutos = max(1, (remaining_secs + 59) // 60)
+            error_msg = f"Límite de intentos superado. Bloqueado temporalmente por {minutos} minuto(s)."
+            status_code = status.HTTP_429_TOO_MANY_REQUESTS
+        else:
+            error_msg = "Correo electrónico o contraseña incorrectos."
+            status_code = status.HTTP_401_UNAUTHORIZED
+
+        if templates:
+            return templates.TemplateResponse(
+                request=request,
+                name="login.html",
+                context={
+                    "error": error_msg,
+                    "email": email,
+                    "next": next or "",
+                    "remember": bool(remember),
+                },
+                status_code=status_code,
+            )
+        return HTMLResponse(f"<h3>{error_msg}</h3>", status_code=status_code)
+    except Exception as e:
+        error_msg = f"Error durante la autenticación: {e}"
+        if templates:
+            return templates.TemplateResponse(
+                request=request,
+                name="login.html",
+                context={
+                    "error": error_msg,
+                    "email": email,
+                    "next": next or "",
+                },
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+        return HTMLResponse(f"<h3>{error_msg}</h3>", status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    # 3. Autenticación exitosa: resetear intentos y emitir token firmado
+    reset_login_attempts(identifier)
+    remember_bool = bool(remember and str(remember).lower() in ("on", "true", "1", "yes"))
+
+    token = create_access_token(
+        data={
+            "sub": str(usuario["id"]),
+            "email": usuario.get("email", ""),
+            "nombre": usuario.get("nombre", ""),
+        },
+        remember=remember_bool,
+    )
+
+    dest_url = validar_url_redireccion(next, default="/dashboard")
+    response = RedirectResponse(url=dest_url, status_code=303)
+    fijar_cookie_sesion(response, token=token, remember=remember_bool)
+    return response
+
+
+@app.get("/logout", tags=["Vistas Web"], include_in_schema=False)
+@app.post("/logout", tags=["Vistas Web"], include_in_schema=False)
+async def logout_view(request: Request):
+    """
+    Cierra la sesión activa del usuario y revoca la cookie en el navegador.
+    """
+    response = RedirectResponse(url="/login?mensaje=Has cerrado sesión exitosamente.", status_code=303)
+    eliminar_cookie_sesion(response)
+    return response
 
 # ------------------------------------------------------------------------------
 # 6. Endpoint de Salud / Estado del Servidor
 # ------------------------------------------------------------------------------
 @app.get("/", tags=["Health"])
-def root():
+def root(request: Request):
+    if "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse(url="/dashboard", status_code=302)
     return {
         "mensaje": "Bienvenido a la API de Aléha",
         "version": "1.0.0",

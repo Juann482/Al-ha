@@ -85,7 +85,7 @@ function renderItem(item) {
     ? `<button class="g-audio-btn" type="button" title="Activar/Silenciar sonido" aria-label="Audio"><i class="fa-solid fa-volume-xmark"></i></button>`
     : '';
   const mediaTag = isVideo
-    ? `<video src="${item.thumbnail_url}" muted preload="metadata" playsinline></video><span class="g-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>${audioBtnHtml}`
+    ? `<video src="${item.thumbnail_url}" muted preload="none" playsinline></video><span class="g-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>${audioBtnHtml}`
     : `<img loading="lazy" src="${item.thumbnail_url}" alt="${item.title || ''}" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">`;
 
   // Puesto y clasificación según puntaje (>=80 oro, >=60 plata, >=40 bronce)
@@ -232,18 +232,27 @@ function renderItem(item) {
           }
         });
       }
+      let hoverTimer = null;
       div.addEventListener('mouseenter', () => {
-        vid.loop = true;
-        const p = vid.play();
-        if (p !== undefined) p.catch(() => {});
+        clearTimeout(hoverTimer);
+        // Debounce de 120ms: si el usuario solo pasa el cursor de largo no descarga nada
+        hoverTimer = setTimeout(() => {
+          vid.loop = true;
+          const p = vid.play();
+          if (p !== undefined) p.catch(() => {});
+        }, 120);
       });
       div.addEventListener('mouseleave', () => {
+        clearTimeout(hoverTimer);
         vid.pause();
-        vid.currentTime = 0;
         vid.muted = true;
         if (audioBtn) {
           audioBtn.classList.remove('is-unmuted');
           audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+        }
+        // Reseteo suave solo si el video ya avanzó para no bloquear el decodificador
+        if (vid.currentTime > 0.4) {
+          try { vid.currentTime = 0; } catch (_) {}
         }
       });
     }
@@ -652,7 +661,7 @@ async function openLightbox(url, type, context = null) {
       // 2. Tarjetas para cada destacado del personaje
       destacados.forEach(d => {
         const card = document.createElement('div');
-        const isVid = (d.tipo === 'video') || (d.imagen && d.imagen.toLowerCase().match(/\.(webm|mp4|mov|mkv)$/));
+        const isVid = (d.tipo === 'video') || (d.imagen && d.imagen.toLowerCase().match(/\.(webm|mp4|mov|mkv|ogv|ogg|avi|wmv|flv)$/));
         const mediaUrl = d.imagen_url || `/imagenes/destacados/${d.imagen}`;
         const catLabel = (d.categoria && d.categoria.trim()) ? d.categoria.trim() : (isVid ? 'Video' : 'Destacado');
 
@@ -677,14 +686,21 @@ async function openLightbox(url, type, context = null) {
         if (isVid) {
           const sideVid = card.querySelector('video');
           if (sideVid) {
+            let sideHoverTimer = null;
             card.addEventListener('mouseenter', () => {
-              sideVid.loop = true;
-              const p = sideVid.play();
-              if (p !== undefined) p.catch(() => {});
+              clearTimeout(sideHoverTimer);
+              sideHoverTimer = setTimeout(() => {
+                sideVid.loop = true;
+                const p = sideVid.play();
+                if (p !== undefined) p.catch(() => {});
+              }, 120);
             });
             card.addEventListener('mouseleave', () => {
+              clearTimeout(sideHoverTimer);
               sideVid.pause();
-              sideVid.currentTime = 0;
+              if (sideVid.currentTime > 0.4) {
+                try { sideVid.currentTime = 0; } catch (_) {}
+              }
             });
           }
         }

@@ -220,7 +220,7 @@ def obtener_media_galeria_service(
                     for r in rows:
                         img = (r.get("imagen") or "default.png").strip()
                         tipo_raw = str(r.get("tipo") or "").strip().lower()
-                        is_video = tipo_raw == "video" or img.lower().endswith((".webm", ".mp4", ".mov", ".mkv"))
+                        is_video = tipo_raw == "video" or img.lower().endswith((".webm", ".mp4", ".mov", ".mkv", ".ogv", ".ogg", ".avi", ".flv", ".wmv"))
                         p_nom = r.get("personaje_nombre")
                         cat_nom = r.get("categoria", "Destacado")
                         items.append({
@@ -363,7 +363,7 @@ def obtener_media_galeria_service(
                         img = (r.get("imagen") or "default.png").strip()
                         ruta_base = r.get("ruta_base") or "/imagenes/retratos/"
                         tipo_raw = str(r.get("tipo") or "image").lower()
-                        is_video = tipo_raw == "video" or img.lower().endswith((".webm", ".mp4", ".mov", ".mkv"))
+                        is_video = tipo_raw == "video" or img.lower().endswith((".webm", ".mp4", ".mov", ".mkv", ".ogv", ".ogg", ".avi", ".flv", ".wmv"))
                         pts = r.get("puntos")
                         pts_str = f"{round(float(pts), 1)}" if pts is not None else "-"
                         top_pts = r.get("top_puntos")

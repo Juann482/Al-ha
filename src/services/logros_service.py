@@ -87,6 +87,16 @@ def formato_logro_info(categoria: str, semanas: int, puesto: int) -> Dict[str, A
     """
     Construye la metadata visual y textual del logro semanal.
     """
+    if categoria == "fuera" or semanas <= 0:
+        return {
+            "titulo": "En ascenso",
+            "pill_corta": f"Puesto #{puesto}",
+            "icono": "fa-chart-line",
+            "clase_css": "logro-fuera",
+            "color": "#71717a",
+            "descripcion": f"Actualmente en el puesto #{puesto} buscando ingresar al Top 100."
+        }
+
     s_label = "semana" if semanas == 1 else "semanas"
 
     if categoria == "top1":
@@ -174,8 +184,11 @@ def formato_logro_info(categoria: str, semanas: int, puesto: int) -> Dict[str, A
 def inicializar_o_sincronizar_logros_semanales():
     """
     Verifica que todos los personajes tengan sus registros de logros semanales inicializados
-    con rachas representativas y consistentes con sus puestos actuales.
-    Utiliza consultas por lotes (executemany) y omite registros que no cambiaron de puesto.
+    en la tabla logros_semanales_personajes.
+    - Si la tabla está completamente vacía, siembra los datos base iniciales.
+    - Si ya está poblada y hay nuevos personajes sin fila, los crea con categoría 'fuera' y 0 semanas.
+    - Si un personaje ya existe, solo mantiene al día su puesto_actual sin alterar
+      sus categorías, rachas ni logros consolidados (estos se actualizan solo en el corte semanal de los lunes).
     """
     asegurar_tabla_logros_semanales()
     try:
@@ -190,8 +203,8 @@ def inicializar_o_sincronizar_logros_semanales():
                 existentes = {r["personaje_id"]: r for r in cursor.fetchall()}
 
                 inserts = []
-                updates_categoria = []
                 updates_puesto = []
+                es_inicializacion_total = (len(existentes) == 0)
 
                 for p in personajes:
                     p_id = p["id"]
@@ -199,44 +212,49 @@ def inicializar_o_sincronizar_logros_semanales():
                     cat = calcular_categoria_puesto(puesto)
 
                     if p_id not in existentes:
-                        if puesto == 1:
-                            sem = 4
-                        elif puesto == 2:
-                            sem = 3
-                        elif puesto == 3:
-                            sem = 2
-                        elif puesto == 4:
-                            sem = 3
-                        elif puesto == 5:
-                            sem = 2
-                        elif 6 <= puesto <= 10:
-                            sem = max(1, 6 - (puesto - 5))
-                        elif 11 <= puesto <= 50:
-                            sem = max(1, 5 - int((puesto - 10) / 10))
-                        elif 51 <= puesto <= 100:
-                            sem = max(1, 3 - int((puesto - 50) / 25))
-                        else:
-                            sem = 1
+                        if es_inicializacion_total:
+                            if puesto == 1:
+                                sem = 4
+                            elif puesto == 2:
+                                sem = 3
+                            elif puesto == 3:
+                                sem = 2
+                            elif puesto == 4:
+                                sem = 3
+                            elif puesto == 5:
+                                sem = 2
+                            elif 6 <= puesto <= 10:
+                                sem = max(1, 6 - (puesto - 5))
+                            elif 11 <= puesto <= 50:
+                                sem = max(1, 5 - int((puesto - 10) / 10))
+                            elif 51 <= puesto <= 100:
+                                sem = max(1, 3 - int((puesto - 50) / 25))
+                            else:
+                                sem = 0
 
-                        info = formato_logro_info(cat, sem, puesto)
-                        inserts.append((
-                            p_id, puesto, cat, sem,
-                            sem if cat == 'top1' else 0,
-                            sem if cat == 'top2' else 0,
-                            sem if cat == 'top3' else 0,
-                            sem if cat == 'top4' else 0,
-                            sem if cat == 'top5' else 0,
-                            sem if cat == 'top10' else 0,
-                            sem if cat == 'top50' else 0,
-                            sem if cat == 'top100' else 0,
-                            info["titulo"],
-                        ))
+                            info = formato_logro_info(cat if sem > 0 else "fuera", sem, puesto)
+                            inserts.append((
+                                p_id, puesto, cat if sem > 0 else "fuera", sem,
+                                sem if cat == 'top1' else 0,
+                                sem if cat == 'top2' else 0,
+                                sem if cat == 'top3' else 0,
+                                sem if cat == 'top4' else 0,
+                                sem if cat == 'top5' else 0,
+                                sem if cat == 'top10' else 0,
+                                sem if cat == 'top50' else 0,
+                                sem if cat == 'top100' else 0,
+                                info["titulo"],
+                            ))
+                        else:
+                            info = formato_logro_info("fuera", 0, puesto)
+                            inserts.append((
+                                p_id, puesto, "fuera", 0,
+                                0, 0, 0, 0, 0, 0, 0, 0,
+                                info["titulo"],
+                            ))
                     else:
                         ex = existentes[p_id]
-                        if ex.get("categoria") != cat:
-                            info = formato_logro_info(cat, 1, puesto)
-                            updates_categoria.append((puesto, cat, info["titulo"], p_id))
-                        elif ex.get("puesto_actual") != puesto:
+                        if ex.get("puesto_actual") != puesto:
                             updates_puesto.append((puesto, p_id))
 
                 if inserts:
@@ -249,13 +267,6 @@ def inicializar_o_sincronizar_logros_semanales():
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     """, inserts)
 
-                if updates_categoria:
-                    cursor.executemany("""
-                        UPDATE logros_semanales_personajes
-                        SET puesto_actual = %s, categoria = %s, semanas_consecutivas = 1, logro_texto = %s
-                        WHERE personaje_id = %s
-                    """, updates_categoria)
-
                 if updates_puesto:
                     cursor.executemany("""
                         UPDATE logros_semanales_personajes
@@ -263,7 +274,7 @@ def inicializar_o_sincronizar_logros_semanales():
                         WHERE personaje_id = %s
                     """, updates_puesto)
 
-                if inserts or updates_categoria or updates_puesto:
+                if inserts or updates_puesto:
                     conn.commit()
     except Exception as e:
         print(f"⚠️ Error al sincronizar logros semanales: {e}")
@@ -440,7 +451,7 @@ def avanzar_corte_semanal(cod_semana_param: Optional[str] = None, incrementar: b
                         if cat_ant == nueva_cat and nueva_cat != "fuera":
                             nuevas_sem = int(row.get("semanas_consecutivas") or 0) + (1 if incrementar else 0)
                         else:
-                            nuevas_sem = 1
+                            nuevas_sem = 1 if nueva_cat != "fuera" else 0
 
                         info = formato_logro_info(nueva_cat, nuevas_sem, puesto)
 
@@ -459,16 +470,17 @@ def avanzar_corte_semanal(cod_semana_param: Optional[str] = None, incrementar: b
                             WHERE personaje_id = %s
                         """, (puesto, nueva_cat, nuevas_sem, info["titulo"], cod_semana, p_id))
                     else:
-                        info = formato_logro_info(nueva_cat, 1, puesto)
+                        nuevas_sem = 1 if nueva_cat != "fuera" else 0
+                        info = formato_logro_info(nueva_cat, nuevas_sem, puesto)
                         cursor.execute("""
                             INSERT INTO logros_semanales_personajes (
                                 personaje_id, puesto_actual, categoria, semanas_consecutivas,
                                 semanas_top1, semanas_top2, semanas_top3, semanas_top4, semanas_top5,
                                 semanas_top10, semanas_top50, semanas_top100,
                                 logro_texto, ultima_semana_registrada
-                            ) VALUES (%s, %s, %s, 1, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         """, (
-                            p_id, puesto, nueva_cat,
+                            p_id, puesto, nueva_cat, nuevas_sem,
                             1 if (incrementar and nueva_cat == 'top1') else 0,
                             1 if (incrementar and nueva_cat == 'top2') else 0,
                             1 if (incrementar and nueva_cat == 'top3') else 0,
@@ -535,8 +547,9 @@ def verificar_y_ejecutar_corte_semanal_automatico() -> Dict[str, Any]:
 
 def registrar_cambio_puestos_logros(cambios: Dict[int, Dict[str, Any]]) -> None:
     """
-    Actualiza la longevidad y contadores en cada Top cuando los personajes suben o bajan de puesto.
-    Cada columna cuenta cuántas veces duró/entró en cada Top según vaya subiendo o bajando.
+    Sincroniza el puesto_actual en la tabla de logros cuando los personajes cambian de posición.
+    IMPORTANTE: Los logros oficiales, categorías consolidadas y contadores de semanas (semanas_top...)
+    NO se modifican aquí; se computan e incrementan exclusivamente durante el corte semanal de los lunes (avanzar_corte_semanal).
     """
     if not cambios:
         return
@@ -544,46 +557,18 @@ def registrar_cambio_puestos_logros(cambios: Dict[int, Dict[str, Any]]) -> None:
     try:
         with GET_DB_CONNECTION() as conn:
             with conn.cursor() as cursor:
+                updates = []
                 for p_id, datos in cambios.items():
-                    puesto_ant = datos.get("puesto_anterior")
                     puesto_nuevo = datos.get("puesto_nuevo")
-                    if puesto_ant is None or puesto_nuevo is None or puesto_ant == puesto_nuevo:
-                        continue
+                    if puesto_nuevo is not None:
+                        updates.append((int(puesto_nuevo), p_id))
 
-                    puesto_nuevo = int(puesto_nuevo)
-                    puesto_ant = int(puesto_ant)
-                    cat_nueva = calcular_categoria_puesto(puesto_nuevo)
-                    cat_ant = calcular_categoria_puesto(puesto_ant)
-
-                    inc_cols = []
-                    # Si ingresó a un Top individual específico (1, 2, 3, 4, 5) que no ocupaba
-                    if cat_nueva in ("top1", "top2", "top3", "top4", "top5") and cat_nueva != cat_ant:
-                        inc_cols.append(f"semanas_{cat_nueva} = semanas_{cat_nueva} + 1")
-
-                    # Si ingresó al Top 10 desde fuera de él
-                    if puesto_nuevo <= 10 and puesto_ant > 10:
-                        inc_cols.append("semanas_top10 = semanas_top10 + 1")
-
-                    # Si ingresó al Top 50 desde fuera de él
-                    if puesto_nuevo <= 50 and puesto_ant > 50:
-                        inc_cols.append("semanas_top50 = semanas_top50 + 1")
-
-                    # Si ingresó al Top 100 desde fuera de él
-                    if puesto_nuevo <= 100 and puesto_ant > 100:
-                        inc_cols.append("semanas_top100 = semanas_top100 + 1")
-
-                    info = formato_logro_info(cat_nueva, 1, puesto_nuevo)
-                    set_clause = f", {', '.join(inc_cols)}" if inc_cols else ""
-
-                    cursor.execute(f"""
+                if updates:
+                    cursor.executemany("""
                         UPDATE logros_semanales_personajes
-                        SET puesto_actual = %s,
-                            categoria = %s,
-                            semanas_consecutivas = IF(categoria = %s, semanas_consecutivas, 1),
-                            logro_texto = %s
-                            {set_clause}
+                        SET puesto_actual = %s
                         WHERE personaje_id = %s
-                    """, (puesto_nuevo, cat_nueva, cat_nueva, info["titulo"], p_id))
+                    """, updates)
 
                 conn.commit()
     except Exception as e:
@@ -613,8 +598,25 @@ def obtener_resumen_semanal_dashboard() -> Dict[str, Any]:
                 top5 = []
                 for r in top5_rows:
                     puesto = int(r["puesto"])
-                    sem = int(r.get("semanas_consecutivas") or 1)
-                    info = formato_logro_info(f"top{puesto}", sem, puesto)
+                    cat_logro = r.get("categoria") or "fuera"
+                    sem = int(r.get("semanas_consecutivas") or 0)
+
+                    if cat_logro == f"top{puesto}" and sem > 0:
+                        info = formato_logro_info(cat_logro, sem, puesto)
+                        titulo_logro = info["titulo"]
+                        pill_corta = info["pill_corta"]
+                        icono = info["icono"]
+                        color = info["color"]
+                        clase_css = info["clase_css"]
+                        sem_mostrada = sem
+                    else:
+                        titulo_logro = f"Puesto #{puesto} (Semana en curso)"
+                        pill_corta = f"Puesto #{puesto}"
+                        icono = "fa-chart-line"
+                        color = "#94a3b8"
+                        clase_css = "logro-fuera"
+                        sem_mostrada = 0
+
                     top5.append({
                         "id": r["id"],
                         "nombre": r["nombre"],
@@ -622,12 +624,12 @@ def obtener_resumen_semanal_dashboard() -> Dict[str, Any]:
                         "puesto": puesto,
                         "total": f"{float(r.get('total') or 0.0):.2f}",
                         "juego": r.get("juego_nombre") or "General",
-                        "semanas": sem,
-                        "titulo_logro": info["titulo"],
-                        "pill_corta": info["pill_corta"],
-                        "icono": info["icono"],
-                        "color": info["color"],
-                        "clase_css": info["clase_css"],
+                        "semanas": sem_mostrada,
+                        "titulo_logro": titulo_logro,
+                        "pill_corta": pill_corta,
+                        "icono": icono,
+                        "color": color,
+                        "clase_css": clase_css,
                     })
 
                 # Récord de longevidad en Top 10

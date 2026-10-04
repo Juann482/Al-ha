@@ -153,15 +153,78 @@
   }
 
   // Filtrado reactivo en vivo (busca en nombre, características y juego)
+  const searchClearBtn = document.getElementById('table-search-clear');
+
+  function actualizarBotonLimpiarBusqueda() {
+    if (searchClearBtn) {
+      searchClearBtn.style.display = (searchInput && searchInput.value) ? 'inline-flex' : 'none';
+    }
+  }
+
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
       const q = e.target.value.toLowerCase().trim();
+      actualizarBotonLimpiarBusqueda();
       filteredRows = allRows.filter(r => {
         const text = (r.dataset.name || '') + ' ' + (r.dataset.juego || '') + ' ' + (r.textContent || '').toLowerCase();
         return !q || text.includes(q);
       });
       currentPage = 1;
       renderPagination();
+    });
+    actualizarBotonLimpiarBusqueda();
+  }
+
+  if (searchClearBtn) {
+    searchClearBtn.addEventListener('click', () => {
+      if (searchInput) {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+        searchInput.focus();
+      }
+    });
+  }
+
+  // Filtrado automático al hacer clic en el nombre del videojuego
+  if (tableBody) {
+    tableBody.addEventListener('click', (e) => {
+      const gameTarget = e.target.closest('.tbl-personaje-sub, .tbl-game-name');
+      if (gameTarget) {
+        const row = gameTarget.closest('tr');
+        if (!row) return;
+
+        let nombreJuego = '';
+        const nameSpan = row.querySelector('.tbl-game-name');
+        if (nameSpan && nameSpan.textContent.trim()) {
+          nombreJuego = nameSpan.textContent.trim();
+        } else if (row.dataset.juego) {
+          nombreJuego = row.dataset.juego.trim();
+        }
+
+        // Si es un juego válido y no es 'Sin juego'
+        if (nombreJuego && !nombreJuego.toLowerCase().startsWith('sin juego')) {
+          e.preventDefault();
+          e.stopPropagation();
+
+          if (searchInput) {
+            // Borra cualquier búsqueda anterior y coloca el nombre del juego seleccionado
+            searchInput.value = nombreJuego;
+            searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+            searchInput.focus();
+
+            // Realce visual elegante en el cuadro de búsqueda
+            const box = searchInput.closest('.search-box');
+            if (box) {
+              box.style.borderColor = 'var(--accent-1, #6366f1)';
+              box.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.25)';
+              setTimeout(() => {
+                box.style.borderColor = '';
+                box.style.boxShadow = '';
+              }, 700);
+            }
+          }
+        }
+      }
     });
   }
 
@@ -276,7 +339,7 @@
         fetch(`/personajes/${id}`)
           .then(r => r.json())
           .then(d => {
-            if (d && d.logros_semanales && d.logros_semanales.categoria !== 'fuera') {
+            if (d && d.logros_semanales && d.logros_semanales.categoria !== 'fuera' && d.logros_semanales.semanas > 0) {
               const lg = d.logros_semanales;
               logroPill.style.display = 'inline-flex';
               logroPill.className = `logro-pill-tbl ${lg.clase_css}`;
@@ -469,7 +532,7 @@
       return c === currentDestacadosFilter;
     });
 
-    const isItemVideo = (item) => item.tipo === 'video' || (item.imagen && (item.imagen.endsWith('.mp4') || item.imagen.endsWith('.webm') || item.imagen.endsWith('.mov') || item.imagen.endsWith('.mkv')));
+    const isItemVideo = (item) => item.tipo === 'video' || (item.imagen && /\.(mp4|webm|mov|mkv|ogv|ogg|avi|wmv|flv)$/i.test(item.imagen));
 
     const totalVideos = porCategoria.filter(isItemVideo).length;
     const totalFotos = porCategoria.length - totalVideos;
@@ -529,7 +592,7 @@
             <i class="fa-solid fa-trash"></i>
           </button>
           ${isVideo ? `
-            <video src="${imgUrl}" muted preload="metadata" loop playsinline></video>
+            <video src="${imgUrl}" muted preload="none" loop playsinline></video>
             <div class="modal-destacado-play"><i class="fa-solid fa-play"></i></div>
             <button class="modal-destacado-audio-btn" type="button" title="Activar/Silenciar sonido" aria-label="Audio">
               <i class="fa-solid fa-volume-xmark"></i>
@@ -561,18 +624,25 @@
             }
           });
         }
+        let modalHoverTimer = null;
         card.addEventListener('mouseenter', () => {
-          vid.loop = true;
-          const p = vid.play();
-          if (p !== undefined) p.catch(() => {});
+          clearTimeout(modalHoverTimer);
+          modalHoverTimer = setTimeout(() => {
+            vid.loop = true;
+            const p = vid.play();
+            if (p !== undefined) p.catch(() => {});
+          }, 120);
         });
         card.addEventListener('mouseleave', () => {
+          clearTimeout(modalHoverTimer);
           vid.pause();
-          vid.currentTime = 0;
           vid.muted = true;
           if (audioBtn) {
             audioBtn.classList.remove('is-unmuted');
             audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+          }
+          if (vid.currentTime > 0.4) {
+            try { vid.currentTime = 0; } catch (_) {}
           }
         });
       }
@@ -581,7 +651,18 @@
 
   async function eliminarDestacado(e, destacadoId) {
     if (e) e.stopPropagation();
-    if (!confirm('¿Estás seguro de que deseas eliminar este momento destacado? Esta acción no se puede deshacer.')) {
+
+    const confirmado = await window.mostrarModalConfirmacion({
+      titulo: 'Eliminar Momento Destacado',
+      subtitulo: '¿Eliminar este momento destacado?',
+      mensaje: 'Esta acción eliminará el archivo multimedia permanentemente y no se puede deshacer.',
+      textoAceptar: 'Eliminar',
+      textoCancelar: 'Cancelar',
+      tipo: 'danger',
+      icono: 'fa-trash-can'
+    });
+
+    if (!confirmado) {
       return;
     }
 
@@ -593,8 +674,9 @@
       activeDestacadosList = activeDestacadosList.filter(d => d.id !== destacadoId);
       actualizarConteosCategorias();
       renderizarDestacadosGrid();
+      mostrarToast('Momento destacado eliminado correctamente.', 'success');
     } catch (err) {
-      alert(err.message || 'Error al eliminar el destacado.');
+      mostrarToast(err.message || 'Error al eliminar el destacado.', 'error');
     }
   }
 
@@ -716,7 +798,7 @@
   }
 
   function esArchivoVideo(filename) {
-    return /\.(mp4|webm|mkv|avi|mov|wmv|flv)$/i.test(filename || '');
+    return /\.(mp4|webm|mkv|avi|mov|wmv|flv|ogv|ogg)$/i.test(filename || '');
   }
 
   function formatBytes(bytes) {
@@ -1640,11 +1722,16 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.detail || 'Error al actualizar personaje');
+      const dataText = await res.text();
+      let data = {};
+      try {
+        data = JSON.parse(dataText);
+      } catch (_) {
+        data = { detail: dataText || 'Error en el servidor' };
       }
-      let data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || 'Error al actualizar personaje');
+      }
 
       // 2. Si el usuario seleccionó una nueva foto de perfil, subirla al endpoint
       if (fotoPerfilSeleccionada) {
@@ -1732,8 +1819,10 @@
 
     try {
       const res = await fetch(`/personajes/${deletingCharId}`, { method: 'DELETE' });
+      const text = await res.text();
+      let errorData = {};
+      try { errorData = JSON.parse(text); } catch (_) { errorData = { detail: text }; }
       if (!res.ok) {
-        const errorData = await res.json();
         throw new Error(errorData.detail || 'Error al eliminar personaje');
       }
       location.reload();
@@ -1770,15 +1859,31 @@
 
   // Acción para sincronizar/reorganizar puestos vía API
   async function reorganizarPuestos() {
-    if (!confirm('¿Deseas recalcular y sincronizar los puestos en la base de datos de 1 a N según el total ponderado?')) {
+    const confirmado = await window.mostrarModalConfirmacion({
+      titulo: 'Recalcular Ranking',
+      subtitulo: '¿Sincronizar puestos de 1 a N?',
+      mensaje: 'Se actualizarán las posiciones de todos los personajes según su puntaje total ponderado actual.',
+      textoAceptar: 'Sincronizar',
+      textoCancelar: 'Cancelar',
+      tipo: 'info',
+      icono: 'fa-arrows-rotate'
+    });
+
+    if (!confirmado) {
       return;
     }
+
     try {
       const res = await fetch('/personajes/reorganizar-puestos', { method: 'POST' });
-      const data = await res.json();
-      alert(data.mensaje || 'Puestos sincronizados correctamente.');
-      location.reload();
+      const text = await res.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch (_) { data = { mensaje: text }; }
+      if (!res.ok) {
+        throw new Error(data.detail || data.mensaje || 'Error al sincronizar puestos.');
+      }
+      mostrarToast(data.mensaje || 'Puestos sincronizados correctamente.', 'success');
+      setTimeout(() => location.reload(), 700);
     } catch (err) {
-      alert('Error al sincronizar puestos.');
+      mostrarToast(err.message || 'Error al sincronizar puestos.', 'error');
     }
   }

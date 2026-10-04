@@ -160,6 +160,9 @@ def actualizar_personaje_service(personaje_id: int, datos: Union[PersonajeUpdate
         v2 = payload.get("valor2", personaje_actual.get("valor2", 0))
         v3 = payload.get("valor3", personaje_actual.get("valor3", 0))
         payload["total"] = calcular_total_personaje(v1, v2, v3)
+        # El puesto se reasignará automáticamente de forma secuencial según el puntaje;
+        # se remueve de payload para evitar violar la restricción UNIQUE antes de REORGANIZAR_PUESTOS_DB
+        payload.pop("puesto", None)
 
     # Si se actualiza el juego_id, validar que exista
     nuevo_juego_id = payload.get("juego_id")
@@ -169,14 +172,20 @@ def actualizar_personaje_service(personaje_id: int, datos: Union[PersonajeUpdate
             detail=f"El nuevo juego con id {nuevo_juego_id} no existe."
         )
 
-    # Si se actualiza el puesto manualmente y no se modificaron valores, validar que no esté ocupado
-    if "puesto" in payload and payload["puesto"] != personaje_actual["puesto"] and not valores_modificados:
-        personaje_en_puesto = GET_personaje_by_puesto_db(payload["puesto"])
+    # Si se actualiza el puesto manualmente y no se modificaron valores, intercambiar de forma segura sin colisión
+    if "puesto" in payload and payload["puesto"] != personaje_actual["puesto"]:
+        nuevo_puesto = payload["puesto"]
+        personaje_en_puesto = GET_personaje_by_puesto_db(nuevo_puesto)
         if personaje_en_puesto and personaje_en_puesto["id"] != personaje_id:
-            raise HTTPException(
-                status_code=400,
-                detail=f"El puesto {payload['puesto']} ya está ocupado por otro personaje."
-            )
+            from database import GET_DB_CONNECTION
+            with GET_DB_CONNECTION() as conn:
+                with conn.cursor() as cur:
+                    # Desplazamiento temporal seguro para no violar el índice UNIQUE de MySQL
+                    cur.execute("UPDATE personaje SET puesto = %s WHERE id = %s", (personaje_actual["puesto"] + 100000, personaje_en_puesto["id"]))
+                    cur.execute("UPDATE personaje SET puesto = %s WHERE id = %s", (nuevo_puesto, personaje_id))
+                    cur.execute("UPDATE personaje SET puesto = %s WHERE id = %s", (personaje_actual["puesto"], personaje_en_puesto["id"]))
+                    conn.commit()
+            payload.pop("puesto", None)
 
     personaje_actualizado = UPDATE_personaje_db(personaje_id, payload)
 

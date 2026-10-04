@@ -17,8 +17,8 @@
       <a href="/juegos" class="btn btn-ghost">
         <i class="fa-solid fa-gamepad" style="margin-right: 6px;"></i>Videojuegos
       </a>
-      <button type="button" class="btn btn-ghost" onclick="abrirModalExportarBD()" data-tooltip="Descargar registros completos en CSV / ZIP">
-        <i class="fa-solid fa-file-csv" style="margin-right: 6px; color:var(--accent-1);"></i>Exportar BD
+      <button type="button" class="btn btn-ghost" onclick="abrirModalExportarBD()" data-tooltip="Gestionar base de datos (Exportar / Importar CSV o ZIP)">
+        <i class="fa-solid fa-database" style="margin-right: 6px; color:var(--accent-1);"></i>Base de Datos
       </button>
       <a href="/formularios" class="btn btn-primary">
         <i class="fa-solid fa-plus" style="margin-right: 6px;"></i>Nuevo Personaje
@@ -458,8 +458,37 @@
           <strong id="dash-m-piel" style="color:var(--text-2); font-weight:600;">-</strong>
         </div>
       </div>
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; font-size:11.5px; margin-top:8px;">
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:6px 8px;">
+          <span style="display:block; font-size:9.5px; color:var(--text-3);">Tamaño</span>
+          <strong id="dash-m-tamano" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:6px 8px;">
+          <span style="display:block; font-size:9.5px; color:var(--text-3);">Sexo</span>
+          <strong id="dash-m-sex" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:6px 8px;">
+          <span style="display:block; font-size:9.5px; color:var(--text-3);">Tetas</span>
+          <strong id="dash-m-tetas" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:6px 8px;">
+          <span style="display:block; font-size:9.5px; color:var(--text-3);">Culo</span>
+          <strong id="dash-m-culo" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+      </div>
     </div>
-    <div class="modal-footer" style="padding:12px 16px; border-top:1px solid var(--border-1); display:flex; justify-content:flex-end;">
+    <div class="modal-footer" style="padding:12px 16px; border-top:1px solid var(--border-1); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" style="font-size:12px; padding:6px 10px;" onclick="verHistorialDesdeDash()" title="Ver gráfico de evolución y semanas">
+          <i class="fa-solid fa-chart-line" style="color:#6366f1;"></i> Historial
+        </button>
+        <button type="button" class="btn btn-secondary" style="font-size:12px; padding:6px 10px;" onclick="compararVersusDesdeDash()" title="Comparar 1 vs 1 con otro personaje">
+          <i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> Versus
+        </button>
+        <a id="dash-m-link-galeria" href="/galeria" class="btn btn-secondary" style="font-size:12px; padding:6px 10px;" title="Ver fotos y videos en la Galería">
+          <i class="fa-solid fa-images" style="color:#ec4899;"></i> Galería
+        </a>
+      </div>
       <button type="button" class="btn btn-ghost" onclick="cerrarModalCharDash()">Cerrar</button>
     </div>
   </div>
@@ -467,6 +496,9 @@
 
 <!-- Script interactivo de filtrado en tiempo real, corte semanal y modal de detalles -->
 <script>
+  let currentDashCharId = null;
+  let currentDashCharNombre = '';
+
   // Abrir modal de personaje dinámicamente desde el Dashboard
   async function abrirModalPersonajePorId(charId) {
     if (!charId) return;
@@ -475,18 +507,57 @@
       if (!res.ok) throw new Error('No se pudo cargar la información del personaje.');
       const data = await res.json();
 
-      document.getElementById('dash-m-name').textContent = data.nombre || 'Personaje';
-      document.getElementById('dash-m-img').src = data.imagen_url || '/imagenes/retratos/default.png';
-      document.getElementById('dash-m-desc').textContent = data.caracteristica || 'Sin descripción';
-      document.getElementById('dash-m-puesto').textContent = `#${data.puesto || '-'}`;
-      document.querySelector('#dash-m-game span').textContent = data.juego_nombre || 'Sin juego';
-      document.getElementById('dash-m-total').textContent = (parseFloat(data.total) || 0).toFixed(2);
-      document.getElementById('dash-m-v1').textContent = data.valor1 || '0';
-      document.getElementById('dash-m-v2').textContent = data.valor2 || '0';
-      document.getElementById('dash-m-v3').textContent = data.valor3 || '0';
-      document.getElementById('dash-m-cuerpo').textContent = data.cuerpo || '-';
-      document.getElementById('dash-m-cabello').textContent = data.cabello || '-';
-      document.getElementById('dash-m-piel').textContent = data.piel || '-';
+      currentDashCharId = data.id;
+      currentDashCharNombre = data.nombre || '';
+
+      const nameEl = document.getElementById('dash-m-name');
+      if (nameEl) nameEl.textContent = data.nombre || 'Personaje';
+
+      const imgEl = document.getElementById('dash-m-img');
+      if (imgEl) imgEl.src = data.imagen_url || '/imagenes/retratos/default.png';
+
+      const descEl = document.getElementById('dash-m-desc');
+      if (descEl) descEl.textContent = data.caracteristica || 'Sin descripción';
+
+      const puestoEl = document.getElementById('dash-m-puesto');
+      if (puestoEl) {
+        puestoEl.textContent = `#${data.puesto || '-'}`;
+        const pts = parseFloat(data.total || 0);
+        puestoEl.className = 'tbl-puesto-badge ' + (pts >= 80 ? 'puesto-oro' : pts >= 60 ? 'puesto-plata' : pts >= 40 ? 'puesto-bronce' : 'puesto-normal');
+      }
+
+      const gameEl = document.querySelector('#dash-m-game span') || document.getElementById('dash-m-game');
+      if (gameEl) gameEl.textContent = data.juego_nombre || 'Sin juego asignado';
+
+      const totalEl = document.getElementById('dash-m-total');
+      if (totalEl) totalEl.textContent = (parseFloat(data.total) || 0).toFixed(2);
+
+      const v1 = document.getElementById('dash-m-v1');
+      if (v1) v1.textContent = data.valor1 || '0';
+      const v2 = document.getElementById('dash-m-v2');
+      if (v2) v2.textContent = data.valor2 || '0';
+      const v3 = document.getElementById('dash-m-v3');
+      if (v3) v3.textContent = data.valor3 || '0';
+
+      const cuerpoEl = document.getElementById('dash-m-cuerpo');
+      if (cuerpoEl) cuerpoEl.textContent = data.cuerpo || '-';
+      const cabelloEl = document.getElementById('dash-m-cabello');
+      if (cabelloEl) cabelloEl.textContent = data.cabello || '-';
+      const pielEl = document.getElementById('dash-m-piel');
+      if (pielEl) pielEl.textContent = data.piel || '-';
+
+      const tamanoEl = document.getElementById('dash-m-tamano');
+      if (tamanoEl) tamanoEl.textContent = data.tamano || '-';
+      const sexEl = document.getElementById('dash-m-sex');
+      if (sexEl) sexEl.textContent = data.sex || '-';
+      const tetasEl = document.getElementById('dash-m-tetas');
+      if (tetasEl) tetasEl.textContent = data.tamTetas || '-';
+      const culoEl = document.getElementById('dash-m-culo');
+      if (culoEl) culoEl.textContent = data.tamCulo || '-';
+
+      // Enlace a galería
+      const galeriaLink = document.getElementById('dash-m-link-galeria');
+      if (galeriaLink) galeriaLink.href = `/galeria?q=${encodeURIComponent(data.nombre || '')}`;
 
       // Logros semanales
       const logroBanner = document.getElementById('dash-m-logro-banner');
@@ -494,30 +565,62 @@
       const logroTitle = document.getElementById('dash-m-logro-title');
       const logroDesc = document.getElementById('dash-m-logro-desc');
 
-      if (data.logros_semanales && data.logros_semanales.categoria !== 'fuera') {
-        const lg = data.logros_semanales;
-        logroBanner.style.display = 'flex';
-        logroIcon.className = `fa-solid ${lg.icono}`;
-        logroIcon.style.color = lg.color;
-        logroTitle.textContent = lg.titulo;
-        logroDesc.textContent = lg.descripcion;
-      } else {
-        logroBanner.style.display = 'none';
+      if (logroBanner) {
+        if (data.logros_semanales && data.logros_semanales.categoria !== 'fuera') {
+          const lg = data.logros_semanales;
+          logroBanner.style.display = 'flex';
+          if (logroIcon) {
+            logroIcon.className = `fa-solid ${lg.icono}`;
+            logroIcon.style.color = lg.color;
+          }
+          if (logroTitle) logroTitle.textContent = lg.titulo;
+          if (logroDesc) logroDesc.textContent = lg.descripcion;
+        } else {
+          logroBanner.style.display = 'none';
+        }
       }
 
       const modal = document.getElementById('modal-char-dash');
-      modal.classList.add('show');
+      if (modal) {
+        modal.classList.add('open');
+        modal.classList.add('show');
+      }
     } catch (e) {
       console.error(e);
-      alert('Error al abrir la ficha del personaje.');
+      alert('Error al abrir la ficha técnica del personaje.');
     }
   }
 
   function cerrarModalCharDash(e) {
-    if (e && e.target && e.target.id !== 'modal-char-dash') return;
+    if (e && e.target && e.target.id !== 'modal-char-dash' && !e.target.closest('.modal-close-btn') && !e.target.closest('button[onclick*="cerrarModalCharDash"]')) {
+      return;
+    }
     const modal = document.getElementById('modal-char-dash');
-    if (modal) modal.classList.remove('show');
+    if (modal) {
+      modal.classList.remove('open');
+      modal.classList.remove('show');
+    }
   }
+
+  function verHistorialDesdeDash() {
+    if (currentDashCharId && typeof abrirModalHistorial === 'function') {
+      cerrarModalCharDash();
+      abrirModalHistorial(currentDashCharId, currentDashCharNombre);
+    }
+  }
+
+  function compararVersusDesdeDash() {
+    if (currentDashCharId && typeof abrirModalVersus === 'function') {
+      cerrarModalCharDash();
+      abrirModalVersus(currentDashCharId);
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      cerrarModalCharDash();
+    }
+  });
 
   // Avanzar corte semanal
   async function avanzarCorteSemanalBtn() {

@@ -457,7 +457,7 @@
               id="file-retrato" 
               name="archivo" 
               class="dropzone-file-input" 
-              accept="image/png, image/jpeg, image/jpg, image/webp"
+              accept="image/*,.png,.jpg,.jpeg,.webp,.bmp,.tiff,.avif,.heic,.jfif"
               onchange="manejarArchivoSeleccionado(this)"
             >
             <div class="dropzone-content" id="dropzone-prompt">
@@ -466,7 +466,7 @@
               </div>
               <div class="dropzone-text">
                 <strong>Arrastra una imagen aquí o haz clic para explorar</strong>
-                <span>Formatos admitidos: PNG, JPG, JPEG o WEBP (Recomendado 4x4 cuadrada, máx. 10MB)</span>
+                <span>Formatos admitidos: PNG, JPG, WEBP, BMP, TIFF, AVIF, HEIC (se optimiza automáticamente a WebP)</span>
               </div>
             </div>
 

@@ -555,11 +555,15 @@ function limpiarErroresFormulario(formEl) {
 window.limpiarErroresFormulario = limpiarErroresFormulario;
 
 // =============================================================================
-// 1. Control del Modal de Exportación de Base de Datos (CSV / ZIP)
+// 1. Control del Modal de Base de Datos (Exportar / Importar CSV y ZIP)
 // =============================================================================
-function abrirModalExportarBD() {
+function abrirModalExportarBD(tabInicial = 'export') {
   const modal = document.getElementById('modal-exportar-bd');
-  if (modal) modal.classList.add('open');
+  if (modal) {
+    modal.classList.add('open');
+    cambiarTabModalBD(tabInicial);
+    inicializarDropzoneImportacion();
+  }
 }
 window.abrirModalExportarBD = abrirModalExportarBD;
 
@@ -569,6 +573,214 @@ function cerrarModalExportarBD(e) {
   if (modal) modal.classList.remove('open');
 }
 window.cerrarModalExportarBD = cerrarModalExportarBD;
+
+function cambiarTabModalBD(tab) {
+  const btnExport = document.getElementById('btn-tab-export');
+  const btnImport = document.getElementById('btn-tab-import');
+  const paneExport = document.getElementById('pane-export-bd');
+  const paneImport = document.getElementById('pane-import-bd');
+
+  if (tab === 'import') {
+    if (btnExport) btnExport.classList.remove('active');
+    if (btnImport) btnImport.classList.add('active');
+    if (paneExport) paneExport.style.display = 'none';
+    if (paneImport) paneImport.style.display = 'block';
+  } else {
+    if (btnImport) btnImport.classList.remove('active');
+    if (btnExport) btnExport.classList.add('active');
+    if (paneImport) paneImport.style.display = 'none';
+    if (paneExport) paneExport.style.display = 'block';
+  }
+}
+window.cambiarTabModalBD = cambiarTabModalBD;
+
+let archivoImportacionSeleccionado = null;
+
+function inicializarDropzoneImportacion() {
+  const dropzone = document.getElementById('import-dropzone');
+  if (!dropzone || dropzone.dataset.initialized) return;
+  dropzone.dataset.initialized = 'true';
+
+  ['dragenter', 'dragover'].forEach(eventName => {
+    dropzone.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.add('dragover');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(eventName => {
+    dropzone.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.classList.remove('dragover');
+    });
+  });
+
+  dropzone.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer;
+    if (dt && dt.files && dt.files.length) {
+      manejarArchivoImportacion(dt.files);
+    }
+  });
+}
+
+function manejarArchivoImportacion(files) {
+  if (!files || !files.length) return;
+  const file = files[0];
+  const extension = file.name.split('.').pop().toLowerCase();
+
+  if (extension !== 'csv' && extension !== 'zip') {
+    mostrarToast('Por favor selecciona un archivo con extensión .csv o .zip válido', 'warning');
+    return;
+  }
+
+  archivoImportacionSeleccionado = file;
+  const badgeEl = document.getElementById('import-selected-file');
+  const btnEjecutar = document.getElementById('btn-ejecutar-importar');
+  const resultadoEl = document.getElementById('import-resultado-container');
+
+  if (resultadoEl) {
+    resultadoEl.style.display = 'none';
+    resultadoEl.innerHTML = '';
+  }
+
+  if (badgeEl) {
+    const kb = (file.size / 1024).toFixed(1);
+    const iconClass = extension === 'zip' ? 'fa-file-zipper' : 'fa-file-csv';
+    badgeEl.innerHTML = `
+      <div class="import-file-badge">
+        <i class="fa-solid ${iconClass}" style="color:#818cf8;"></i>
+        <strong>${file.name}</strong> (${kb} KB)
+      </div>
+    `;
+    badgeEl.style.display = 'block';
+  }
+
+  if (btnEjecutar) {
+    btnEjecutar.disabled = false;
+  }
+}
+window.manejarArchivoImportacion = manejarArchivoImportacion;
+
+function limpiarArchivoImportacion() {
+  archivoImportacionSeleccionado = null;
+  const input = document.getElementById('input-archivo-importar');
+  if (input) input.value = '';
+  const badgeEl = document.getElementById('import-selected-file');
+  if (badgeEl) {
+    badgeEl.style.display = 'none';
+    badgeEl.innerHTML = '';
+  }
+  const btnEjecutar = document.getElementById('btn-ejecutar-importar');
+  if (btnEjecutar) btnEjecutar.disabled = true;
+  const resultadoEl = document.getElementById('import-resultado-container');
+  if (resultadoEl) {
+    resultadoEl.style.display = 'none';
+    resultadoEl.innerHTML = '';
+  }
+}
+window.limpiarArchivoImportacion = limpiarArchivoImportacion;
+
+async function ejecutarImportacionBD() {
+  if (!archivoImportacionSeleccionado) {
+    mostrarToast('Selecciona primero un archivo CSV o ZIP para importar', 'warning');
+    return;
+  }
+
+  const btnEjecutar = document.getElementById('btn-ejecutar-importar');
+  const resultadoEl = document.getElementById('import-resultado-container');
+
+  const textoOriginal = btnEjecutar ? btnEjecutar.innerHTML : '';
+  if (btnEjecutar) {
+    btnEjecutar.disabled = true;
+    btnEjecutar.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Procesando en MySQL...';
+  }
+
+  try {
+    const formData = new FormData();
+    formData.append('archivo', archivoImportacionSeleccionado);
+
+    const resp = await fetch('/exportar/importar', {
+      method: 'POST',
+      body: formData
+    });
+
+    const data = await resp.json();
+
+    if (!resp.ok || (!data.ok && !data.success)) {
+      throw new Error(data.detail || data.mensaje || 'Error desconocido al importar a la base de datos');
+    }
+
+    if (resultadoEl) {
+      const listaDetalles = data.detalles || data.detalle || [];
+      let tablasHtml = '';
+      if (listaDetalles.length > 0) {
+        tablasHtml = `
+          <div style="margin-top:10px; font-size:12.5px; border-top:1px solid var(--border-1); padding-top:8px;">
+            <div style="font-weight:600; color:var(--text-1); margin-bottom:6px;">Detalle por tabla / archivo:</div>
+            <ul style="padding-left:18px; margin:0; color:var(--text-2);">
+              ${listaDetalles.map(d => `
+                <li style="margin-bottom:3px;">
+                  <strong style="color:var(--text-1);">${d.entidad || d.tabla || d.archivo}:</strong>
+                  ${d.insertados} insertados, ${d.actualizados} actualizados
+                  ${d.errores && d.errores.length ? `<span style="color:#ef4444;"> (${d.errores.length} advertencias)</span>` : ''}
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      resultadoEl.innerHTML = `
+        <div style="display:flex; align-items:flex-start; gap:10px;">
+          <div style="background:rgba(16, 185, 129, 0.2); color:#34d399; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <i class="fa-solid fa-check"></i>
+          </div>
+          <div style="flex:1;">
+            <div style="font-weight:700; color:var(--text-1); font-size:13.5px;">${data.mensaje}</div>
+            <div style="font-size:12.5px; color:var(--text-3); margin-top:3px;">
+              Total registros procesados: <strong>${data.total_insertados + data.total_actualizados}</strong>
+              (${data.total_insertados} nuevos insertados, ${data.total_actualizados} existentes actualizados).
+            </div>
+            ${tablasHtml}
+            <div style="margin-top:12px; display:flex; gap:8px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="window.location.reload()">
+                <i class="fa-solid fa-rotate"></i> Recargar datos en la página
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      resultadoEl.style.display = 'block';
+    }
+
+    mostrarToast('Importación en MySQL realizada exitosamente', 'success');
+
+  } catch (err) {
+    if (resultadoEl) {
+      resultadoEl.innerHTML = `
+        <div style="display:flex; align-items:flex-start; gap:10px;">
+          <div style="background:rgba(239, 68, 68, 0.2); color:#ef4444; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <div style="flex:1;">
+            <div style="font-weight:700; color:#ef4444; font-size:13.5px;">Fallo en la importación</div>
+            <div style="font-size:12.5px; color:var(--text-2); margin-top:3px;">${err.message}</div>
+          </div>
+        </div>
+      `;
+      resultadoEl.style.display = 'block';
+    }
+    mostrarToast('Error al importar archivo: ' + err.message, 'error');
+  } finally {
+    if (btnEjecutar) {
+      btnEjecutar.disabled = false;
+      btnEjecutar.innerHTML = textoOriginal;
+    }
+  }
+}
+window.ejecutarImportacionBD = ejecutarImportacionBD;
 
 // =============================================================================
 // 2. Paleta de Búsqueda Global Rápida (Ctrl + K / Cmd + K)
@@ -1007,5 +1219,104 @@ function descargarArchivoDirecto(url, filename = '') {
   mostrarToast('Iniciando descarga del archivo...', 'info');
 }
 window.descargarArchivoDirecto = descargarArchivoDirecto;
+
+// =============================================================================
+// 6. Modal Global de Confirmación Estilizado (Reemplazo moderno de confirm())
+// =============================================================================
+window.mostrarModalConfirmacion = function(opciones = {}) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('modal-confirmacion-global');
+    if (!modal) {
+      resolve(window.confirm(opciones.mensaje || opciones.subtitulo || '¿Estás seguro de continuar?'));
+      return;
+    }
+
+    const {
+      titulo = 'Confirmar Acción',
+      subtitulo = '¿Estás seguro?',
+      mensaje = 'Esta acción no se puede deshacer.',
+      textoAceptar = 'Aceptar',
+      textoCancelar = 'Cancelar',
+      tipo = 'danger', // 'danger' | 'warning' | 'info'
+      icono = 'fa-trash-can'
+    } = opciones;
+
+    const box = modal.querySelector('.confirm-dialog-box');
+    const hdrText = document.getElementById('confirm-dialog-hdr-text');
+    const hdrIcon = document.getElementById('confirm-dialog-hdr-icon');
+    const subEl = document.getElementById('confirm-dialog-title');
+    const descEl = document.getElementById('confirm-dialog-desc');
+    const bodyIcon = document.getElementById('confirm-dialog-icon');
+    const btnOkText = document.getElementById('confirm-dialog-btn-text');
+    const btnOkIcon = document.getElementById('confirm-dialog-btn-icon');
+    const btnOk = document.getElementById('confirm-dialog-btn-ok');
+    const btnCancel = document.getElementById('confirm-dialog-btn-cancel');
+    const btnClose = document.getElementById('confirm-dialog-close-btn');
+
+    if (hdrText) hdrText.textContent = titulo;
+    if (subEl) subEl.textContent = subtitulo;
+    if (descEl) descEl.textContent = mensaje;
+    if (btnOkText) btnOkText.textContent = textoAceptar;
+    if (btnCancel) btnCancel.textContent = textoCancelar;
+
+    if (bodyIcon) bodyIcon.className = `fa-solid ${icono}`;
+    if (btnOkIcon) btnOkIcon.className = `fa-solid ${icono}`;
+    if (hdrIcon) {
+      hdrIcon.className = tipo === 'danger' 
+        ? 'fa-solid fa-triangle-exclamation' 
+        : (tipo === 'warning' ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-circle-info');
+    }
+
+    if (box) {
+      box.classList.remove('confirm-type-danger', 'confirm-type-warning', 'confirm-type-info');
+      box.classList.add(`confirm-type-${tipo}`);
+    }
+
+    function cleanup(resultado) {
+      modal.classList.remove('open');
+      modal.removeEventListener('click', onOverlayClick);
+      document.removeEventListener('keydown', onKeyDown);
+      btnOk?.removeEventListener('click', onOk);
+      btnCancel?.removeEventListener('click', onCancel);
+      btnClose?.removeEventListener('click', onCancel);
+      resolve(resultado);
+    }
+
+    function onOk(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      cleanup(true);
+    }
+
+    function onCancel(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      cleanup(false);
+    }
+
+    function onOverlayClick(e) {
+      if (e.target === modal) {
+        cleanup(false);
+      }
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        cleanup(false);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        cleanup(true);
+      }
+    }
+
+    btnOk?.addEventListener('click', onOk);
+    btnCancel?.addEventListener('click', onCancel);
+    btnClose?.addEventListener('click', onCancel);
+    modal.addEventListener('click', onOverlayClick);
+    document.addEventListener('keydown', onKeyDown);
+
+    modal.classList.add('open');
+    setTimeout(() => btnOk?.focus(), 50);
+  });
+};
 
 

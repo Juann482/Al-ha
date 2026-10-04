@@ -49,7 +49,7 @@ async def crear_destacado_con_archivo_service(
     if not tipo_normalizado or tipo_normalizado == "auto":
         from pathlib import Path
         ext = Path(archivo.filename).suffix.lower() if archivo.filename else ""
-        if ext in {".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm"}:
+        if ext in {".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm", ".ogv", ".ogg"}:
             tipo_normalizado = "video"
         else:
             tipo_normalizado = "imagen"

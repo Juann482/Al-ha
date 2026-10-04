@@ -4,15 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Nimbus — Aléha{% endblock %}</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', path='img/favicon-32x32.png') }}">
+  <link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('static', path='img/favicon.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', path='img/logo.png') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}?v=20">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}?v=21">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
 
   <!-- Barra de navegación principal -->
   <nav class="navbar">
-    <a href="/dashboard" class="brand"><span class="dot"></span>Nimbus</a>
+    <a href="/dashboard" class="brand">
+      <img src="{{ url_for('static', path='img/logo.png') }}" alt="Logo" class="brand-logo">
+      <span>Nimbus</span>
+    </a>
 
     <button class="icon-btn nav-toggle" aria-label="Abrir menú">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -90,9 +96,21 @@
         </svg>
       </button>
 
-      <a href="/login" class="avatar" title="Cerrar sesión">
-        {{ usuario_iniciales | default('AR') }}
-      </a>
+      <div class="user-menu-wrap" style="position:relative;">
+        <button class="avatar" id="btn-user-avatar" type="button" aria-haspopup="true" aria-expanded="false" title="{{ nombre_usuario | default('Usuario') }}" onclick="toggleUserDropdown(event)" style="border:none; cursor:pointer;">
+          {{ usuario_iniciales | default('AL') }}
+        </button>
+        <div class="user-dropdown-menu" id="user-dropdown-menu" style="display:none; position:absolute; right:0; top:calc(100% + 10px); width:230px; background:#18181b; border:1px solid rgba(255,255,255,0.12); border-radius:12px; box-shadow:0 16px 36px rgba(0,0,0,0.65); padding:8px; z-index:10000; backdrop-filter:blur(16px);">
+          <div style="padding:8px 12px 10px; border-bottom:1px solid rgba(255,255,255,0.08);">
+            <div style="font-weight:600; font-size:13px; color:#f4f4f5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ nombre_usuario | default('Usuario') }}</div>
+            <div style="font-size:11px; color:#a1a1aa; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px;">{{ usuario_email | default('') }}</div>
+          </div>
+          <a href="/logout" style="display:flex; align-items:center; gap:8px; padding:9px 12px; margin-top:6px; color:#f87171; text-decoration:none; font-size:12.5px; font-weight:500; border-radius:8px; transition:background 0.15s, color 0.15s;" onmouseover="this.style.background='rgba(239,68,68,0.12)'" onmouseout="this.style.background='transparent'">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Cerrar sesión
+          </a>
+        </div>
+      </div>
     </div>
   </nav>
 
@@ -101,94 +119,135 @@
     {% block content %}{% endblock %}
   </main>
 
-  <!-- MODAL: Exportación de Base de Datos (CSV / ZIP) -->
+  <!-- MODAL: Gestión de Base de Datos (Exportar / Importar CSV o ZIP) -->
   <div class="modal-overlay" id="modal-exportar-bd" onclick="cerrarModalExportarBD(event)">
     <div class="modal-box modal-export-box" onclick="event.stopPropagation()">
       <div class="modal-header">
         <h2 class="modal-title">
-          <i class="fa-solid fa-file-csv" style="color:var(--accent-1); font-size:18px;"></i>
-          <span>Exportar Base de Datos</span>
+          <i class="fa-solid fa-database" style="color:var(--accent-1); font-size:18px;"></i>
+          <span>Gestión de Base de Datos</span>
         </h2>
         <button class="icon-btn modal-close-btn" type="button" aria-label="Cerrar" onclick="cerrarModalExportarBD()">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <div class="modal-body">
-        <p style="font-size:13px; color:var(--text-2); margin-bottom:16px;">
-          Descarga los registros completos almacenados en la base de datos en formato <strong>CSV</strong> (optimizado para Microsoft Excel y Google Sheets) o una copia integral en <strong>ZIP</strong>.
-        </p>
+        <!-- Pestañas Exportar / Importar -->
+        <div class="db-tabs">
+          <button type="button" class="db-tab-btn active" id="btn-tab-export" onclick="cambiarTabModalBD('export')">
+            <i class="fa-solid fa-cloud-arrow-down"></i> Exportar (CSV / ZIP)
+          </button>
+          <button type="button" class="db-tab-btn" id="btn-tab-import" onclick="cambiarTabModalBD('import')">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Importar / Restaurar BD
+          </button>
+        </div>
 
-        <div class="export-grid">
-          <!-- Personajes -->
-          <div class="export-item-card">
-            <div class="export-icon-wrap" style="background:rgba(59, 130, 246, 0.15); color:#60a5fa;">
-              <i class="fa-solid fa-users"></i>
+        <!-- Panel 1: Exportar -->
+        <div id="pane-export-bd">
+          <p style="font-size:13px; color:var(--text-2); margin-bottom:16px;">
+            Descarga los registros completos almacenados en la base de datos en formato <strong>CSV</strong> (ordenados por ranking e identificadores) o un paquete integral en <strong>ZIP</strong>.
+          </p>
+
+          <div class="export-grid">
+            <!-- Personajes -->
+            <div class="export-item-card">
+              <div class="export-icon-wrap" style="background:rgba(59, 130, 246, 0.15); color:#60a5fa;">
+                <i class="fa-solid fa-users"></i>
+              </div>
+              <div class="export-info">
+                <strong>Personajes</strong>
+                <span>Atributos, videojuego asignado, puntuaciones y semanas en cada Top.</span>
+              </div>
+              <a href="/exportar/csv/personajes" class="btn btn-primary btn-sm export-btn" download>
+                <i class="fa-solid fa-download"></i> CSV
+              </a>
             </div>
-            <div class="export-info">
-              <strong>Personajes</strong>
-              <span>Atributos, videojuego asignado, puntuaciones y semanas en cada Top.</span>
+
+            <!-- Videojuegos -->
+            <div class="export-item-card">
+              <div class="export-icon-wrap" style="background:rgba(168, 85, 247, 0.15); color:#c084fc;">
+                <i class="fa-solid fa-gamepad"></i>
+              </div>
+              <div class="export-info">
+                <strong>Videojuegos</strong>
+                <span>Catálogo, calificaciones oficiales, enlaces de álbum/Drive y personajes vinculados.</span>
+              </div>
+              <a href="/exportar/csv/juegos" class="btn btn-primary btn-sm export-btn" download>
+                <i class="fa-solid fa-download"></i> CSV
+              </a>
             </div>
-            <a href="/exportar/csv/personajes" class="btn btn-primary btn-sm export-btn" download>
-              <i class="fa-solid fa-download"></i> CSV
-            </a>
+
+            <!-- Destacados -->
+            <div class="export-item-card">
+              <div class="export-icon-wrap" style="background:rgba(245, 158, 11, 0.15); color:#fbbf24;">
+                <i class="fa-solid fa-photo-film"></i>
+              </div>
+              <div class="export-info">
+                <strong>Momentos Destacados</strong>
+                <span>Clips de video e imágenes, categorías y nombres de personajes asignados.</span>
+              </div>
+              <a href="/exportar/csv/destacados" class="btn btn-primary btn-sm export-btn" download>
+                <i class="fa-solid fa-download"></i> CSV
+              </a>
+            </div>
+
+            <!-- Correos -->
+            <div class="export-item-card">
+              <div class="export-icon-wrap" style="background:rgba(168, 85, 247, 0.15); color:#34d399;">
+                <i class="fa-solid fa-envelope"></i>
+              </div>
+              <div class="export-info">
+                <strong>Correos Registrados</strong>
+                <span>Listado de identificadores, nombres de cuentas y correos electrónicos.</span>
+              </div>
+              <a href="/exportar/csv/correos" class="btn btn-primary btn-sm export-btn" download>
+                <i class="fa-solid fa-download"></i> CSV
+              </a>
+            </div>
           </div>
 
-          <!-- Videojuegos -->
-          <div class="export-item-card">
-            <div class="export-icon-wrap" style="background:rgba(168, 85, 247, 0.15); color:#c084fc;">
-              <i class="fa-solid fa-gamepad"></i>
+          <!-- Descarga Completa ZIP -->
+          <div class="export-zip-box">
+            <div>
+              <div style="font-weight:700; font-size:14px; color:var(--text-1); display:flex; align-items:center; gap:8px;">
+                <i class="fa-solid fa-file-zipper" style="color:#f59e0b;"></i> Paquete Completo (Todos los CSVs)
+              </div>
+              <div style="font-size:12px; color:var(--text-3); margin-top:2px;">
+                Incluye personajes, juegos, destacados y correos en un solo archivo comprimido listo para importar.
+              </div>
             </div>
-            <div class="export-info">
-              <strong>Videojuegos</strong>
-              <span>Catálogo, calificaciones oficiales, enlaces de álbum/Drive y personajes vinculados.</span>
-            </div>
-            <a href="/exportar/csv/juegos" class="btn btn-primary btn-sm export-btn" download>
-              <i class="fa-solid fa-download"></i> CSV
-            </a>
-          </div>
-
-          <!-- Destacados -->
-          <div class="export-item-card">
-            <div class="export-icon-wrap" style="background:rgba(245, 158, 11, 0.15); color:#fbbf24;">
-              <i class="fa-solid fa-photo-film"></i>
-            </div>
-            <div class="export-info">
-              <strong>Momentos Destacados</strong>
-              <span>Clips de video e imágenes, categorías y nombres de personajes asignados.</span>
-            </div>
-            <a href="/exportar/csv/destacados" class="btn btn-primary btn-sm export-btn" download>
-              <i class="fa-solid fa-download"></i> CSV
-            </a>
-          </div>
-
-          <!-- Correos -->
-          <div class="export-item-card">
-            <div class="export-icon-wrap" style="background:rgba(16, 185, 129, 0.15); color:#34d399;">
-              <i class="fa-solid fa-envelope"></i>
-            </div>
-            <div class="export-info">
-              <strong>Correos Registrados</strong>
-              <span>Listado de identificadores, nombres de cuentas y correos electrónicos.</span>
-            </div>
-            <a href="/exportar/csv/correos" class="btn btn-primary btn-sm export-btn" download>
-              <i class="fa-solid fa-download"></i> CSV
+            <a href="/exportar/csv/todo" class="btn btn-ghost export-zip-btn" download>
+              <i class="fa-solid fa-cloud-arrow-down"></i> Descargar Todo (.ZIP)
             </a>
           </div>
         </div>
 
-        <!-- Descarga Completa ZIP -->
-        <div class="export-zip-box">
-          <div>
-            <div style="font-weight:700; font-size:14px; color:var(--text-1); display:flex; align-items:center; gap:8px;">
-              <i class="fa-solid fa-file-zipper" style="color:#f59e0b;"></i> Paquete Completo (Todos los CSVs)
+        <!-- Panel 2: Importar -->
+        <div id="pane-import-bd" style="display:none;">
+          <p style="font-size:13px; color:var(--text-2); margin-bottom:14px;">
+            Sube un archivo <strong>.csv</strong> individual o un <strong>.zip</strong> exportado de Aléha. El sistema actualizará los registros coincidentes (por ID) e insertará los nuevos de forma inteligente en MySQL, sin duplicados ni errores.
+          </p>
+
+          <div class="import-dropzone" id="import-dropzone" onclick="document.getElementById('input-archivo-importar').click()">
+            <input type="file" id="input-archivo-importar" accept=".csv,.zip" style="display:none;" onchange="manejarArchivoImportacion(this.files)">
+            <div class="import-icon">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
             </div>
-            <div style="font-size:12px; color:var(--text-3); margin-top:2px;">
-              Incluye personajes, juegos, destacados y correos en un solo archivo comprimido.
-            </div>
+            <div class="import-title">Arrastra tu archivo aquí o haz clic para seleccionarlo</div>
+            <div class="import-subtitle">Formatos admitidos: .CSV (Personajes, Juegos, Destacados, Correos) o paquete .ZIP completo</div>
+            <div id="import-selected-file" style="display:none;"></div>
           </div>
-          <a href="/exportar/csv/todo" class="btn btn-ghost export-zip-btn" download>
-            <i class="fa-solid fa-cloud-arrow-down"></i> Descargar Todo (.ZIP)
-          </a>
+
+          <div style="display:flex; justify-content:flex-end; gap:10px; align-items:center;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="limpiarArchivoImportacion()">
+              <i class="fa-solid fa-rotate-left"></i> Limpiar
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-ejecutar-importar" onclick="ejecutarImportacionBD()" disabled>
+              <i class="fa-solid fa-upload"></i> Subir e Importar a MySQL
+            </button>
+          </div>
+
+          <div id="import-resultado-container" style="display:none;" class="import-result-box"></div>
         </div>
       </div>
     </div>
@@ -286,11 +345,55 @@
     </div>
   </div>
 
+  <!-- MODAL GLOBAL DE CONFIRMACIÓN ESTILIZADO -->
+  <div class="modal-overlay" id="modal-confirmacion-global" style="z-index: 99999;">
+    <div class="modal-box confirm-dialog-box" style="max-width: 440px;" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title" id="confirm-dialog-heading">
+          <i class="fa-solid fa-triangle-exclamation" id="confirm-dialog-hdr-icon"></i>
+          <span id="confirm-dialog-hdr-text">Confirmar Acción</span>
+        </h3>
+        <button class="icon-btn" id="confirm-dialog-close-btn" type="button" aria-label="Cerrar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body" style="text-align: center; padding: 26px 22px;">
+        <div id="confirm-dialog-avatar" class="confirm-dialog-avatar">
+          <i class="fa-solid fa-trash-can" id="confirm-dialog-icon"></i>
+        </div>
+        <h4 id="confirm-dialog-title" style="margin: 0 0 8px 0; font-size: 16.5px; font-weight: 700; color: var(--text-1);">¿Estás seguro?</h4>
+        <p id="confirm-dialog-desc" style="margin: 0; font-size: 13.5px; color: var(--text-3); line-height: 1.55;"></p>
+      </div>
+      <div class="modal-footer" style="justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn btn-ghost" id="confirm-dialog-btn-cancel">Cancelar</button>
+        <button type="button" class="btn" id="confirm-dialog-btn-ok">
+          <i class="fa-solid fa-trash-can" id="confirm-dialog-btn-icon" style="margin-right: 6px;"></i>
+          <span id="confirm-dialog-btn-text">Aceptar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modales y overlays opcionales de vistas hijas -->
   {% block extra_modals %}{% endblock %}
 
   <!-- Scripts base y scripts específicos de cada vista -->
   <script src="{{ url_for('static', path='js/app.js') }}?v=12"></script>
   {% block extra_js %}{% endblock %}
+  <script>
+    function toggleUserDropdown(e) {
+      if (e) e.stopPropagation();
+      const m = document.getElementById('user-dropdown-menu');
+      if (m) {
+        m.style.display = m.style.display === 'block' ? 'none' : 'block';
+      }
+    }
+    document.addEventListener('click', (e) => {
+      const m = document.getElementById('user-dropdown-menu');
+      if (m && !e.target.closest('.user-menu-wrap')) {
+        m.style.display = 'none';
+      }
+    });
+  </script>
 </body>
 </html>
