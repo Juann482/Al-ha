@@ -56,7 +56,13 @@
       </span>
     </div>
 
-    <table class="table-centered">
+    <div class="table-wrap-hint">
+      <i class="fa-solid fa-arrows-left-right"></i>
+      <span>Desliza para ver más columnas</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table-centered">
       <thead>
         <tr>
           <th style="width: 70px;" data-sort="puesto">Puesto</th>
@@ -74,6 +80,7 @@
         {% for j in juegos %}
         <tr 
           id="juego-row-{{ j.id }}"
+          {% if loop.index > 25 %}style="display: none;"{% endif %}
           data-id="{{ j.id }}"
           data-name="{{ j.nombre | lower }} {{ j.correo_email | default('') | lower }}" 
           data-puesto="{{ j.puesto_num }}" 
@@ -99,6 +106,7 @@
                 src="{{ j.imagen_url }}" 
                 alt="{{ j.nombre }}"
                 loading="lazy"
+                decoding="async"
                 onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';"
               >
               <div class="tbl-cover-overlay">
@@ -340,6 +348,7 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
 
     <div class="table-foot">
       <div class="table-foot-left">
@@ -378,7 +387,7 @@
 
 <!-- Modal Interactivo: Lista de Personajes del Juego -->
 <div class="modal-overlay" id="modal-personajes" onclick="cerrarModalPersonajes(event)">
-  <div class="modal-box" style="max-width: 750px;" onclick="event.stopPropagation()">
+  <div class="modal-box modal-box-personajes-juego" style="max-width: 750px;" onclick="event.stopPropagation()">
     <div class="modal-header">
       <h3 class="modal-title">
         <i class="fa-solid fa-gamepad" style="color:var(--text-3); font-size:14px;"></i>
@@ -395,7 +404,9 @@
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" onclick="cerrarModalPersonajes()">Cerrar</button>
       <button type="button" class="btn btn-primary" id="modal-btn-filtrar-tablas" onclick="irATablasPersonajes()">
-        <i class="fa-solid fa-table-list" style="margin-right:6px;"></i>Ver en Hoja de Personajes
+        <i class="fa-solid fa-table-list" style="margin-right:6px;"></i>
+        <span class="btn-text-full">Ver en Hoja de Personajes</span>
+        <span class="btn-text-short">Ver en Hoja</span>
       </button>
     </div>
   </div>
@@ -678,6 +689,6 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', path='js/juegos.js') }}?v=3"></script>
+<script src="{{ url_for('static', path='js/juegos.js') }}?v=4"></script>
 {% endblock %}
 

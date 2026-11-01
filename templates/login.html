@@ -121,12 +121,10 @@
           </div>
         </div>
 
-        <div class="field-row">
-          <label class="check">
-            <input type="checkbox" name="remember" value="true" {% if remember %}checked{% endif %}>
-            <span class="box"></span>Recordarme
-          </label>
-          <span style="font-size: 12px; color: rgba(255, 255, 255, 0.4);">Acceso seguro SSL</span>
+        <div class="field-row" style="justify-content: flex-end;">
+          <span style="font-size: 12px; color: rgba(255, 255, 255, 0.45); display: flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-lock"></i> Acceso privado y protegido
+          </span>
         </div>
 
         <button type="submit" class="btn btn-primary" id="btn-submit-login">

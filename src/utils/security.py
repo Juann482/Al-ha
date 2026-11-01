@@ -7,17 +7,26 @@ import bcrypt
 import jwt
 
 # ------------------------------------------------------------------------------
+import secrets
+
+# ------------------------------------------------------------------------------
 # 1. Configuración de Clave Secreta y Constantes de Sesión
 # ------------------------------------------------------------------------------
-# Clave criptográfica fuerte de 256 bits para firma de tokens JWT (HS256)
-SECRET_KEY = os.getenv(
+# Clave criptográfica base
+_BASE_SECRET_KEY = os.getenv(
     "SECRET_KEY",
     "aleha_security_super_secret_jwt_key_2026_x89a42f7c001899e4b7891234567890abcdef"
 )
+# Salt efímero generado dinámicamente en cada arranque del servidor.
+# Esto garantiza que al reiniciar o volver a ejecutar el proyecto, cualquier sesión previa
+# quede automáticamente invalidada e inaccesible para terceros con acceso a la PC.
+_INSTANCE_SALT = secrets.token_hex(16)
+SECRET_KEY = f"{_BASE_SECRET_KEY}:{_INSTANCE_SALT}"
+
 ALGORITHM = "HS256"
 SESSION_COOKIE_NAME = "aleha_session"
-DEFAULT_EXPIRE_MINUTES = 60 * 24        # 24 horas para sesiones estándar
-REMEMBER_EXPIRE_MINUTES = 60 * 24 * 30  # 30 días si el usuario marca "Recordarme"
+DEFAULT_EXPIRE_MINUTES = 60 * 8         # 8 horas de sesión activa
+REMEMBER_EXPIRE_MINUTES = 60 * 8        # Sesión estricta por ejecución
 
 # Hash constante precalculado para mitigar ataques de temporización (timing attacks)
 # cuando se consulta por un correo no registrado en la base de datos

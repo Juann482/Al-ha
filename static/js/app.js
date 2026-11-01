@@ -57,10 +57,27 @@ function openLightbox(url, type) {
   if (!box || !holder) return;
 
   const isVideo = type === 'video';
+
+  // Pausar y limpiar video anterior si existe
+  const prevVid = holder.querySelector('video');
+  if (prevVid) {
+    try { prevVid.pause(); prevVid.removeAttribute('src'); prevVid.load(); } catch (_) {}
+  }
+
   if (isVideo) {
     holder.innerHTML = `
       <div class="lightbox-video-wrapper">
-        <video src="${url}" autoplay loop muted playsinline controls></video>
+        <video src="${url}" loop muted playsinline preload="auto"></video>
+        <div class="lightbox-video-loader" id="lightbox-video-loader">
+          <div class="lightbox-loader-spinner"></div>
+          <div class="lightbox-loader-text">Cargando video...</div>
+          <div class="lightbox-loader-bar-wrap">
+            <div class="lightbox-loader-bar"></div>
+          </div>
+        </div>
+        <button class="lightbox-audio-btn" type="button" title="Activar sonido" aria-label="Audio">
+          <i class="fa-solid fa-volume-xmark"></i>
+        </button>
         <button class="lightbox-fs-btn" type="button" title="Pantalla completa" aria-label="Pantalla completa" onclick="toggleFullscreenMedia(this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
@@ -68,6 +85,88 @@ function openLightbox(url, type) {
         </button>
       </div>
     `;
+
+    const wrap = holder.querySelector('.lightbox-video-wrapper');
+    const vid = wrap ? wrap.querySelector('video') : null;
+    const loader = wrap ? wrap.querySelector('.lightbox-video-loader') : null;
+    const bar = wrap ? wrap.querySelector('.lightbox-loader-bar') : null;
+    const textEl = wrap ? wrap.querySelector('.lightbox-loader-text') : null;
+    const audioBtn = wrap ? wrap.querySelector('.lightbox-audio-btn') : null;
+
+    if (vid) {
+      const updateBufferProgress = () => {
+        if (vid.duration && vid.buffered.length > 0) {
+          try {
+            const end = vid.buffered.end(vid.buffered.length - 1);
+            const pct = Math.min(100, Math.max(0, Math.round((end / vid.duration) * 100)));
+            if (bar) bar.style.width = `${pct}%`;
+            if (textEl && pct > 0 && pct < 100) {
+              textEl.textContent = `Cargando video... ${pct}%`;
+            }
+          } catch (_) {}
+        }
+      };
+
+      let hasLoaded = false;
+
+      const showLoader = (msg = 'Cargando video...') => {
+        if (!hasLoaded && loader) {
+          loader.classList.remove('is-hidden');
+          if (textEl && msg) textEl.textContent = msg;
+        }
+      };
+
+      const hideLoader = () => {
+        hasLoaded = true;
+        if (loader) loader.classList.add('is-hidden');
+      };
+
+      // Mostrar una sola vez al inicio hasta que el video empiece a correr
+      showLoader('Cargando video...');
+
+      vid.addEventListener('progress', () => {
+        if (!hasLoaded) updateBufferProgress();
+      });
+
+      // Se oculta UNA sola vez cuando el video empieza a correr correctamente y no vuelve a aparecer
+      vid.addEventListener('timeupdate', () => {
+        if (!hasLoaded && !vid.paused && !vid.seeking && vid.currentTime > 0.05) {
+          hideLoader();
+        }
+      });
+
+      const p = vid.play();
+      if (p !== undefined) {
+        p.catch(() => {});
+      }
+
+      vid.addEventListener('error', () => {
+        showLoader('No se pudo reproducir el video');
+        if (bar) bar.style.display = 'none';
+      });
+
+      if (audioBtn) {
+        audioBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          vid.muted = !vid.muted;
+          if (!vid.muted) {
+            audioBtn.classList.add('is-unmuted');
+            audioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+            audioBtn.title = 'Silenciar sonido';
+          } else {
+            audioBtn.classList.remove('is-unmuted');
+            audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+            audioBtn.title = 'Activar sonido';
+          }
+        });
+      }
+
+      vid.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (vid.paused) vid.play();
+        else vid.pause();
+      });
+    }
   } else {
     holder.innerHTML = `
       <div class="lightbox-image-wrapper">
@@ -849,8 +948,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchInput = document.getElementById('global-search-input');
   if (!searchInput) return;
 
+  let globalSearchAbortController = null;
+
   searchInput.addEventListener('input', () => {
     clearTimeout(searchDebounceTimer);
+    if (globalSearchAbortController) {
+      globalSearchAbortController.abort();
+      globalSearchAbortController = null;
+    }
+
     const query = searchInput.value.trim();
     if (!query) {
       renderDefaultSearchResults();
@@ -859,13 +965,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     searchDebounceTimer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/buscar-global?q=${encodeURIComponent(query)}`);
+        globalSearchAbortController = new AbortController();
+        const res = await fetch(`/api/buscar-global?q=${encodeURIComponent(query)}`, {
+          signal: globalSearchAbortController.signal
+        });
         const data = await res.json();
         renderPaletteResults(data, query);
       } catch (err) {
-        console.error('Error en búsqueda global:', err);
+        if (err.name !== 'AbortError') {
+          console.error('Error en búsqueda global:', err);
+        }
       }
-    }, 140);
+    }, 120);
   });
 });
 
@@ -1041,39 +1152,260 @@ window.cerrarModalHistorial = cerrarModalHistorial;
 let personajesCacheParaVersus = [];
 
 async function cargarPersonajesParaVersus() {
-  if (personajesCacheParaVersus.length > 0) return personajesCacheParaVersus;
+  if (personajesCacheParaVersus && personajesCacheParaVersus.length > 0) {
+    return personajesCacheParaVersus;
+  }
+
+  // 1. Intentar fetch del endpoint JSON (probando con trailing slash y sin)
   try {
-    const res = await fetch('/personajes?ranking=true', { headers: { 'accept': 'application/json' } });
+    let res = await fetch('/personajes/?ranking=true', { headers: { 'Accept': 'application/json' } });
+    if (!res.ok || (res.headers.get('content-type') && !res.headers.get('content-type').includes('application/json'))) {
+      res = await fetch('/personajes?ranking=true', { headers: { 'Accept': 'application/json' } });
+    }
     if (res.ok) {
-      personajesCacheParaVersus = await res.json();
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        personajesCacheParaVersus = data;
+        return personajesCacheParaVersus;
+      }
     }
   } catch (e) {
-    console.error('Error cargando lista de personajes para Versus:', e);
+    console.warn('Fallo fetch a API de personajes, intentando fallback local...', e);
   }
+
+  // 2. Fallback de emergencia si estamos en la vista de ranking de personajes
+  const filas = document.querySelectorAll('#table-body tr[id^="char-row-"]');
+  if (filas.length > 0) {
+    personajesCacheParaVersus = Array.from(filas).map(tr => {
+      const id = tr.id.replace('char-row-', '');
+      const nombreEl = tr.querySelector('.tbl-personaje-name');
+      const juegoEl = tr.querySelector('.tbl-game-link, .tbl-personaje-game');
+      const imgEl = tr.querySelector('.tbl-avatar-img');
+      const totalNum = parseFloat(tr.dataset.total || '0');
+      return {
+        id: id,
+        nombre: nombreEl ? nombreEl.textContent.trim() : (tr.dataset.name || 'Personaje'),
+        puesto: parseInt(tr.dataset.puesto || '0', 10),
+        total: totalNum,
+        juego_nombre: juegoEl ? juegoEl.textContent.trim() : (tr.dataset.juego || 'Sin juego'),
+        imagen_url: imgEl ? imgEl.src : '/imagenes/retratos/default.png',
+        cuerpo: tr.dataset.cuerpo || '-',
+        cabello: tr.dataset.cabello || '-',
+        piel: tr.dataset.piel || '-',
+        tamano: tr.dataset.tamano || '-',
+        sex: tr.dataset.sex || '-',
+        tamTetas: tr.dataset.tamTetas || '-',
+        tamCulo: tr.dataset.tamCulo || '-',
+        valor1: tr.dataset.valor1 || 0,
+        valor2: tr.dataset.valor2 || 0,
+        valor3: tr.dataset.valor3 || 0
+      };
+    });
+  }
+
   return personajesCacheParaVersus;
 }
 
+// -----------------------------------------------------------------------------
+// Controladores de Combobox Dinámico para Versus (Lado A y Lado B)
+// -----------------------------------------------------------------------------
+function setupVersusCombobox(side) {
+  const container = document.getElementById(`versus-combobox-${side}`);
+  const input = document.getElementById(`versus-search-${side}`);
+  const clearBtn = document.getElementById(`versus-clear-${side}`);
+  const dropdown = document.getElementById(`versus-dropdown-${side}`);
+  const optionsList = document.getElementById(`versus-options-${side}`);
+  const countEl = document.getElementById(`versus-count-${side}`);
+  const hiddenInput = document.getElementById(`versus-select-${side}`);
+
+  if (!container || !input || !dropdown || !optionsList || !hiddenInput) return;
+  if (container.dataset.initialized === 'true') return;
+  container.dataset.initialized = 'true';
+
+  function renderOptions(query = '') {
+    const q = (query || '').toLowerCase().trim();
+    const lista = personajesCacheParaVersus || [];
+    const filtrados = q ? lista.filter(p => {
+      const name = (p.nombre || '').toLowerCase();
+      const juego = (p.juego_nombre || '').toLowerCase();
+      const puesto = String(p.puesto || '');
+      const caract = (p.caracteristica || '').toLowerCase();
+      return name.includes(q) || juego.includes(q) || puesto.includes(q) || (`#${puesto}`).includes(q) || caract.includes(q);
+    }) : lista;
+
+    if (countEl) countEl.textContent = filtrados.length;
+
+    if (filtrados.length === 0) {
+      optionsList.innerHTML = `
+        <div class="combobox-empty-state" style="padding:18px 12px; text-align:center; color:var(--text-3); font-size:12px;">
+          <i class="fa-solid fa-user-slash" style="margin-bottom:6px; font-size:18px; display:block; opacity:0.6;"></i>
+          <div>No se encontraron personajes que coincidan.</div>
+        </div>
+      `;
+      return;
+    }
+
+    const currentVal = hiddenInput.value;
+    const renderList = filtrados.slice(0, 75);
+
+    optionsList.innerHTML = renderList.map(p => {
+      const isSelected = String(p.id) === String(currentVal);
+      const pts = parseFloat(p.total || 0).toFixed(2);
+      return `
+        <div class="versus-opt-item ${isSelected ? 'is-selected' : ''}" data-id="${p.id}">
+          <div class="versus-opt-left">
+            <img class="versus-opt-avatar" src="${p.imagen_url || '/imagenes/retratos/' + (p.imagen || 'default.png')}" alt="${p.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
+            <span class="versus-opt-puesto">#${p.puesto}</span>
+            <div class="versus-opt-info">
+              <span class="versus-opt-name">${p.nombre}</span>
+              <span class="versus-opt-game">${p.juego_nombre || 'Sin juego'}</span>
+            </div>
+          </div>
+          <span class="versus-opt-score">${pts} pts</span>
+        </div>
+      `;
+    }).join('');
+
+    optionsList.querySelectorAll('.versus-opt-item').forEach(el => {
+      el.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const charId = el.dataset.id;
+        seleccionarPersonajeVersus(side, charId);
+      });
+    });
+  }
+
+  function openDropdown() {
+    const otherSide = side === 'a' ? 'b' : 'a';
+    closeVersusDropdown(otherSide);
+
+    dropdown.style.display = 'block';
+    container.classList.add('is-open', 'is-focused');
+    renderOptions(input.value);
+  }
+
+  input.addEventListener('focus', () => {
+    openDropdown();
+    input.select();
+  });
+
+  input.addEventListener('click', () => {
+    if (dropdown.style.display === 'none') {
+      openDropdown();
+    }
+  });
+
+  input.addEventListener('input', () => {
+    openDropdown();
+    if (clearBtn) clearBtn.style.display = input.value ? 'flex' : 'none';
+    renderOptions(input.value);
+  });
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      hiddenInput.value = '';
+      input.value = '';
+      clearBtn.style.display = 'none';
+      actualizarComparadorVersus();
+      openDropdown();
+      input.focus();
+    });
+  }
+}
+
+function closeVersusDropdown(side) {
+  const container = document.getElementById(`versus-combobox-${side}`);
+  const dropdown = document.getElementById(`versus-dropdown-${side}`);
+  const input = document.getElementById(`versus-search-${side}`);
+  const hiddenInput = document.getElementById(`versus-select-${side}`);
+  const clearBtn = document.getElementById(`versus-clear-${side}`);
+
+  if (dropdown) dropdown.style.display = 'none';
+  if (container) container.classList.remove('is-open', 'is-focused');
+
+  if (hiddenInput && hiddenInput.value) {
+    const p = personajesCacheParaVersus.find(item => String(item.id) === String(hiddenInput.value));
+    if (p && input) {
+      input.value = `#${p.puesto} - ${p.nombre} (${p.juego_nombre || 'Sin juego'})`;
+      if (clearBtn) clearBtn.style.display = 'flex';
+    }
+  } else if (input) {
+    input.value = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+  }
+}
+
+function seleccionarPersonajeVersus(side, charId) {
+  const hiddenInput = document.getElementById(`versus-select-${side}`);
+  const input = document.getElementById(`versus-search-${side}`);
+  const clearBtn = document.getElementById(`versus-clear-${side}`);
+
+  if (!hiddenInput || !input) return;
+
+  const p = personajesCacheParaVersus.find(item => String(item.id) === String(charId));
+  if (p) {
+    hiddenInput.value = p.id;
+    input.value = `#${p.puesto} - ${p.nombre} (${p.juego_nombre || 'Sin juego'})`;
+    if (clearBtn) clearBtn.style.display = 'flex';
+  } else {
+    hiddenInput.value = '';
+    input.value = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+  }
+
+  const dropdown = document.getElementById(`versus-dropdown-${side}`);
+  const container = document.getElementById(`versus-combobox-${side}`);
+  if (dropdown) dropdown.style.display = 'none';
+  if (container) container.classList.remove('is-open', 'is-focused');
+
+  actualizarComparadorVersus();
+}
+
+// Clic exterior para cerrar dropdowns de Versus
+document.addEventListener('click', (e) => {
+  const comboA = document.getElementById('versus-combobox-a');
+  const comboB = document.getElementById('versus-combobox-b');
+  if (comboA && !comboA.contains(e.target)) closeVersusDropdown('a');
+  if (comboB && !comboB.contains(e.target)) closeVersusDropdown('b');
+});
+
 async function abrirModalVersus(charIdA = null, charIdB = null) {
   const modal = document.getElementById('modal-comparador-versus');
-  const selA = document.getElementById('versus-select-a');
-  const selB = document.getElementById('versus-select-b');
-  if (!modal || !selA || !selB) return;
+  if (!modal) return;
 
   modal.classList.add('open');
 
-  const lista = await cargarPersonajesParaVersus();
-  if (lista && lista.length > 0) {
-    selA.innerHTML = '<option value="">Selecciona Personaje A...</option>' + 
-      lista.map(p => `<option value="${p.id}" ${charIdA == p.id ? 'selected' : ''}>#${p.puesto} - ${p.nombre} (${p.juego_nombre || 'Sin juego'})</option>`).join('');
-    
-    selB.innerHTML = '<option value="">Selecciona Personaje B...</option>' + 
-      lista.map(p => `<option value="${p.id}" ${charIdB == p.id ? 'selected' : ''}>#${p.puesto} - ${p.nombre} (${p.juego_nombre || 'Sin juego'})</option>`).join('');
+  const inputA = document.getElementById('versus-search-a');
+  const inputB = document.getElementById('versus-search-b');
+  if (inputA && (!personajesCacheParaVersus || personajesCacheParaVersus.length === 0)) {
+    inputA.placeholder = 'Cargando personajes...';
+  }
+  if (inputB && (!personajesCacheParaVersus || personajesCacheParaVersus.length === 0)) {
+    inputB.placeholder = 'Cargando personajes...';
   }
 
-  if (charIdA && !charIdB && lista.length > 1) {
-    // Si sólo pasaron el primero, auto-seleccionar el segundo como el puesto rival
-    const rival = lista.find(p => p.id != charIdA);
-    if (rival) selB.value = rival.id;
+  const lista = await cargarPersonajesParaVersus();
+
+  if (inputA) inputA.placeholder = 'Buscar personaje A (nombre o juego)...';
+  if (inputB) inputB.placeholder = 'Buscar personaje B (nombre o juego)...';
+
+  setupVersusCombobox('a');
+  setupVersusCombobox('b');
+
+  if (lista && lista.length > 0) {
+    if (charIdA) {
+      seleccionarPersonajeVersus('a', charIdA);
+    }
+    if (charIdB) {
+      seleccionarPersonajeVersus('b', charIdB);
+    }
+
+    if (charIdA && !charIdB && lista.length > 1) {
+      const indexA = lista.findIndex(p => String(p.id) === String(charIdA));
+      const rival = (indexA === 0) ? lista[1] : (indexA > 0 ? lista[indexA - 1] : lista.find(p => String(p.id) !== String(charIdA)));
+      if (rival) seleccionarPersonajeVersus('b', rival.id);
+    }
   }
 
   actualizarComparadorVersus();
@@ -1088,7 +1420,11 @@ window.iniciarComparacionVersus = iniciarComparacionVersus;
 function cerrarModalVersus(e) {
   if (e && e.target && !e.target.classList.contains('modal-overlay') && !e.target.closest('.modal-close-btn')) return;
   const modal = document.getElementById('modal-comparador-versus');
-  if (modal) modal.classList.remove('open');
+  if (modal) {
+    closeVersusDropdown('a');
+    closeVersusDropdown('b');
+    modal.classList.remove('open');
+  }
 }
 window.cerrarModalVersus = cerrarModalVersus;
 
@@ -1103,86 +1439,145 @@ function actualizarComparadorVersus() {
 
   if (!idA || !idB) {
     container.innerHTML = `
-      <div style="text-align:center; padding:35px 10px; color:var(--text-3); font-size:13.5px;">
+      <div style="text-align:center; padding:45px 15px; color:var(--text-3); font-size:13.5px;">
+        <i class="fa-solid fa-arrows-split-up-and-left" style="font-size:24px; color:var(--text-3); margin-bottom:10px; display:block; opacity:0.6;"></i>
         Selecciona ambos personajes en los selectores superiores para ver su comparativa cara a cara.
       </div>
     `;
     return;
   }
 
-  const pA = personajesCacheParaVersus.find(p => p.id == idA);
-  const pB = personajesCacheParaVersus.find(p => p.id == idB);
+  const pA = personajesCacheParaVersus.find(p => String(p.id) === String(idA));
+  const pB = personajesCacheParaVersus.find(p => String(p.id) === String(idB));
 
-  if (!pA || !pB) return;
+  if (!pA || !pB) {
+    container.innerHTML = `
+      <div style="text-align:center; padding:35px 10px; color:var(--text-3); font-size:13.5px;">
+        No se encontraron los datos de los personajes seleccionados.
+      </div>
+    `;
+    return;
+  }
 
   const totalA = parseFloat(pA.total || 0);
   const totalB = parseFloat(pB.total || 0);
-  const aWins = totalA >= totalB;
+  const isEmpate = totalA === totalB;
+  const aWins = totalA > totalB;
+  const bWins = totalB > totalA;
+
+  const v1A = parseFloat(pA.valor1 || 0);
+  const v1B = parseFloat(pB.valor1 || 0);
+  const v2A = parseFloat(pA.valor2 || 0);
+  const v2B = parseFloat(pB.valor2 || 0);
+  const v3A = parseFloat(pA.valor3 || 0);
+  const v3B = parseFloat(pB.valor3 || 0);
+
+  const getPuestoBadge = (total, puesto) => {
+    let cls = 'puesto-normal';
+    if (total >= 80) cls = 'puesto-oro';
+    else if (total >= 60) cls = 'puesto-plata';
+    else if (total >= 40) cls = 'puesto-bronce';
+    return `<span class="tbl-puesto-badge ${cls}">#${puesto} (${total.toFixed(2)} pts)</span>`;
+  };
 
   container.innerHTML = `
     <div class="versus-arena-grid">
       <!-- Tarjeta Personaje A -->
       <div class="versus-char-card ${aWins ? 'is-winner' : ''}">
-        <img src="${pA.imagen_url || '/imagenes/retratos/' + (pA.imagen || 'default.png')}" class="versus-avatar" alt="${pA.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
+        <!-- Slot de estado superior reservado (alineación simétrica) -->
+        <div class="versus-status-slot">
+          ${aWins ? '<span class="versus-winner-pill"><i class="fa-solid fa-trophy"></i> Victoria</span>' : (isEmpate ? '<span class="versus-empate-pill">Empate</span>' : '<span class="versus-rival-pill">Rival</span>')}
+        </div>
+
+        <!-- Avatar con corona flotante si es ganador -->
+        <div class="versus-avatar-wrap">
+          ${aWins ? '<span class="versus-crown-floating" title="Campeón del Duelo"><i class="fa-solid fa-crown"></i></span>' : ''}
+          <img src="${pA.imagen_url || '/imagenes/retratos/' + (pA.imagen || 'default.png')}" class="versus-avatar" alt="${pA.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
+        </div>
+
         <div class="versus-card-name">${pA.nombre}</div>
         <div class="versus-card-game"><i class="fa-solid fa-gamepad"></i> ${pA.juego_nombre || 'Sin juego'}</div>
         <div style="margin-bottom:12px;">
-          <span class="tbl-puesto-badge puesto-oro">#${pA.puesto} (${totalA} pts)</span>
+          ${getPuestoBadge(totalA, pA.puesto)}
         </div>
-        <div class="versus-stat-row">
-          <span class="versus-stat-label">Valor 1 (20%):</span>
-          <span class="versus-stat-val">${pA.valor1 || 0}</span>
-        </div>
-        <div class="versus-stat-row">
-          <span class="versus-stat-label">Valor 2 (35%):</span>
-          <span class="versus-stat-val">${pA.valor2 || 0}</span>
-        </div>
-        <div class="versus-stat-row">
-          <span class="versus-stat-label">Valor 3 (45%):</span>
-          <span class="versus-stat-val">${pA.valor3 || 0}</span>
-        </div>
-        <div class="versus-stat-row">
-          <span class="versus-stat-label">Cuerpo:</span>
-          <span class="versus-stat-val">${pA.cuerpo || '-'}</span>
-        </div>
-        <div class="versus-stat-row">
-          <span class="versus-stat-label">Cabello:</span>
-          <span class="versus-stat-val">${pA.cabello || '-'}</span>
+
+        <!-- Bloque de estadísticas simétrico -->
+        <div class="versus-stats-block">
+          <div class="versus-stat-row">
+            <span class="versus-stat-label">Calidad:</span>
+            <span class="versus-stat-val ${v1A > v1B ? 'is-better' : ''}">${v1A} ${v1A > v1B ? '<span class="stat-arrow">▲</span>' : ''}</span>
+          </div>
+          <div class="versus-stat-row">
+            <span class="versus-stat-label">Cuerpo:</span>
+            <span class="versus-stat-val ${v2A > v2B ? 'is-better' : ''}">${v2A} ${v2A > v2B ? '<span class="stat-arrow">▲</span>' : ''}</span>
+          </div>
+          <div class="versus-stat-row">
+            <span class="versus-stat-label">Sexo:</span>
+            <span class="versus-stat-val ${v3A > v3B ? 'is-better' : ''}">${v3A} ${v3A > v3B ? '<span class="stat-arrow">▲</span>' : ''}</span>
+          </div>
+          <div class="versus-stat-row">
+            <span class="versus-stat-label">Tipo de cuerpo:</span>
+            <span class="versus-stat-val">${pA.cuerpo || '-'}</span>
+          </div>
+          <div class="versus-stat-row">
+            <span class="versus-stat-label">Color del cabello:</span>
+            <span class="versus-stat-val">${pA.cabello || '-'}</span>
+          </div>
         </div>
       </div>
 
-      <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;">
-        <span style="font-weight:900; font-size:18px; color:#f59e0b;">VS</span>
-        <div style="font-size:11px; color:var(--text-3); text-align:center;">Diferencia:<br><strong>${Math.abs(totalA - totalB).toFixed(2)} pts</strong></div>
+      <!-- Divisor central VS -->
+      <div class="versus-center-divider">
+        <div class="versus-badge-mid">VS</div>
+        <div class="versus-diff-card">
+          <div style="color:var(--text-3); font-size:10.5px; text-transform:uppercase; letter-spacing:0.04em;">Diferencia</div>
+          <div class="versus-diff-val ${aWins ? 'winner-a' : (bWins ? 'winner-b' : '')}">
+            ${isEmpate ? '0.00 pts' : `${aWins ? '◀ ' : ''}${Math.abs(totalA - totalB).toFixed(2)} pts${bWins ? ' ▶' : ''}`}
+          </div>
+        </div>
       </div>
 
       <!-- Tarjeta Personaje B -->
-      <div class="versus-char-card ${!aWins ? 'is-winner' : ''}">
-        <img src="${pB.imagen_url || '/imagenes/retratos/' + (pB.imagen || 'default.png')}" class="versus-avatar" alt="${pB.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
+      <div class="versus-char-card ${bWins ? 'is-winner' : ''}">
+        <!-- Slot de estado superior reservado (alineación simétrica) -->
+        <div class="versus-status-slot">
+          ${bWins ? '<span class="versus-winner-pill"><i class="fa-solid fa-trophy"></i> Victoria</span>' : (isEmpate ? '<span class="versus-empate-pill">Empate</span>' : '<span class="versus-rival-pill">Rival</span>')}
+        </div>
+
+        <!-- Avatar con corona flotante si es ganador -->
+        <div class="versus-avatar-wrap">
+          ${bWins ? '<span class="versus-crown-floating" title="Campeón del Duelo"><i class="fa-solid fa-crown"></i></span>' : ''}
+          <img src="${pB.imagen_url || '/imagenes/retratos/' + (pB.imagen || 'default.png')}" class="versus-avatar" alt="${pB.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
+        </div>
+
         <div class="versus-card-name">${pB.nombre}</div>
         <div class="versus-card-game"><i class="fa-solid fa-gamepad"></i> ${pB.juego_nombre || 'Sin juego'}</div>
         <div style="margin-bottom:12px;">
-          <span class="tbl-puesto-badge puesto-oro">#${pB.puesto} (${totalB} pts)</span>
+          ${getPuestoBadge(totalB, pB.puesto)}
         </div>
-        <div class="versus-stat-row">
-          <span class="versus-stat-label">Valor 1 (20%):</span>
-          <span class="versus-stat-val">${pB.valor1 || 0}</span>
-        </div>
-        <div class="versus-stat-row">
-          <span class="versus-stat-label">Valor 2 (35%):</span>
-          <span class="versus-stat-val">${pB.valor2 || 0}</span>
-        </div>
-        <div class="versus-stat-row">
-          <span class="versus-stat-label">Valor 3 (45%):</span>
-          <span class="versus-stat-val">${pB.valor3 || 0}</span>
-        </div>
-        <div class="versus-stat-row">
-          <span class="versus-stat-label">Cuerpo:</span>
-          <span class="versus-stat-val">${pB.cuerpo || '-'}</span>
-        </div>
-        <div class="versus-stat-row">
-          <span class="versus-stat-label">Cabello:</span>
-          <span class="versus-stat-val">${pB.cabello || '-'}</span>
+
+        <!-- Bloque de estadísticas simétrico -->
+        <div class="versus-stats-block">
+          <div class="versus-stat-row">
+            <span class="versus-stat-label">Calidad:</span>
+            <span class="versus-stat-val ${v1B > v1A ? 'is-better' : ''}">${v1B} ${v1B > v1A ? '<span class="stat-arrow">▲</span>' : ''}</span>
+          </div>
+          <div class="versus-stat-row">
+            <span class="versus-stat-label">Cuerpo:</span>
+            <span class="versus-stat-val ${v2B > v2A ? 'is-better' : ''}">${v2B} ${v2B > v2A ? '<span class="stat-arrow">▲</span>' : ''}</span>
+          </div>
+          <div class="versus-stat-row">
+            <span class="versus-stat-label">Sexo:</span>
+            <span class="versus-stat-val ${v3B > v3A ? 'is-better' : ''}">${v3B} ${v3B > v3A ? '<span class="stat-arrow">▲</span>' : ''}</span>
+          </div>
+          <div class="versus-stat-row">
+            <span class="versus-stat-label">Tipo de cuerpo:</span>
+            <span class="versus-stat-val">${pB.cuerpo || '-'}</span>
+          </div>
+          <div class="versus-stat-row">
+            <span class="versus-stat-label">Color del cabello:</span>
+            <span class="versus-stat-val">${pB.cabello || '-'}</span>
+          </div>
         </div>
       </div>
     </div>

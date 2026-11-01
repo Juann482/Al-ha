@@ -116,6 +116,13 @@ async def security_headers_middleware(request: Request, call_next):
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+
+    # Prevenir que vistas privadas queden cacheadas en el navegador (evita acceso por historial/atrás)
+    content_type = response.headers.get("content-type", "").lower()
+    if "text/html" in content_type:
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0, private"
+        response.headers["Pragma"] = "no-cache"
+
     return response
 
 
@@ -354,6 +361,14 @@ def api_buscar_global(q: str = Query(default="", min_length=1)):
 
 @app.get("/personajes", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
 async def view_tablas(request: Request):
+    # Si la petición es API esperando JSON puro (sin navegación HTML)
+    if "application/json" in request.headers.get("accept", "") and "text/html" not in request.headers.get("accept", ""):
+        from src.services.personaje import obtener_todos_los_personajes_service
+        from src.transformers.personaje_transformer import transform_personajes
+        ranking = request.query_params.get("ranking", "false").lower() in ("true", "1")
+        personajes = obtener_todos_los_personajes_service()
+        return JSONResponse(content=transform_personajes(personajes, recalcular_puestos=ranking))
+
     usuario, redirect = check_web_auth(request)
     if redirect:
         return redirect
@@ -535,6 +550,7 @@ def get_galeria_media(
     page: int = Query(1, ge=1, description="Número de página"),
     per_page: int = Query(40, ge=1, le=100, description="Cantidad de elementos por lote"),
     q: Optional[str] = Query(None, description="Término de búsqueda opcional"),
+    seed: Optional[int] = Query(None, description="Semilla aleatoria para paginación consistente"),
 ):
     """
     Retorna la colección paginada de archivos multimedia dividida por:
@@ -545,7 +561,7 @@ def get_galeria_media(
     """
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
-    return obtener_media_galeria_service(category=category, page=page, per_page=per_page, search=q)
+    return obtener_media_galeria_service(category=category, page=page, per_page=per_page, search=q, seed=seed)
 
 
 @app.get("/login", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
@@ -556,14 +572,8 @@ async def view_login(
     mensaje: Optional[str] = Query(None),
     error: Optional[str] = Query(None),
 ):
-    # Si el usuario ya posee una sesión activa, redirigir al dashboard directamente
-    usuario = obtener_usuario_actual(request)
-    if usuario:
-        dest = validar_url_redireccion(next, default="/dashboard")
-        return RedirectResponse(url=dest, status_code=303)
-
     if templates:
-        return templates.TemplateResponse(
+        response = templates.TemplateResponse(
             request=request,
             name="login.html",
             context={
@@ -572,7 +582,11 @@ async def view_login(
                 "error": error,
             },
         )
-    return HTMLResponse("<h1>Login</h1><p>Motor de plantillas no disponible.</p>")
+        eliminar_cookie_sesion(response)
+        return response
+    response = HTMLResponse("<h1>Login</h1><p>Motor de plantillas no disponible.</p>")
+    eliminar_cookie_sesion(response)
+    return response
 
 
 @app.post("/login", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)
@@ -685,7 +699,7 @@ async def logout_view(request: Request):
 @app.get("/", tags=["Health"])
 def root(request: Request):
     if "text/html" in request.headers.get("accept", ""):
-        return RedirectResponse(url="/dashboard", status_code=302)
+        return RedirectResponse(url="/login", status_code=302)
     return {
         "mensaje": "Bienvenido a la API de Aléha",
         "version": "1.0.0",
@@ -742,10 +756,10 @@ Get_module_router = get_module_router
 if __name__ == "__main__":
     import uvicorn
 
-    host = os.getenv("HOST", "127.0.0.1")
+    host = os.getenv("HOST", "0.0.0.0")
     port = int(os.getenv("PORT", 8003))
     reload_mode = os.getenv("RELOAD", "True").lower() in ("true", "1", "yes")
 
-    print(f"[ALEHA] Iniciando servidor en http://127.0.0.1:{port}")
+    print(f"[ALEHA] Iniciando servidor en http://0.0.0.0:{port} (Red Local / Móvil)")
     uvicorn.run("main:app", host=host, port=port, reload=reload_mode)
 

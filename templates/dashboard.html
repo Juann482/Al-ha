@@ -663,8 +663,11 @@
       });
     });
 
-    // Actualización silenciosa periódica (cada 20 segundos)
-    setInterval(async () => {
+    // Actualización inteligente: solo cuando la pestaña esté activa y visible (Page Visibility API)
+    let ascensosPollTimer = null;
+
+    async function actualizarMetricasSilenciosas() {
+      if (document.hidden) return; // Evitar consumo si la pestaña está en segundo plano
       try {
         const res = await fetch('/api/ascensos?limit=16');
         if (!res.ok) return;
@@ -678,7 +681,31 @@
       } catch (e) {
         // Silencioso
       }
-    }, 20000);
+    }
+
+    function iniciarPollingAscensos() {
+      if (!ascensosPollTimer) {
+        ascensosPollTimer = setInterval(actualizarMetricasSilenciosas, 45000);
+      }
+    }
+
+    function detenerPollingAscensos() {
+      if (ascensosPollTimer) {
+        clearInterval(ascensosPollTimer);
+        ascensosPollTimer = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        detenerPollingAscensos();
+      } else {
+        actualizarMetricasSilenciosas();
+        iniciarPollingAscensos();
+      }
+    });
+
+    iniciarPollingAscensos();
   });
 </script>
 {% endblock %}

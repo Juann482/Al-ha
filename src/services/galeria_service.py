@@ -31,14 +31,15 @@ def obtener_media_galeria_service(
     page: int = 1,
     per_page: int = 40,
     search: Optional[str] = None,
+    seed: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Consulta paginada para la galería multimedia según la categoría solicitada:
     - 'personajes': Todos los personajes con sus retratos y puntajes.
     - 'juegos': Todos los juegos con sus portadas y calificaciones.
-    - 'destacados': Todos los momentos destacados (imágenes y videos) de los personajes.
+    - 'destacados': Todos los momentos destacados (imágenes y videos) de los personajes (orden aleatorio).
     - 'todos': Colección combinada de todas las categorías.
-    Soporta búsqueda opcional por texto (search / q).
+    Soporta búsqueda opcional por texto (search / q) y semilla aleatoria (seed) para paginación consistente.
     """
     page = max(1, page)
     per_page = max(1, min(100, per_page))
@@ -193,29 +194,54 @@ def obtener_media_galeria_service(
                             (pattern, pattern),
                         )
                         total_count = int(cur.fetchone()["c"] or 0)
-                        cur.execute(
-                            """
-                            SELECT d.id, d.categoria, d.imagen, d.tipo, d.personaje_id, p.nombre as personaje_nombre
-                            FROM destacados d
-                            LEFT JOIN personaje p ON d.personaje_id = p.id
-                            WHERE p.nombre LIKE %s OR d.categoria LIKE %s
-                            ORDER BY d.id DESC
-                            LIMIT %s OFFSET %s
-                            """,
-                            (pattern, pattern, per_page, offset),
-                        )
+                        if seed is not None:
+                            cur.execute(
+                                """
+                                SELECT d.id, d.categoria, d.imagen, d.tipo, d.personaje_id, p.nombre as personaje_nombre, p.imagen as personaje_imagen
+                                FROM destacados d
+                                LEFT JOIN personaje p ON d.personaje_id = p.id
+                                WHERE p.nombre LIKE %s OR d.categoria LIKE %s
+                                ORDER BY RAND(%s)
+                                LIMIT %s OFFSET %s
+                                """,
+                                (pattern, pattern, seed, per_page, offset),
+                            )
+                        else:
+                            cur.execute(
+                                """
+                                SELECT d.id, d.categoria, d.imagen, d.tipo, d.personaje_id, p.nombre as personaje_nombre, p.imagen as personaje_imagen
+                                FROM destacados d
+                                LEFT JOIN personaje p ON d.personaje_id = p.id
+                                WHERE p.nombre LIKE %s OR d.categoria LIKE %s
+                                ORDER BY RAND()
+                                LIMIT %s OFFSET %s
+                                """,
+                                (pattern, pattern, per_page, offset),
+                            )
                     else:
                         total_count = conteos["destacados"]
-                        cur.execute(
-                            """
-                            SELECT d.id, d.categoria, d.imagen, d.tipo, d.personaje_id, p.nombre as personaje_nombre
-                            FROM destacados d
-                            LEFT JOIN personaje p ON d.personaje_id = p.id
-                            ORDER BY d.id DESC
-                            LIMIT %s OFFSET %s
-                            """,
-                            (per_page, offset),
-                        )
+                        if seed is not None:
+                            cur.execute(
+                                """
+                                SELECT d.id, d.categoria, d.imagen, d.tipo, d.personaje_id, p.nombre as personaje_nombre, p.imagen as personaje_imagen
+                                FROM destacados d
+                                LEFT JOIN personaje p ON d.personaje_id = p.id
+                                ORDER BY RAND(%s)
+                                LIMIT %s OFFSET %s
+                                """,
+                                (seed, per_page, offset),
+                            )
+                        else:
+                            cur.execute(
+                                """
+                                SELECT d.id, d.categoria, d.imagen, d.tipo, d.personaje_id, p.nombre as personaje_nombre, p.imagen as personaje_imagen
+                                FROM destacados d
+                                LEFT JOIN personaje p ON d.personaje_id = p.id
+                                ORDER BY RAND()
+                                LIMIT %s OFFSET %s
+                                """,
+                                (per_page, offset),
+                            )
                     rows = cur.fetchall()
                     for r in rows:
                         img = (r.get("imagen") or "default.png").strip()
@@ -235,6 +261,7 @@ def obtener_media_galeria_service(
                             "badge": "Video" if is_video else "Destacado",
                             "puesto": r.get("id"),
                             "personaje_id": r.get("personaje_id"),
+                            "personaje_imagen": f"/imagenes/retratos/{r.get('personaje_imagen')}" if r.get("personaje_imagen") else None,
                         })
 
                 else:  # "todos"

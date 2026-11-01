@@ -14,6 +14,7 @@ let loading = false;
 let hasMore = true;
 let totalLoaded = 0;
 let totalServer = 0;
+let destacadosSeed = Math.floor(Math.random() * 1000000);
 
 const grid = document.getElementById('gallery-grid');
 const sentinel = document.getElementById('gallery-sentinel');
@@ -85,8 +86,14 @@ function renderItem(item) {
     ? `<button class="g-audio-btn" type="button" title="Activar/Silenciar sonido" aria-label="Audio"><i class="fa-solid fa-volume-xmark"></i></button>`
     : '';
   const mediaTag = isVideo
-    ? `<video src="${item.thumbnail_url}" muted preload="none" playsinline></video><span class="g-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>${audioBtnHtml}`
-    : `<img loading="lazy" src="${item.thumbnail_url}" alt="${item.title || ''}" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">`;
+    ? `<video src="${item.thumbnail_url}" muted preload="metadata" playsinline></video>
+       <span class="g-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+       <div class="g-video-loader" aria-hidden="true">
+         <span class="g-video-spinner"></span>
+         <span class="g-video-loader-text">Cargando...</span>
+       </div>
+       ${audioBtnHtml}`
+    : `<img loading="lazy" decoding="async" src="${item.thumbnail_url}" alt="${item.title || ''}" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">`;
 
   // Puesto y clasificación según puntaje (>=80 oro, >=60 plata, >=40 bronce)
   const puestoNum = (item.puesto !== null && item.puesto !== undefined && item.puesto !== '') ? item.puesto : null;
@@ -212,12 +219,17 @@ function renderItem(item) {
     `;
   }
 
-  div.addEventListener('click', () => openLightbox(item.url, item.type, item));
+  div.addEventListener('click', () => {
+    const allItems = Array.from(grid.querySelectorAll('.g-item'));
+    window._activeGalleryIndex = allItems.indexOf(div);
+    openLightbox(item.url, item.type, item);
+  });
 
   // Vista previa automática y control de audio al pasar el cursor (Hover Preview)
   if (isVideo) {
     const vid = div.querySelector('video');
     const audioBtn = div.querySelector('.g-audio-btn');
+    const loader = div.querySelector('.g-video-loader');
     if (vid) {
       if (audioBtn) {
         audioBtn.addEventListener('click', (e) => {
@@ -232,18 +244,48 @@ function renderItem(item) {
           }
         });
       }
+
       let hoverTimer = null;
-      div.addEventListener('mouseenter', () => {
-        clearTimeout(hoverTimer);
-        // Debounce de 120ms: si el usuario solo pasa el cursor de largo no descarga nada
-        hoverTimer = setTimeout(() => {
-          vid.loop = true;
-          const p = vid.play();
-          if (p !== undefined) p.catch(() => {});
-        }, 120);
+      let isHovered = false;
+      let hasLoaded = false;
+
+      const showLoader = () => {
+        if (!hasLoaded && loader && isHovered) loader.classList.add('is-visible');
+      };
+      const hideLoader = () => {
+        if (loader) loader.classList.remove('is-visible');
+      };
+
+      // SOLO se muestra una sola vez hasta que el video empiece a correr correctamente
+      vid.addEventListener('timeupdate', () => {
+        if (!hasLoaded && !vid.paused && vid.currentTime > 0.02) {
+          hasLoaded = true;
+          hideLoader();
+        }
       });
-      div.addEventListener('mouseleave', () => {
+
+      div.addEventListener('mouseenter', () => {
+        isHovered = true;
         clearTimeout(hoverTimer);
+        // Pequeño debounce de 80ms para no disparar peticiones al pasar el cursor de paso rápido
+        hoverTimer = setTimeout(() => {
+          if (!isHovered) return;
+          vid.loop = true;
+          // Solo mostrar cargando si todavía no se ha cargado por primera vez
+          if (!hasLoaded) {
+            showLoader();
+          }
+          const p = vid.play();
+          if (p !== undefined) {
+            p.catch(() => {});
+          }
+        }, 80);
+      });
+
+      div.addEventListener('mouseleave', () => {
+        isHovered = false;
+        clearTimeout(hoverTimer);
+        hideLoader();
         vid.pause();
         vid.muted = true;
         if (audioBtn) {
@@ -269,7 +311,8 @@ async function loadNextPage() {
 
   try {
     const qParam = searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : '';
-    const res = await fetch(`${API_URL}?page=${page}&per_page=${PER_PAGE}&category=${encodeURIComponent(category)}${qParam}&_t=${Date.now()}`, {
+    const seedParam = category === 'destacados' ? `&seed=${destacadosSeed}` : '';
+    const res = await fetch(`${API_URL}?page=${page}&per_page=${PER_PAGE}&category=${encodeURIComponent(category)}${qParam}${seedParam}&_t=${Date.now()}`, {
       cache: 'no-store'
     });
     const data = await res.json();
@@ -318,6 +361,9 @@ function resetAndLoad() {
   page = 1;
   hasMore = true;
   totalLoaded = 0;
+  if (category === 'destacados') {
+    destacadosSeed = Math.floor(Math.random() * 1000000);
+  }
   grid.innerHTML = '';
   if (grid) {
     grid.classList.toggle('mode-juegos', category === 'juegos');
@@ -422,6 +468,21 @@ document.querySelectorAll('#gallery-media-types .media-filter-btn').forEach(btn 
   });
 });
 
+// Barra de herramientas fija (Sticky Toolbar) al hacer scroll por la galería
+const galleryToolbar = document.querySelector('.gallery-toolbar');
+if (galleryToolbar) {
+  const updateToolbarSticky = () => {
+    const rect = galleryToolbar.getBoundingClientRect();
+    if (rect.top <= 61) {
+      galleryToolbar.classList.add('is-stuck');
+    } else {
+      galleryToolbar.classList.remove('is-stuck');
+    }
+  };
+  window.addEventListener('scroll', updateToolbarSticky, { passive: true });
+  updateToolbarSticky();
+}
+
 // Carga inicial
 resetAndLoad();
 
@@ -448,12 +509,31 @@ async function fetchDestacadosPersonaje(personajeId) {
   }
 }
 
+let lightboxAudioUnmuted = false;
+
 function setLightboxMainMedia(holder, mediaUrl, isVideo) {
   if (!holder) return;
+
+  // Pausar y limpiar video anterior para liberar recursos
+  const prevVid = holder.querySelector('video');
+  if (prevVid) {
+    try { prevVid.pause(); prevVid.removeAttribute('src'); prevVid.load(); } catch (_) {}
+  }
+
   if (isVideo) {
     holder.innerHTML = `
       <div class="lightbox-video-wrapper">
-        <video src="${mediaUrl}" autoplay loop muted playsinline></video>
+        <video src="${mediaUrl}" loop muted playsinline preload="auto"></video>
+        <div class="lightbox-video-loader" id="lightbox-video-loader">
+          <div class="lightbox-loader-spinner"></div>
+          <div class="lightbox-loader-text">Cargando video...</div>
+          <div class="lightbox-loader-bar-wrap">
+            <div class="lightbox-loader-bar"></div>
+          </div>
+        </div>
+        <button class="lightbox-audio-btn" type="button" title="Activar sonido" aria-label="Audio">
+          <i class="fa-solid fa-volume-xmark"></i>
+        </button>
         <button class="lightbox-fs-btn" type="button" title="Pantalla completa" aria-label="Pantalla completa">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
@@ -478,7 +558,116 @@ function setLightboxMainMedia(holder, mediaUrl, isVideo) {
   const vid = wrap ? wrap.querySelector('video') : null;
   const img = wrap ? wrap.querySelector('img') : null;
   const fsBtn = wrap ? wrap.querySelector('.lightbox-fs-btn') : null;
+  const audioBtn = wrap ? wrap.querySelector('.lightbox-audio-btn') : null;
   const activeClass = isVideo ? 'video-fullscreen-active' : 'image-fullscreen-active';
+
+  // Si el usuario ya estaba en pantalla completa, conservar el estado
+  const box = document.getElementById('lightbox');
+  if (box && (box.classList.contains('video-fullscreen-active') || box.classList.contains('image-fullscreen-active'))) {
+    box.classList.remove('video-fullscreen-active', 'image-fullscreen-active');
+    box.classList.add(activeClass);
+    if (fsBtn) {
+      fsBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+      </svg>`;
+      fsBtn.setAttribute('data-tooltip', 'Salir de pantalla completa');
+      fsBtn.setAttribute('aria-label', 'Salir de pantalla completa');
+    }
+  }
+
+  // Manejo de carga suave y sin lag para el video
+  if (isVideo && vid) {
+    if (lightboxAudioUnmuted) {
+      vid.muted = false;
+      if (audioBtn) {
+        audioBtn.classList.add('is-unmuted');
+        audioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+        audioBtn.title = 'Silenciar sonido';
+      }
+    }
+
+    const loader = wrap.querySelector('.lightbox-video-loader');
+    const bar = wrap.querySelector('.lightbox-loader-bar');
+    const textEl = wrap.querySelector('.lightbox-loader-text');
+
+    const updateBufferProgress = () => {
+      if (vid.duration && vid.buffered.length > 0) {
+        try {
+          const end = vid.buffered.end(vid.buffered.length - 1);
+          const pct = Math.min(100, Math.max(0, Math.round((end / vid.duration) * 100)));
+          if (bar) bar.style.width = `${pct}%`;
+          if (textEl && pct > 0 && pct < 100) {
+            textEl.textContent = `Cargando video... ${pct}%`;
+          }
+        } catch (_) {}
+      }
+    };
+
+    let hasLoaded = false;
+
+    const showLoader = (msg = 'Cargando video...') => {
+      if (!hasLoaded && loader) {
+        loader.classList.remove('is-hidden');
+        if (textEl && msg) textEl.textContent = msg;
+      }
+    };
+
+    const hideLoader = () => {
+      hasLoaded = true;
+      if (loader) loader.classList.add('is-hidden');
+    };
+
+    // Mostrar una sola vez al inicio hasta que el video empiece a correr
+    showLoader('Cargando video...');
+
+    vid.addEventListener('progress', () => {
+      if (!hasLoaded) updateBufferProgress();
+    });
+
+    // Se oculta UNA sola vez cuando el video empieza a correr correctamente y no vuelve a aparecer
+    vid.addEventListener('timeupdate', () => {
+      if (!hasLoaded && !vid.paused && !vid.seeking && vid.currentTime > 0.05) {
+        hideLoader();
+      }
+    });
+
+    // Iniciar reproducción
+    const p = vid.play();
+    if (p !== undefined) {
+      p.catch(() => {
+        // En caso de bloqueo por política de navegador al intentar con audio, silenciar y reintentar
+        vid.muted = true;
+        if (audioBtn) {
+          audioBtn.classList.remove('is-unmuted');
+          audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+          audioBtn.title = 'Activar sonido';
+        }
+        vid.play().catch(() => {});
+      });
+    }
+
+    vid.addEventListener('error', () => {
+      showLoader('No se pudo reproducir el video');
+      if (bar) bar.style.display = 'none';
+    });
+
+    if (audioBtn) {
+      audioBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        vid.muted = !vid.muted;
+        lightboxAudioUnmuted = !vid.muted;
+        if (!vid.muted) {
+          audioBtn.classList.add('is-unmuted');
+          audioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+          audioBtn.title = 'Silenciar sonido';
+        } else {
+          audioBtn.classList.remove('is-unmuted');
+          audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+          audioBtn.title = 'Activar sonido';
+        }
+      });
+    }
+  }
 
   if (wrap && fsBtn) {
     let fsTimer = null;
@@ -575,6 +764,47 @@ function setLightboxMainMedia(holder, mediaUrl, isVideo) {
 
 let activeLightboxToken = 0;
 
+function activateThumbCard(card, shouldScroll = true) {
+  if (!card) return;
+  const listEl = document.getElementById('lightbox-destacados-list');
+  if (listEl) {
+    listEl.querySelectorAll('.lightbox-thumb-card').forEach(c => c.classList.remove('is-active'));
+  }
+  card.classList.add('is-active');
+
+  const mediaUrl = card.dataset.mediaUrl;
+  const isVid = card.dataset.isVideo === 'true';
+  const tagLabel = card.dataset.tagLabel || '';
+  const charTitle = card.dataset.charTitle || '';
+
+  const holder = document.getElementById('lightbox-media');
+  setLightboxMainMedia(holder, mediaUrl, isVid);
+
+  const caption = document.getElementById('lightbox-caption');
+  if (caption) {
+    const subtitleHtml = tagLabel ? `<span>· ${escapeHtml(tagLabel)}</span>` : '';
+    caption.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:12px; flex-wrap:wrap;">
+        <div>
+          <strong>${escapeHtml(charTitle)}</strong> ${subtitleHtml}
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" class="lightbox-action-pill" onclick="copiarEnlaceDirecto('${mediaUrl}')" title="Copiar enlace al portapapeles">
+            <i class="fa-solid fa-link"></i> Copiar enlace
+          </button>
+          <button type="button" class="lightbox-action-pill" onclick="descargarArchivoDirecto('${mediaUrl}')" title="Descargar archivo">
+            <i class="fa-solid fa-download"></i> Descargar
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  if (shouldScroll) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+  }
+}
+
 async function openLightbox(url, type, context = null) {
   const box = document.getElementById('lightbox');
   const holder = document.getElementById('lightbox-media');
@@ -636,27 +866,48 @@ async function openLightbox(url, type, context = null) {
     if (destacados && destacados.length > 0) {
       box.classList.add('has-sidebar');
       if (countEl) countEl.textContent = destacados.length;
-      if (charNameEl) charNameEl.textContent = context.title || 'Personaje';
+
+      const charCleanName = (context && context.title)
+        ? context.title.replace(/\s*\([^)]*\)$/, '').trim()
+        : 'Personaje';
+      if (charNameEl) charNameEl.textContent = charCleanName;
 
       listEl.innerHTML = '';
 
-      // 1. Tarjeta para volver al retrato principal del personaje
-      const portraitCard = document.createElement('div');
-      portraitCard.className = 'lightbox-thumb-card is-active';
-      portraitCard.title = 'Retrato principal';
-      portraitCard.innerHTML = `
-        <img src="${url}" alt="Retrato principal">
-        <span class="lightbox-thumb-tag">Retrato</span>
-      `;
-      portraitCard.addEventListener('click', () => {
-        listEl.querySelectorAll('.lightbox-thumb-card').forEach(c => c.classList.remove('is-active'));
-        portraitCard.classList.add('is-active');
-        setLightboxMainMedia(holder, url, isVideo);
-        if (caption) {
-          caption.innerHTML = `<strong>${escapeHtml(context.title || '')}</strong> ${context.subtitle ? '<span>· ' + escapeHtml(context.subtitle) + '</span>' : ''}`;
-        }
-      });
-      listEl.appendChild(portraitCard);
+      // Determinar la imagen del retrato principal del personaje
+      const portraitImg = (context && context.personaje_imagen)
+        ? context.personaje_imagen
+        : (context && context.category === 'personajes' ? url : null);
+
+      let portraitCard = null;
+      let activeCard = null;
+
+      // 1. Tarjeta para volver al retrato principal del personaje (si existe retrato)
+      if (portraitImg) {
+        portraitCard = document.createElement('div');
+        portraitCard.className = 'lightbox-thumb-card';
+        portraitCard.title = 'Retrato principal';
+        portraitCard.setAttribute('tabindex', '0');
+        portraitCard.setAttribute('role', 'button');
+        portraitCard.dataset.mediaUrl = portraitImg;
+        portraitCard.dataset.isVideo = 'false';
+        portraitCard.dataset.tagLabel = 'Retrato';
+        portraitCard.dataset.charTitle = charCleanName;
+        portraitCard.innerHTML = `
+          <img src="${portraitImg}" alt="Retrato principal" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">
+          <span class="lightbox-thumb-tag">Retrato</span>
+        `;
+        portraitCard.addEventListener('click', () => {
+          activateThumbCard(portraitCard, false);
+        });
+        portraitCard.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            activateThumbCard(portraitCard, false);
+          }
+        });
+        listEl.appendChild(portraitCard);
+      }
 
       // 2. Tarjetas para cada destacado del personaje
       destacados.forEach(d => {
@@ -667,6 +918,13 @@ async function openLightbox(url, type, context = null) {
 
         card.className = 'lightbox-thumb-card';
         card.title = `${catLabel} (${isVid ? 'Video' : 'Imagen'})`;
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('role', 'button');
+        card.dataset.mediaUrl = mediaUrl;
+        card.dataset.isVideo = isVid ? 'true' : 'false';
+        card.dataset.tagLabel = catLabel;
+        card.dataset.charTitle = charCleanName;
+
         card.innerHTML = `
           ${isVid 
             ? `<video src="${mediaUrl}" muted preload="metadata"></video><span class="lightbox-thumb-video-icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>` 
@@ -675,11 +933,12 @@ async function openLightbox(url, type, context = null) {
         `;
 
         card.addEventListener('click', () => {
-          listEl.querySelectorAll('.lightbox-thumb-card').forEach(c => c.classList.remove('is-active'));
-          card.classList.add('is-active');
-          setLightboxMainMedia(holder, mediaUrl, isVid);
-          if (caption) {
-            caption.innerHTML = `<strong>${escapeHtml(context.title || '')}</strong> <span>· ${escapeHtml(catLabel)}</span>`;
+          activateThumbCard(card, false);
+        });
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            activateThumbCard(card, false);
           }
         });
 
@@ -705,8 +964,24 @@ async function openLightbox(url, type, context = null) {
           }
         }
 
+        // Si la URL principal coincide con este destacado, seleccionarlo como activo
+        if (mediaUrl === url) {
+          activeCard = card;
+        }
+
         listEl.appendChild(card);
       });
+
+      // Activar la tarjeta inicial y asegurar que esté en el área visible
+      if (activeCard) {
+        activeCard.classList.add('is-active');
+        setTimeout(() => activeCard.scrollIntoView({ behavior: 'auto', block: 'nearest' }), 60);
+      } else if (portraitCard) {
+        portraitCard.classList.add('is-active');
+      } else {
+        const firstCard = listEl.querySelector('.lightbox-thumb-card');
+        if (firstCard) firstCard.classList.add('is-active');
+      }
     } else {
       // Sin destacados: se mantiene centrado elegante sin barra lateral
       box.classList.remove('has-sidebar');
@@ -721,6 +996,8 @@ function closeLightbox(e, force = false) {
   const holder = document.getElementById('lightbox-media');
   const listEl = document.getElementById('lightbox-destacados-list');
   activeLightboxToken++;
+  lightboxAudioUnmuted = false;
+
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     try {
       if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
@@ -728,7 +1005,7 @@ function closeLightbox(e, force = false) {
     } catch (_) {}
   }
   if (!box) return;
-  box.classList.remove('open', 'has-sidebar', 'video-fullscreen-active');
+  box.classList.remove('open', 'has-sidebar', 'video-fullscreen-active', 'image-fullscreen-active');
   if (holder) {
     const vid = holder.querySelector('video');
     if (vid) {
@@ -742,11 +1019,17 @@ function closeLightbox(e, force = false) {
 window.openLightbox = openLightbox;
 window.closeLightbox = closeLightbox;
 
+// -----------------------------------------------------------------------------
+// Controlador de Atajos de Teclado (Escape, Espacio, M, F y Flechas de Navegación)
+// -----------------------------------------------------------------------------
 document.addEventListener('keydown', e => {
+  const box = document.getElementById('lightbox');
+  if (!box || !box.classList.contains('open')) return;
+
+  // ESC: salir de pantalla completa o cerrar visor
   if (e.key === 'Escape') {
-    const box = document.getElementById('lightbox');
-    if (box && box.classList.contains('video-fullscreen-active')) {
-      box.classList.remove('video-fullscreen-active');
+    if (box.classList.contains('video-fullscreen-active') || box.classList.contains('image-fullscreen-active')) {
+      box.classList.remove('video-fullscreen-active', 'image-fullscreen-active');
       if (document.fullscreenElement || document.webkitFullscreenElement) {
         try {
           if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
@@ -756,5 +1039,130 @@ document.addEventListener('keydown', e => {
       return;
     }
     closeLightbox(null, true);
+    return;
+  }
+
+  // Si el usuario está enfocado en un campo de texto o formulario, no intervenir
+  const activeEl = document.activeElement;
+  if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) {
+    return;
+  }
+
+  // Barra espaciadora: Reproducir o Pausar el video actual
+  if (e.key === ' ' || e.code === 'Space') {
+    const vid = box.querySelector('#lightbox-media video');
+    if (vid) {
+      e.preventDefault();
+      if (vid.paused) {
+        vid.play().catch(() => {});
+      } else {
+        vid.pause();
+      }
+    }
+    return;
+  }
+
+  // Tecla 'M' o 'm': Activar o silenciar audio del video
+  if (e.key === 'm' || e.key === 'M') {
+    const audioBtn = box.querySelector('.lightbox-audio-btn');
+    if (audioBtn) {
+      e.preventDefault();
+      audioBtn.click();
+    }
+    return;
+  }
+
+  // Tecla 'F' o 'f': Alternar pantalla completa
+  if (e.key === 'f' || e.key === 'F') {
+    const fsBtn = box.querySelector('.lightbox-fs-btn');
+    if (fsBtn) {
+      e.preventDefault();
+      fsBtn.click();
+    }
+    return;
+  }
+
+  // Navegación con Flechas del Teclado
+  const arrowKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+  if (!arrowKeys.includes(e.key)) return;
+
+  // CASO 1: Visor con barra lateral de momentos destacados (Sidebar activo)
+  if (box.classList.contains('has-sidebar')) {
+    const listEl = document.getElementById('lightbox-destacados-list');
+    if (!listEl) return;
+    const cards = Array.from(listEl.querySelectorAll('.lightbox-thumb-card'));
+    if (cards.length === 0) return;
+
+    e.preventDefault();
+
+    let currentIdx = cards.findIndex(c => c.classList.contains('is-active'));
+    if (currentIdx === -1) currentIdx = 0;
+
+    // Detectar dinámicamente columnas de la cuadrícula (2 columnas en escritorio, 1 en móvil)
+    let cols = 1;
+    try {
+      const comp = window.getComputedStyle(listEl);
+      if (comp.display === 'grid') {
+        const gtc = comp.gridTemplateColumns;
+        if (gtc && gtc !== 'none') {
+          const parts = gtc.trim().split(/\s+/).filter(Boolean);
+          if (parts.length > 0) cols = parts.length;
+        }
+      }
+    } catch (_) {
+      cols = 2;
+    }
+
+    let newIndex = currentIdx;
+
+    if (e.key === 'ArrowRight') {
+      // Avanzar al siguiente destacado (cicla al inicio si llega al final)
+      newIndex = (currentIdx + 1) % cards.length;
+    } else if (e.key === 'ArrowLeft') {
+      // Retroceder al destacado anterior (cicla al final si está en el primero)
+      newIndex = (currentIdx - 1 + cards.length) % cards.length;
+    } else if (e.key === 'ArrowDown') {
+      // Mover hacia abajo en la cuadrícula
+      if (cols > 1) {
+        if (currentIdx + cols < cards.length) {
+          newIndex = currentIdx + cols;
+        } else if (currentIdx < cards.length - 1) {
+          newIndex = cards.length - 1;
+        }
+      } else {
+        newIndex = (currentIdx + 1) % cards.length;
+      }
+    } else if (e.key === 'ArrowUp') {
+      // Mover hacia arriba en la cuadrícula
+      if (cols > 1) {
+        if (currentIdx - cols >= 0) {
+          newIndex = currentIdx - cols;
+        }
+      } else {
+        newIndex = (currentIdx - 1 + cards.length) % cards.length;
+      }
+    }
+
+    if (newIndex !== currentIdx && cards[newIndex]) {
+      activateThumbCard(cards[newIndex], true);
+    }
+    return;
+  }
+
+  // CASO 2: Visor estándar sin barra lateral (navegar elementos de la galería general)
+  const gridCards = Array.from(document.querySelectorAll('#gallery-grid .g-item'));
+  if (gridCards.length > 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault();
+    if (typeof window._activeGalleryIndex === 'number' && window._activeGalleryIndex >= 0) {
+      let nextGridIdx = window._activeGalleryIndex;
+      if (e.key === 'ArrowRight') {
+        nextGridIdx = Math.min(gridCards.length - 1, window._activeGalleryIndex + 1);
+      } else if (e.key === 'ArrowLeft') {
+        nextGridIdx = Math.max(0, window._activeGalleryIndex - 1);
+      }
+      if (nextGridIdx !== window._activeGalleryIndex && gridCards[nextGridIdx]) {
+        gridCards[nextGridIdx].click();
+      }
+    }
   }
 });

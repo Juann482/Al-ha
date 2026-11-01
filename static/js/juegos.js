@@ -24,8 +24,12 @@
     const startIdx = (currentPage - 1) * actualPageSize;
     const endIdx = pageSize === 'all' ? totalItems : Math.min(startIdx + actualPageSize, totalItems);
 
-    // Ocultar todas las filas
-    allRows.forEach(r => r.style.display = 'none');
+    // Ocultar únicamente las filas que estaban visibles para evitar repintado innecesario
+    allRows.forEach(r => {
+      if (r.style.display !== 'none') {
+        r.style.display = 'none';
+      }
+    });
 
     // Mostrar únicamente las filas de la página activa
     for (let i = startIdx; i < endIdx; i++) {
@@ -152,17 +156,21 @@
     return pages;
   }
 
-  // Filtrado en vivo por texto
+  // Filtrado en vivo por texto con debounce suave
+  let juegosSearchDebounce = null;
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
       const q = e.target.value.toLowerCase().trim();
-      if (!q) {
-        filteredRows = allRows.slice();
-      } else {
-        filteredRows = allRows.filter(r => (r.dataset.name || '').includes(q));
-      }
-      currentPage = 1;
-      renderPagination();
+      clearTimeout(juegosSearchDebounce);
+      juegosSearchDebounce = setTimeout(() => {
+        if (!q) {
+          filteredRows = allRows.slice();
+        } else {
+          filteredRows = allRows.filter(r => (r.dataset.name || '').includes(q));
+        }
+        currentPage = 1;
+        renderPagination();
+      }, 60);
     });
   }
 
@@ -216,8 +224,10 @@
         }
       });
 
-      filteredRows.forEach(r => tableBody.appendChild(r));
-      allRows = Array.from(tableBody.querySelectorAll('tr'));
+      const fragment = document.createDocumentFragment();
+      filteredRows.forEach(r => fragment.appendChild(r));
+      tableBody.appendChild(fragment);
+      allRows = Array.from(tableBody.children);
       renderPagination();
     });
   });
@@ -294,9 +304,12 @@
           const pts = parseFloat(p.total || 0);
           const puestoClass = pts >= 80 ? 'puesto-oro' : pts >= 60 ? 'puesto-plata' : pts >= 40 ? 'puesto-bronce' : 'puesto-normal';
           const charName = escapeHtml(p.nombre);
-          const cleanDesc = (!p.caracteristica || p.caracteristica.includes('Sin descripci') || p.caracteristica.includes('Ã')) 
-            ? 'Sin descripción' 
-            : escapeHtml(p.caracteristica);
+          const hasDesc = p.caracteristica && 
+            !p.caracteristica.includes('Sin descripci') && 
+            !p.caracteristica.includes('Ã') && 
+            p.caracteristica.trim() !== '' && 
+            p.caracteristica.trim() !== '-';
+          const cleanDesc = hasDesc ? escapeHtml(p.caracteristica) : '';
           const starsHtml = getStarsHtml(pts);
 
           listHtml += `
@@ -333,8 +346,8 @@
                   <div class="modal-char-stars" data-tooltip="Calificación: ${p.total} pts">
                     ${starsHtml}
                   </div>
+                  ${cleanDesc ? `<div class="modal-char-desc">${cleanDesc}</div>` : ''}
                 </div>
-                <div class="modal-char-desc">${cleanDesc}</div>
                 <div class="modal-char-metrics">
                   <span class="modal-char-score">${p.total} pts</span>
                   <span class="modal-char-v-pill">V1: <strong>${p.valor1 || 0}%</strong></span>

@@ -166,14 +166,12 @@ def fijar_cookie_sesion(
     remember: bool = False
 ) -> None:
     """
-    Configura la cookie HTTP con flags estrictos de seguridad.
+    Configura la cookie HTTP como cookie de sesión del navegador (Session Cookie).
+    Se destruye automáticamente al cerrar el navegador para evitar accesos indebidos en el equipo.
     """
-    max_age = (REMEMBER_EXPIRE_MINUTES if remember else DEFAULT_EXPIRE_MINUTES) * 60
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
-        max_age=max_age,
-        expires=max_age,
         path="/",
         httponly=COOKIE_HTTPONLY,
         samesite=COOKIE_SAMESITE,

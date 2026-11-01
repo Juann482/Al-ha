@@ -23,9 +23,9 @@ if exist ".venv\Scripts\python.exe" (
 netstat -ano | findstr :8003 | findstr LISTENING >nul
 if %errorlevel% equ 0 (
     echo.
-    echo  [INFO] El servidor ya se encuentra en ejecucion en http://localhost:8003/login
+    echo  [INFO] El servidor ya se encuentra en ejecucion en http://127.0.0.1:8003/login
     echo  [INFO] Abriendo Aleha en tu navegador predeterminado...
-    start "" "http://localhost:8003/login"
+    start "" "http://127.0.0.1:8003/login"
     goto menu_opciones
 )
 

@@ -9,6 +9,10 @@
   const totalCountEl = document.getElementById('total-count');
 
   let allRows = tableBody ? Array.from(tableBody.querySelectorAll('tr')) : [];
+  // Cachear texto de búsqueda una sola vez para evitar leer textContent en cada pulsación
+  allRows.forEach(r => {
+    r._searchText = ((r.dataset.name || '') + ' ' + (r.dataset.juego || '') + ' ' + (r.textContent || '')).toLowerCase();
+  });
   let filteredRows = allRows.slice();
   let currentPage = 1;
   let pageSize = 25;
@@ -24,8 +28,12 @@
     const startIdx = (currentPage - 1) * actualPageSize;
     const endIdx = pageSize === 'all' ? totalItems : Math.min(startIdx + actualPageSize, totalItems);
 
-    // Ocultar todas las filas
-    allRows.forEach(r => r.style.display = 'none');
+    // Ocultar únicamente las filas que estaban visibles para evitar repintado innecesario de 360 elementos
+    allRows.forEach(r => {
+      if (r.style.display !== 'none') {
+        r.style.display = 'none';
+      }
+    });
 
     // Mostrar únicamente las filas de la página activa
     for (let i = startIdx; i < endIdx; i++) {
@@ -161,16 +169,23 @@
     }
   }
 
+  let tableSearchDebounceTimer = null;
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
       const q = e.target.value.toLowerCase().trim();
+      const qNorm = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       actualizarBotonLimpiarBusqueda();
-      filteredRows = allRows.filter(r => {
-        const text = (r.dataset.name || '') + ' ' + (r.dataset.juego || '') + ' ' + (r.textContent || '').toLowerCase();
-        return !q || text.includes(q);
-      });
-      currentPage = 1;
-      renderPagination();
+
+      clearTimeout(tableSearchDebounceTimer);
+      tableSearchDebounceTimer = setTimeout(() => {
+        filteredRows = allRows.filter(r => {
+          if (!q) return true;
+          const text = r._searchText || ((r.dataset.name || '') + ' ' + (r.dataset.juego || '') + ' ' + (r.textContent || '')).toLowerCase();
+          return text.includes(q) || text.includes(qNorm);
+        });
+        currentPage = 1;
+        renderPagination();
+      }, 50);
     });
     actualizarBotonLimpiarBusqueda();
   }
@@ -271,9 +286,11 @@
       }
     });
 
-    // Reordenar en el DOM
-    filteredRows.forEach(r => tableBody.appendChild(r));
-    allRows = Array.from(tableBody.querySelectorAll('tr'));
+    // Reordenar en el DOM en un solo paso mediante DocumentFragment
+    const fragment = document.createDocumentFragment();
+    filteredRows.forEach(r => fragment.appendChild(r));
+    tableBody.appendChild(fragment);
+    allRows = Array.from(tableBody.children);
     renderPagination();
   }
 
@@ -454,7 +471,7 @@
       return;
     }
 
-    if (toolbarEl) toolbarEl.style.display = 'flex';
+    if (toolbarEl) toolbarEl.style.display = '';
 
     const counts = {
       'todas': activeDestacadosList.length,
@@ -592,8 +609,12 @@
             <i class="fa-solid fa-trash"></i>
           </button>
           ${isVideo ? `
-            <video src="${imgUrl}" muted preload="none" loop playsinline></video>
+            <video src="${imgUrl}" muted preload="metadata" loop playsinline></video>
             <div class="modal-destacado-play"><i class="fa-solid fa-play"></i></div>
+            <div class="modal-video-loader" aria-hidden="true">
+              <span class="modal-video-spinner"></span>
+              <span class="modal-video-loader-text">Cargando...</span>
+            </div>
             <button class="modal-destacado-audio-btn" type="button" title="Activar/Silenciar sonido" aria-label="Audio">
               <i class="fa-solid fa-volume-xmark"></i>
             </button>
@@ -610,6 +631,7 @@
     bodyEl.querySelectorAll('.modal-destacado-item').forEach(card => {
       const vid = card.querySelector('video');
       const audioBtn = card.querySelector('.modal-destacado-audio-btn');
+      const loader = card.querySelector('.modal-video-loader');
       if (vid) {
         if (audioBtn) {
           audioBtn.addEventListener('click', (e) => {
@@ -625,16 +647,44 @@
           });
         }
         let modalHoverTimer = null;
+        let isHovered = false;
+        let hasLoaded = false;
+
+        const showLoader = () => {
+          if (!hasLoaded && loader && isHovered) loader.classList.add('is-visible');
+        };
+        const hideLoader = () => {
+          if (loader) loader.classList.remove('is-visible');
+        };
+
+        // SOLO se muestra una sola vez hasta que el video empiece a correr correctamente
+        vid.addEventListener('timeupdate', () => {
+          if (!hasLoaded && isHovered && !vid.paused && vid.currentTime > 0.02) {
+            hasLoaded = true;
+            hideLoader();
+          }
+        });
+
         card.addEventListener('mouseenter', () => {
+          isHovered = true;
           clearTimeout(modalHoverTimer);
           modalHoverTimer = setTimeout(() => {
+            if (!isHovered) return;
             vid.loop = true;
+            if (!hasLoaded) {
+              showLoader();
+            }
             const p = vid.play();
-            if (p !== undefined) p.catch(() => {});
-          }, 120);
+            if (p !== undefined) {
+              p.catch(() => {});
+            }
+          }, 80);
         });
+
         card.addEventListener('mouseleave', () => {
+          isHovered = false;
           clearTimeout(modalHoverTimer);
+          hideLoader();
           vid.pause();
           vid.muted = true;
           if (audioBtn) {

@@ -104,7 +104,12 @@
           <span class="lightbox-sidebar-title">Destacados</span>
           <span class="lightbox-destacados-count" id="lightbox-destacados-count">0</span>
         </div>
-        <span class="lightbox-char-name" id="lightbox-char-name"></span>
+        <div class="lightbox-sidebar-subrow">
+          <span class="lightbox-char-name" id="lightbox-char-name"></span>
+          <span class="lightbox-keyboard-hint" title="Navega entre destacados con las flechas del teclado (← ↑ ↓ →)">
+            <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>
+          </span>
+        </div>
       </div>
       <div class="lightbox-destacados-list" id="lightbox-destacados-list">
         <!-- Miniaturas cargadas dinámicamente -->
@@ -115,5 +120,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', path='js/gallery.js') }}?v=8"></script>
+<script src="{{ url_for('static', path='js/gallery.js') }}?v=11"></script>
 {% endblock %}
