@@ -1,5 +1,5 @@
 from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, status, UploadFile, File, Form
+from fastapi import APIRouter, status, UploadFile, File, Form, Response
 from src.schemas import DestacadoInput, DestacadoUpdate
 from src.services import (
     crear_destacado_service,
@@ -10,6 +10,7 @@ from src.services import (
     actualizar_destacado_service,
     actualizar_destacado_con_archivo_service,
     eliminar_destacado_service,
+    descargar_pack_destacados_personaje_service,
 )
 from src.transformers import transform_destacado, transform_destacados
 
@@ -96,6 +97,19 @@ def listar_destacados_por_personaje(personaje_id: int):
     """
     destacados = obtener_destacados_por_personaje_service(personaje_id)
     return transform_destacados(destacados)
+
+
+@router.get("/personaje/{personaje_id}/descargar-pack")
+def descargar_pack_destacados_personaje(personaje_id: int):
+    """
+    Descarga en un archivo comprimido .ZIP todos los elementos destacados y el retrato del personaje indicado.
+    """
+    zip_bytes, filename = descargar_pack_destacados_personaje_service(personaje_id)
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
 
 
 @router.patch("/{destacado_id}", status_code=status.HTTP_200_OK)

@@ -38,6 +38,7 @@ from .destacado import (
     actualizar_destacado_service,
     actualizar_destacado_con_archivo_service,
     eliminar_destacado_service,
+    descargar_pack_destacados_personaje_service,
 )
 
 __all__ = [
@@ -78,4 +79,5 @@ __all__ = [
     "actualizar_destacado_service",
     "actualizar_destacado_con_archivo_service",
     "eliminar_destacado_service",
+    "descargar_pack_destacados_personaje_service",
 ]

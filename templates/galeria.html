@@ -46,6 +46,11 @@
       <button class="chip" data-value="todos">
         Todos {% if conteos and conteos.todos %}({{ conteos.todos }}){% endif %}
       </button>
+
+      <button class="chip chip-favoritos" data-value="favoritos" id="chip-favoritos">
+        <i class="fa-solid fa-heart" style="color:#f43f5e; margin-right:5px; font-size:12px;"></i>
+        Mis Favoritos <span class="fav-count-pill" id="gallery-fav-count" style="display:none;">0</span>
+      </button>
     </div>
 
     <!-- Filtro de Tipo de Medio (Todos, Videos, Imágenes) -->
@@ -80,6 +85,13 @@
   <!-- Rejilla y centinela para scroll infinito gestionado por gallery.js -->
   <div class="g-grid" id="gallery-grid"></div>
   <div class="g-sentinel" id="gallery-sentinel"></div>
+
+  <!-- Botón flotante para volver arriba (Scroll to top) -->
+  <button id="gallery-scroll-top" class="gallery-scroll-top-btn" type="button" aria-label="Volver arriba" title="Volver al inicio">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+  </button>
 </section>
 {% endblock %}
 
@@ -92,8 +104,21 @@
   </button>
   <div class="lightbox-container" id="lightbox-container" onclick="event.stopPropagation()">
     <div class="lightbox-main" id="lightbox-main">
+      <!-- Flechas flotantes de navegación (Anterior / Siguiente) -->
+      <button class="lightbox-nav-btn lightbox-nav-prev" id="lightbox-nav-prev" type="button" aria-label="Elemento anterior" title="Anterior (←)">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
       <div id="lightbox-media"></div>
       <div class="lightbox-caption" id="lightbox-caption"></div>
+
+      <button class="lightbox-nav-btn lightbox-nav-next" id="lightbox-nav-next" type="button" aria-label="Elemento siguiente" title="Siguiente (→)">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
     </div>
     <aside class="lightbox-sidebar" id="lightbox-sidebar">
       <div class="lightbox-sidebar-header">
@@ -106,6 +131,12 @@
         </div>
         <div class="lightbox-sidebar-subrow">
           <span class="lightbox-char-name" id="lightbox-char-name"></span>
+          <button type="button" class="lightbox-char-info-btn" id="lightbox-char-info-btn" title="Ver ficha técnica completa del personaje" style="display:none;">
+            <i class="fa-solid fa-id-card-clip"></i> <span>Ficha</span>
+          </button>
+          <button type="button" class="lightbox-pack-btn" id="lightbox-pack-btn" title="Descargar todos los destacados de este personaje en un archivo comprimido .ZIP" style="display:none;">
+            <i class="fa-solid fa-file-zipper"></i> <span>Pack ZIP</span>
+          </button>
           <span class="lightbox-keyboard-hint" title="Navega entre destacados con las flechas del teclado (← ↑ ↓ →)">
             <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>
           </span>
@@ -117,8 +148,109 @@
     </aside>
   </div>
 </div>
+
+<!-- Modal de Ficha Técnica del Personaje (Acceso directo desde Lightbox y Galería) -->
+<div class="modal-overlay" id="modal-char-ficha" onclick="cerrarFichaPersonaje(event)" style="z-index: 100050; display: none;">
+  <div class="modal-box" onclick="event.stopPropagation()" style="max-width: 520px;">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-id-card-clip" style="color: #6366f1; margin-right: 8px;"></i>
+        <span>Ficha del Personaje</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarFichaPersonaje()" aria-label="Cerrar ficha">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-char-ficha-body">
+      <!-- Encabezado con Retrato y Datos Principales -->
+      <div style="display:flex; gap:16px; align-items:center; margin-bottom:16px;">
+        <img 
+          id="char-f-img" 
+          src="/imagenes/retratos/default.png" 
+          alt="Retrato" 
+          style="width:84px; height:84px; border-radius:12px; object-fit:cover; border:2px solid var(--border-2); background:#18181b;"
+        >
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+            <div id="char-f-puesto" class="tbl-puesto-badge puesto-oro" style="padding: 2px 8px; border-radius: 6px; font-weight: 800; font-size: 13px;">
+              #1
+            </div>
+            <h2 id="char-f-name" style="margin:0; font-size:19px; font-weight:700; color:var(--text-1); line-height:1.2;"></h2>
+          </div>
+          <p id="char-f-desc" style="margin:0 0 6px; font-size:12.5px; color:var(--text-3); line-height:1.4;"></p>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="char-f-game" class="tbl-game-pill" style="font-size:11.5px; padding:3px 8px; background:rgba(255,255,255,0.06); border-radius:6px; color:var(--text-2);">
+              <i class="fa-solid fa-gamepad" style="margin-right:4px;"></i><span></span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Métricas y Valores Ponderados -->
+      <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:10px; padding:12px 14px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span style="font-size:11px; font-weight:600; color:var(--text-2); text-transform:uppercase; letter-spacing:0.04em;">Puntuación General</span>
+          <div style="display:flex; align-items:center; gap:4px;">
+            <span id="char-f-total" style="font-size:18px; font-weight:800; color:var(--text-1);">0.00</span>
+            <span style="font-size:11px; color:var(--text-3);">pts</span>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; text-align:center;">
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:6px 4px;">
+            <div style="font-size:10px; color:var(--text-3); margin-bottom:2px;">Calidad (20%)</div>
+            <div id="char-f-v1" style="font-size:13.5px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:6px 4px;">
+            <div style="font-size:10px; color:var(--text-3); margin-bottom:2px;">Cuerpo (35%)</div>
+            <div id="char-f-v2" style="font-size:13.5px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:6px 4px;">
+            <div style="font-size:10px; color:var(--text-3); margin-bottom:2px;">Sexo (45%)</div>
+            <div id="char-f-v3" style="font-size:13.5px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atributos Físicos -->
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; font-size:12px; margin-bottom:14px;">
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
+          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Cuerpo</span>
+          <strong id="char-f-cuerpo" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
+          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Cabello</span>
+          <strong id="char-f-cabello" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
+          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Piel</span>
+          <strong id="char-f-piel" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
+          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Tamaño</span>
+          <strong id="char-f-tamano" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
+          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Tetas</span>
+          <strong id="char-f-tetas" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
+          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Culo</span>
+          <strong id="char-f-culo" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+      </div>
+
+      <!-- Acciones Rápidas -->
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-ghost" onclick="cerrarFichaPersonaje()">Cerrar</button>
+        <a id="char-f-link-tabla" href="/personajes" class="btn btn-primary" style="font-size:12.5px;">
+          <i class="fa-solid fa-arrow-up-right-from-square" style="margin-right:4px;"></i> Ver en tabla
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', path='js/gallery.js') }}?v=11"></script>
+<script src="{{ url_for('static', path='js/gallery.js') }}?v=16"></script>
 {% endblock %}

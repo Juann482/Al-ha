@@ -21,11 +21,104 @@ const sentinel = document.getElementById('gallery-sentinel');
 const counterEl = document.getElementById('gallery-counter');
 const descEl = document.getElementById('gallery-desc');
 
+// -----------------------------------------------------------------------------
+// Gestor de Favoritos en LocalStorage
+// -----------------------------------------------------------------------------
+const FAVORITOS_KEY = 'aleha_galeria_favoritos_v1';
+
+function getFavoritos() {
+  try {
+    const raw = localStorage.getItem(FAVORITOS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    console.error('Error al leer favoritos de localStorage:', e);
+    return {};
+  }
+}
+
+function saveFavoritos(favs) {
+  try {
+    localStorage.setItem(FAVORITOS_KEY, JSON.stringify(favs));
+  } catch (e) {
+    console.error('Error al guardar favoritos en localStorage:', e);
+  }
+}
+
+function isFavorito(id) {
+  if (!id) return false;
+  const favs = getFavoritos();
+  return Boolean(favs[id]);
+}
+
+function updateFavCounters() {
+  const favs = getFavoritos();
+  const count = Object.keys(favs).length;
+  const pill = document.getElementById('gallery-fav-count');
+  if (pill) {
+    if (count > 0) {
+      pill.textContent = count;
+      pill.style.display = 'inline-flex';
+    } else {
+      pill.style.display = 'none';
+    }
+  }
+}
+
+function updateFavoriteVisuals(itemId, isFav) {
+  document.querySelectorAll(`.g-fav-btn[data-fav-id="${itemId}"]`).forEach(btn => {
+    btn.classList.toggle('is-favorite', isFav);
+    btn.innerHTML = `<i class="fa-${isFav ? 'solid' : 'regular'} fa-heart"></i>`;
+    btn.title = isFav ? 'Quitar de favoritos' : 'Guardar en mis favoritos';
+  });
+  updateFavCounters();
+}
+
+function toggleFavorito(item) {
+  if (!item || !item.id) return false;
+  const favs = getFavoritos();
+  const id = item.id;
+  let isNowFav = false;
+  if (favs[id]) {
+    delete favs[id];
+    isNowFav = false;
+  } else {
+    favs[id] = {
+      id: item.id,
+      url: item.url || item.thumbnail_url,
+      thumbnail_url: item.thumbnail_url || item.url,
+      type: item.type || 'image',
+      title: item.title || '',
+      subtitle: item.subtitle || '',
+      meta: item.meta || '',
+      category: item.category || 'destacados',
+      badge: item.badge || '',
+      puesto: item.puesto || null,
+      puntos: item.puntos || null,
+      calificacion: item.calificacion || null,
+      correo: item.correo || null,
+      cant_personajes: item.cant_personajes || null,
+      top_personaje: item.top_personaje || null,
+      top_puntos: item.top_puntos || null,
+      personaje_id: item.personaje_id || null,
+      saved_at: Date.now()
+    };
+    isNowFav = true;
+  }
+  saveFavoritos(favs);
+  updateFavCounters();
+  return isNowFav;
+}
+
+window.isFavorito = isFavorito;
+window.toggleFavorito = toggleFavorito;
+window.updateFavCounters = updateFavCounters;
+
 const descripciones = {
   personajes: 'Mostrando todos los personajes con sus retratos y puntajes.',
   juegos: 'Mostrando todos los juegos con sus portadas y calificaciones.',
   destacados: 'Mostrando fotos, poses y videos destacados de personajes.',
-  todos: 'Mostrando toda la colección multimedia combinada.'
+  todos: 'Mostrando toda la colección multimedia combinada.',
+  favoritos: 'Tus personajes, juegos y momentos destacados guardados.'
 };
 
 function escapeHtml(str) {
@@ -41,13 +134,15 @@ function escapeHtml(str) {
 function actualizarEncabezado() {
   if (descEl) {
     if (searchQuery) {
-      descEl.innerHTML = `Resultados para «<strong>${escapeHtml(searchQuery)}</strong>» en categoría <em>${category}</em>.`;
+      descEl.innerHTML = `Resultados para «<strong>${escapeHtml(searchQuery)}</strong>» en categoría <em>${category === 'favoritos' ? 'Mis Favoritos' : category}</em>.`;
     } else if (descripciones[category]) {
       descEl.textContent = descripciones[category];
     }
   }
   if (counterEl) {
-    if (loading && totalLoaded === 0) {
+    if (category === 'favoritos') {
+      counterEl.textContent = `${totalLoaded} ${totalLoaded === 1 ? 'favorito guardado' : 'favoritos guardados'}`;
+    } else if (loading && totalLoaded === 0) {
       counterEl.textContent = searchQuery ? 'Buscando...' : 'Cargando elementos...';
     } else {
       counterEl.textContent = searchQuery
@@ -135,6 +230,16 @@ function renderItem(item) {
     puestoBadge = `<span class="g-puesto-badge ${rankClass}" title="${titleTooltip}">${MEDAL_SVG}<span>#${puestoNum}</span></span>`;
   }
 
+  // Identificador único y estado de favorito
+  const itemId = item.id || `item-${Math.random().toString(36).substring(2, 9)}`;
+  item.id = itemId;
+  const isFav = isFavorito(itemId);
+  const favBtnHtml = `
+    <button type="button" class="g-fav-btn ${isFav ? 'is-favorite' : ''}" data-fav-id="${escapeHtml(itemId)}" title="${isFav ? 'Quitar de favoritos' : 'Guardar en mis favoritos'}" aria-label="Favorito">
+      <i class="fa-${isFav ? 'solid' : 'regular'} fa-heart"></i>
+    </button>
+  `;
+
   div.className = `g-item ${isJuego ? 'is-juego' : ''} ${rankClass}`;
 
   if (isJuego) {
@@ -159,6 +264,7 @@ function renderItem(item) {
         ${mediaTag}
         ${puestoBadge}
         ${ratingBadge}
+        ${favBtnHtml}
       </div>
       <div class="g-game-info">
         <h4 class="g-game-title" title="${item.title || ''}">${item.title || 'Sin título'}</h4>
@@ -209,6 +315,7 @@ function renderItem(item) {
     div.innerHTML = `
       ${mediaTag}
       ${puestoBadge}
+      ${favBtnHtml}
       <div class="g-overlay">
         <div>
           ${badgeHtml}
@@ -217,6 +324,25 @@ function renderItem(item) {
         </div>
       </div>
     `;
+  }
+
+  // Manejador del botón de favorito en la tarjeta
+  const favBtn = div.querySelector('.g-fav-btn');
+  if (favBtn) {
+    favBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const nowFav = toggleFavorito(item);
+      updateFavoriteVisuals(itemId, nowFav);
+      if (category === 'favoritos' && !nowFav) {
+        div.style.transition = 'all 0.25s ease';
+        div.style.transform = 'scale(0.85)';
+        div.style.opacity = '0';
+        setTimeout(() => {
+          div.remove();
+          checkFavoritosEmptyState();
+        }, 250);
+      }
+    });
   }
 
   div.addEventListener('click', () => {
@@ -303,7 +429,84 @@ function renderItem(item) {
   return div;
 }
 
+function checkFavoritosEmptyState() {
+  if (category !== 'favoritos') return;
+  const items = grid.querySelectorAll('.g-item');
+  if (items.length === 0) {
+    totalLoaded = 0;
+    totalServer = 0;
+    hasMore = false;
+    grid.innerHTML = `
+      <div class="g-empty" style="grid-column: 1 / -1; padding: 60px 20px; text-align:center;">
+        <div style="font-size: 38px; color: #f43f5e; margin-bottom: 12px; opacity: 0.85;">
+          <i class="fa-regular fa-heart"></i>
+        </div>
+        <h3 style="font-size: 17px; margin-bottom: 6px; color: var(--text-1); font-weight: 700;">Aún no tienes favoritos</h3>
+        <p style="font-size: 13px; color: var(--text-3); max-width: 400px; margin: 0 auto 16px;">
+          Toca el icono de corazón en cualquier personaje, juego o momento destacado para guardarlo aquí y acceder rápidamente.
+        </p>
+      </div>
+    `;
+    actualizarEncabezado();
+  } else {
+    totalLoaded = items.length;
+    totalServer = items.length;
+    actualizarEncabezado();
+  }
+}
+
 async function loadNextPage() {
+  if (category === 'favoritos') {
+    loading = false;
+    clearSkeletons();
+    let favMap = getFavoritos();
+    let list = Object.values(favMap);
+
+    // Filtrar por búsqueda si hay texto en input
+    if (searchQuery) {
+      const qLower = searchQuery.toLowerCase();
+      list = list.filter(item => {
+        const title = (item.title || '').toLowerCase();
+        const subtitle = (item.subtitle || '').toLowerCase();
+        const meta = (item.meta || '').toLowerCase();
+        const badge = (item.badge || '').toLowerCase();
+        return title.includes(qLower) || subtitle.includes(qLower) || meta.includes(qLower) || badge.includes(qLower);
+      });
+    }
+
+    // Filtrar por formato (Todos, Video, Imágenes)
+    if (mediaFilter === 'video') {
+      list = list.filter(item => item.type === 'video');
+    } else if (mediaFilter === 'image') {
+      list = list.filter(item => item.type === 'image');
+    }
+
+    totalServer = list.length;
+    totalLoaded = list.length;
+    hasMore = false;
+
+    if (list.length === 0) {
+      if (searchQuery) {
+        grid.innerHTML = `
+          <div class="g-empty" style="grid-column: 1 / -1; padding: 50px 20px; text-align:center;">
+            <p style="font-size:14px; margin-bottom:14px;">No se encontraron favoritos coincidentes con «<strong>${escapeHtml(searchQuery)}</strong>».</p>
+            <button class="btn btn-ghost" onclick="limpiarBusqueda()">Limpiar búsqueda</button>
+          </div>
+        `;
+      } else {
+        checkFavoritosEmptyState();
+      }
+    } else {
+      grid.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      list.forEach(item => frag.appendChild(renderItem(item)));
+      grid.appendChild(frag);
+    }
+
+    actualizarEncabezado();
+    return;
+  }
+
   if (loading || !hasMore) return;
   loading = true;
   showSkeletons(8);
@@ -468,22 +671,47 @@ document.querySelectorAll('#gallery-media-types .media-filter-btn').forEach(btn 
   });
 });
 
-// Barra de herramientas fija (Sticky Toolbar) al hacer scroll por la galería
+// Barra de herramientas fija (Sticky Toolbar) y Botón flotante Volver Arriba
 const galleryToolbar = document.querySelector('.gallery-toolbar');
-if (galleryToolbar) {
-  const updateToolbarSticky = () => {
+const scrollTopBtn = document.getElementById('gallery-scroll-top');
+
+const handleGalleryScroll = () => {
+  const scrollY = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+
+  // Actualizar estado 'is-stuck' de la toolbar
+  if (galleryToolbar) {
     const rect = galleryToolbar.getBoundingClientRect();
     if (rect.top <= 61) {
       galleryToolbar.classList.add('is-stuck');
     } else {
       galleryToolbar.classList.remove('is-stuck');
     }
-  };
-  window.addEventListener('scroll', updateToolbarSticky, { passive: true });
-  updateToolbarSticky();
+  }
+
+  // Visibilidad del botón 'Volver arriba' (> 380px de scroll)
+  if (scrollTopBtn) {
+    if (scrollY > 380) {
+      scrollTopBtn.classList.add('is-visible');
+    } else {
+      scrollTopBtn.classList.remove('is-visible');
+    }
+  }
+};
+
+window.addEventListener('scroll', handleGalleryScroll, { passive: true });
+handleGalleryScroll();
+
+if (scrollTopBtn) {
+  scrollTopBtn.addEventListener('click', () => {
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  });
 }
 
 // Carga inicial
+updateFavCounters();
 resetAndLoad();
 
 // -----------------------------------------------------------------------------
@@ -510,6 +738,189 @@ async function fetchDestacadosPersonaje(personajeId) {
 }
 
 let lightboxAudioUnmuted = false;
+let activeLightboxPersonajeId = null;
+
+// -----------------------------------------------------------------------------
+// Zoom Interactivo y Desplazamiento (Pan & Zoom) en Imágenes
+// -----------------------------------------------------------------------------
+let imgZoomState = {
+  scale: 1,
+  panX: 0,
+  panY: 0,
+  isDragging: false,
+  dragStartX: 0,
+  dragStartY: 0,
+  initialPinchDist: 0,
+  initialScale: 1
+};
+
+function resetImageZoom(img = null) {
+  imgZoomState.scale = 1;
+  imgZoomState.panX = 0;
+  imgZoomState.panY = 0;
+  imgZoomState.isDragging = false;
+
+  const targetImg = img || document.querySelector('#lightbox-media img');
+  if (targetImg) {
+    targetImg.style.transition = 'transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1)';
+    targetImg.style.transform = 'translate(0px, 0px) scale(1)';
+    targetImg.style.cursor = 'zoom-in';
+    setTimeout(() => {
+      if (targetImg) targetImg.style.transition = '';
+    }, 230);
+  }
+  updateZoomIndicator(1);
+}
+
+function updateZoomIndicator(scale) {
+  const indicator = document.getElementById('lightbox-zoom-indicator');
+  if (!indicator) return;
+  if (scale > 1.05) {
+    indicator.textContent = `Zoom ${Math.round(scale * 100)}% · Doble clic para restablecer`;
+    indicator.classList.add('is-visible');
+  } else {
+    indicator.classList.remove('is-visible');
+  }
+}
+
+function attachImagePanAndZoom(img) {
+  if (!img) return;
+
+  resetImageZoom(img);
+
+  const applyTransform = (smooth = false) => {
+    if (smooth) {
+      img.style.transition = 'transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)';
+      setTimeout(() => { img.style.transition = ''; }, 220);
+    } else {
+      img.style.transition = 'none';
+    }
+    img.style.transform = `translate(${imgZoomState.panX}px, ${imgZoomState.panY}px) scale(${imgZoomState.scale})`;
+    img.style.cursor = imgZoomState.scale > 1 ? (imgZoomState.isDragging ? 'grabbing' : 'grab') : 'zoom-in';
+    updateZoomIndicator(imgZoomState.scale);
+  };
+
+  const clampPan = () => {
+    if (imgZoomState.scale <= 1) {
+      imgZoomState.panX = 0;
+      imgZoomState.panY = 0;
+      return;
+    }
+    const rect = img.getBoundingClientRect();
+    const maxPanX = (rect.width * (imgZoomState.scale - 1)) / (2 * imgZoomState.scale) + 120;
+    const maxPanY = (rect.height * (imgZoomState.scale - 1)) / (2 * imgZoomState.scale) + 120;
+    imgZoomState.panX = Math.max(-maxPanX, Math.min(maxPanX, imgZoomState.panX));
+    imgZoomState.panY = Math.max(-maxPanY, Math.min(maxPanY, imgZoomState.panY));
+  };
+
+  // 1. Zoom con Rueda del Ratón (Wheel)
+  img.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY < 0 ? 1.25 : 0.8;
+    const newScale = Math.max(1, Math.min(5, imgZoomState.scale * zoomFactor));
+
+    if (newScale <= 1.02) {
+      resetImageZoom(img);
+      return;
+    }
+
+    imgZoomState.scale = newScale;
+    clampPan();
+    applyTransform(true);
+  }, { passive: false });
+
+  // 2. Doble Clic para Alternar Zoom (1x <-> 2.5x)
+  img.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (imgZoomState.scale > 1.1) {
+      resetImageZoom(img);
+    } else {
+      imgZoomState.scale = 2.5;
+      imgZoomState.panX = 0;
+      imgZoomState.panY = 0;
+      applyTransform(true);
+    }
+  });
+
+  // 3. Arrastre (Pan) con Mouse
+  img.addEventListener('mousedown', (e) => {
+    if (imgZoomState.scale <= 1) return;
+    if (e.button !== 0) return; // Solo clic primario
+    e.preventDefault();
+    e.stopPropagation();
+    imgZoomState.isDragging = true;
+    imgZoomState.dragStartX = e.clientX - imgZoomState.panX;
+    imgZoomState.dragStartY = e.clientY - imgZoomState.panY;
+    img.style.cursor = 'grabbing';
+  });
+
+  const onMouseMove = (e) => {
+    if (!imgZoomState.isDragging) return;
+    e.preventDefault();
+    imgZoomState.panX = e.clientX - imgZoomState.dragStartX;
+    imgZoomState.panY = e.clientY - imgZoomState.dragStartY;
+    clampPan();
+    applyTransform(false);
+  };
+
+  const onMouseUp = () => {
+    if (imgZoomState.isDragging) {
+      imgZoomState.isDragging = false;
+      img.style.cursor = imgZoomState.scale > 1 ? 'grab' : 'zoom-in';
+    }
+  };
+
+  window.addEventListener('mousemove', onMouseMove);
+  window.addEventListener('mouseup', onMouseUp);
+
+  // 4. Soporte Táctil: Pinch-to-zoom y Pan táctil cuando esté ampliado
+  img.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      imgZoomState.initialPinchDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      imgZoomState.initialScale = imgZoomState.scale;
+    } else if (e.touches.length === 1 && imgZoomState.scale > 1) {
+      imgZoomState.isDragging = true;
+      imgZoomState.dragStartX = e.touches[0].clientX - imgZoomState.panX;
+      imgZoomState.dragStartY = e.touches[0].clientY - imgZoomState.panY;
+    }
+  }, { passive: true });
+
+  img.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && imgZoomState.initialPinchDist > 0) {
+      const currentDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      const ratio = currentDist / imgZoomState.initialPinchDist;
+      imgZoomState.scale = Math.max(1, Math.min(5, imgZoomState.initialScale * ratio));
+      if (imgZoomState.scale <= 1) {
+        imgZoomState.panX = 0;
+        imgZoomState.panY = 0;
+      }
+      clampPan();
+      applyTransform(false);
+    } else if (e.touches.length === 1 && imgZoomState.isDragging && imgZoomState.scale > 1) {
+      imgZoomState.panX = e.touches[0].clientX - imgZoomState.dragStartX;
+      imgZoomState.panY = e.touches[0].clientY - imgZoomState.dragStartY;
+      clampPan();
+      applyTransform(false);
+    }
+  }, { passive: true });
+
+  img.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) {
+      imgZoomState.initialPinchDist = 0;
+    }
+    if (e.touches.length === 0) {
+      imgZoomState.isDragging = false;
+      if (imgZoomState.scale <= 1) resetImageZoom(img);
+    }
+  }, { passive: true });
+}
 
 function setLightboxMainMedia(holder, mediaUrl, isVideo) {
   if (!holder) return;
@@ -519,6 +930,7 @@ function setLightboxMainMedia(holder, mediaUrl, isVideo) {
   if (prevVid) {
     try { prevVid.pause(); prevVid.removeAttribute('src'); prevVid.load(); } catch (_) {}
   }
+  resetImageZoom();
 
   if (isVideo) {
     holder.innerHTML = `
@@ -544,7 +956,8 @@ function setLightboxMainMedia(holder, mediaUrl, isVideo) {
   } else {
     holder.innerHTML = `
       <div class="lightbox-image-wrapper">
-        <img src="${mediaUrl}" alt="" style="cursor:pointer;">
+        <div class="lightbox-zoom-indicator" id="lightbox-zoom-indicator">100%</div>
+        <img src="${mediaUrl}" alt="" style="cursor:zoom-in;">
         <button class="lightbox-fs-btn" type="button" title="Pantalla completa" aria-label="Pantalla completa">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
@@ -754,15 +1167,82 @@ function setLightboxMainMedia(holder, mediaUrl, isVideo) {
     }
 
     if (img) {
-      img.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleFs();
-      });
+      attachImagePanAndZoom(img);
     }
   }
 }
 
 let activeLightboxToken = 0;
+let activeLightboxItem = null;
+
+function buildLightboxCaptionActions(mediaUrl, item) {
+  const isFav = item && isFavorito(item.id);
+  const charId = activeLightboxPersonajeId || (item && item.personaje_id);
+  const packBtnHtml = charId
+    ? `<button type="button" class="lightbox-action-pill lightbox-pack-pill" onclick="descargarPackPersonaje(${charId})" title="Descargar todos los destacados de este personaje en un archivo comprimido .ZIP">
+         <i class="fa-solid fa-file-zipper"></i> Pack ZIP
+       </button>`
+    : '';
+
+  return `
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="lightbox-action-pill lightbox-fav-pill ${isFav ? 'is-favorite' : ''}" id="lightbox-fav-btn" onclick="toggleLightboxFavorito()" title="${isFav ? 'Quitar de favoritos' : 'Guardar en mis favoritos'}">
+        <i class="fa-${isFav ? 'solid' : 'regular'} fa-heart"></i> <span>${isFav ? 'En Favoritos' : 'Favorito'}</span>
+      </button>
+      <button type="button" class="lightbox-action-pill" onclick="copiarEnlaceDirecto('${mediaUrl}')" title="Copiar enlace al portapapeles">
+        <i class="fa-solid fa-link"></i> Copiar enlace
+      </button>
+      <button type="button" class="lightbox-action-pill" onclick="descargarArchivoDirecto('${mediaUrl}')" title="Descargar archivo">
+        <i class="fa-solid fa-download"></i> Descargar
+      </button>
+      ${packBtnHtml}
+    </div>
+  `;
+}
+
+function toggleLightboxFavorito() {
+  if (!activeLightboxItem) return;
+  const nowFav = toggleFavorito(activeLightboxItem);
+  updateFavoriteVisuals(activeLightboxItem.id, nowFav);
+  const btn = document.getElementById('lightbox-fav-btn');
+  if (btn) {
+    btn.classList.toggle('is-favorite', nowFav);
+    btn.innerHTML = `<i class="fa-${nowFav ? 'solid' : 'regular'} fa-heart"></i> <span>${nowFav ? 'En Favoritos' : 'Favorito'}</span>`;
+    btn.title = nowFav ? 'Quitar de favoritos' : 'Guardar en mis favoritos';
+  }
+}
+
+async function descargarPackPersonaje(charId) {
+  if (!charId) return;
+  const packBtns = document.querySelectorAll('.lightbox-pack-btn, .lightbox-pack-pill');
+  packBtns.forEach(btn => {
+    btn.setAttribute('disabled', 'true');
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Descargando...</span>';
+  });
+
+  try {
+    const downloadUrl = `/destacados/personaje/${charId}/descargar-pack`;
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = '';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  } catch (err) {
+    console.error('Error al descargar pack:', err);
+    alert('No se pudo generar el pack de destacados.');
+  } finally {
+    setTimeout(() => {
+      packBtns.forEach(btn => {
+        btn.removeAttribute('disabled');
+        btn.innerHTML = '<i class="fa-solid fa-file-zipper"></i> <span>Pack ZIP</span>';
+      });
+    }, 2000);
+  }
+}
+
+window.toggleLightboxFavorito = toggleLightboxFavorito;
+window.descargarPackPersonaje = descargarPackPersonaje;
 
 function activateThumbCard(card, shouldScroll = true) {
   if (!card) return;
@@ -776,6 +1256,30 @@ function activateThumbCard(card, shouldScroll = true) {
   const isVid = card.dataset.isVideo === 'true';
   const tagLabel = card.dataset.tagLabel || '';
   const charTitle = card.dataset.charTitle || '';
+  const charPersonajeId = card.dataset.personajeId || activeLightboxPersonajeId;
+  const isPortrait = card.dataset.isPortrait === 'true';
+  const destacadoId = card.dataset.destacadoId;
+
+  let thumbId;
+  if (isPortrait && charPersonajeId) {
+    thumbId = `personaje-${charPersonajeId}`;
+  } else if (destacadoId) {
+    thumbId = `destacado-${destacadoId}`;
+  } else {
+    thumbId = `media-${encodeURIComponent(mediaUrl)}`;
+  }
+
+  activeLightboxItem = {
+    id: thumbId,
+    url: mediaUrl,
+    thumbnail_url: mediaUrl,
+    type: isVid ? 'video' : 'image',
+    title: isPortrait ? charTitle : (charTitle ? `${charTitle} (${tagLabel || 'Destacado'})` : (tagLabel || 'Destacado')),
+    subtitle: isPortrait ? 'Retrato principal' : `Categoría: ${tagLabel || 'Destacado'}`,
+    meta: isPortrait ? 'Personaje principal' : (charTitle ? `Personaje: ${charTitle}` : 'Destacado'),
+    category: isPortrait ? 'personajes' : 'destacados',
+    personaje_id: charPersonajeId
+  };
 
   const holder = document.getElementById('lightbox-media');
   setLightboxMainMedia(holder, mediaUrl, isVid);
@@ -783,19 +1287,15 @@ function activateThumbCard(card, shouldScroll = true) {
   const caption = document.getElementById('lightbox-caption');
   if (caption) {
     const subtitleHtml = tagLabel ? `<span>· ${escapeHtml(tagLabel)}</span>` : '';
+    const fichaBtnHtml = charPersonajeId
+      ? `<button type="button" class="lightbox-caption-ficha-btn" onclick="abrirFichaPersonaje(${charPersonajeId})" title="Ver ficha técnica completa del personaje"><i class="fa-solid fa-id-card-clip"></i> Ficha</button>`
+      : '';
     caption.innerHTML = `
       <div style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:12px; flex-wrap:wrap;">
-        <div>
-          <strong>${escapeHtml(charTitle)}</strong> ${subtitleHtml}
+        <div style="display:flex; align-items:center; flex-wrap:wrap;">
+          <strong>${escapeHtml(charTitle)}</strong> ${fichaBtnHtml} ${subtitleHtml}
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <button type="button" class="lightbox-action-pill" onclick="copiarEnlaceDirecto('${mediaUrl}')" title="Copiar enlace al portapapeles">
-            <i class="fa-solid fa-link"></i> Copiar enlace
-          </button>
-          <button type="button" class="lightbox-action-pill" onclick="descargarArchivoDirecto('${mediaUrl}')" title="Descargar archivo">
-            <i class="fa-solid fa-download"></i> Descargar
-          </button>
-        </div>
+        ${buildLightboxCaptionActions(mediaUrl, activeLightboxItem)}
       </div>
     `;
   }
@@ -812,6 +1312,8 @@ async function openLightbox(url, type, context = null) {
   const sidebar = document.getElementById('lightbox-sidebar');
   const countEl = document.getElementById('lightbox-destacados-count');
   const charNameEl = document.getElementById('lightbox-char-name');
+  const charInfoBtn = document.getElementById('lightbox-char-info-btn');
+  const packBtn = document.getElementById('lightbox-pack-btn');
   const listEl = document.getElementById('lightbox-destacados-list');
 
   if (!box || !holder) return;
@@ -824,34 +1326,50 @@ async function openLightbox(url, type, context = null) {
   if (listEl) listEl.innerHTML = '';
   if (countEl) countEl.textContent = '0';
   if (charNameEl) charNameEl.textContent = '';
+  if (charInfoBtn) charInfoBtn.style.display = 'none';
+  if (packBtn) packBtn.style.display = 'none';
+
+  // Si es un personaje y tiene ID, almacenar
+  const isPersonaje = context && (context.category === 'personajes' || context.personaje_id);
+  const personajeId = context ? context.personaje_id : null;
+  activeLightboxPersonajeId = isPersonaje && personajeId ? personajeId : null;
+
+  // Configurar activeLightboxItem
+  activeLightboxItem = context ? { ...context } : {
+    id: `media-${encodeURIComponent(url)}`,
+    url: url,
+    thumbnail_url: url,
+    type: type,
+    title: 'Multimedia',
+    subtitle: '',
+    category: 'destacados'
+  };
+  if (!activeLightboxItem.id) activeLightboxItem.id = `media-${encodeURIComponent(url)}`;
+  if (!activeLightboxItem.url) activeLightboxItem.url = url;
+  if (!activeLightboxItem.type) activeLightboxItem.type = type;
+  if (!activeLightboxItem.thumbnail_url) activeLightboxItem.thumbnail_url = url;
 
   // Visualizar elemento principal
   const isVideo = type === 'video';
   setLightboxMainMedia(holder, url, isVideo);
 
+  const fichaBtnHtml = activeLightboxPersonajeId
+    ? `<button type="button" class="lightbox-caption-ficha-btn" onclick="abrirFichaPersonaje(${activeLightboxPersonajeId})" title="Ver ficha técnica completa del personaje"><i class="fa-solid fa-id-card-clip"></i> Ficha</button>`
+    : '';
+
   if (caption && context && context.title) {
     caption.innerHTML = `
       <div style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:12px; flex-wrap:wrap;">
-        <div>
-          <strong>${escapeHtml(context.title)}</strong> ${context.subtitle ? '<span>· ' + escapeHtml(context.subtitle) + '</span>' : ''}
+        <div style="display:flex; align-items:center; flex-wrap:wrap;">
+          <strong>${escapeHtml(context.title)}</strong> ${fichaBtnHtml} ${context.subtitle ? '<span>· ' + escapeHtml(context.subtitle) + '</span>' : ''}
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <button type="button" class="lightbox-action-pill" onclick="copiarEnlaceDirecto('${url}')" title="Copiar enlace al portapapeles">
-            <i class="fa-solid fa-link"></i> Copiar enlace
-          </button>
-          <button type="button" class="lightbox-action-pill" onclick="descargarArchivoDirecto('${url}')" title="Descargar archivo">
-            <i class="fa-solid fa-download"></i> Descargar
-          </button>
-        </div>
+        ${buildLightboxCaptionActions(url, activeLightboxItem)}
       </div>
     `;
   }
 
   box.classList.add('open');
-
-  // Si es un personaje y tiene ID, consultar si tiene destacados
-  const isPersonaje = context && (context.category === 'personajes' || context.personaje_id);
-  const personajeId = context ? context.personaje_id : null;
+  updateNavButtonsVisibility();
 
   if (isPersonaje && personajeId && sidebar && listEl) {
     listEl.innerHTML = `<div class="lightbox-sidebar-loading">Buscando destacados...</div>`;
@@ -865,12 +1383,29 @@ async function openLightbox(url, type, context = null) {
 
     if (destacados && destacados.length > 0) {
       box.classList.add('has-sidebar');
+      updateNavButtonsVisibility();
       if (countEl) countEl.textContent = destacados.length;
 
       const charCleanName = (context && context.title)
         ? context.title.replace(/\s*\([^)]*\)$/, '').trim()
         : 'Personaje';
       if (charNameEl) charNameEl.textContent = charCleanName;
+
+      if (charInfoBtn) {
+        charInfoBtn.style.display = 'inline-flex';
+        charInfoBtn.onclick = (e) => {
+          e.stopPropagation();
+          abrirFichaPersonaje(personajeId);
+        };
+      }
+
+      if (packBtn) {
+        packBtn.style.display = 'inline-flex';
+        packBtn.onclick = (e) => {
+          e.stopPropagation();
+          descargarPackPersonaje(personajeId);
+        };
+      }
 
       listEl.innerHTML = '';
 
@@ -893,6 +1428,8 @@ async function openLightbox(url, type, context = null) {
         portraitCard.dataset.isVideo = 'false';
         portraitCard.dataset.tagLabel = 'Retrato';
         portraitCard.dataset.charTitle = charCleanName;
+        portraitCard.dataset.personajeId = personajeId;
+        portraitCard.dataset.isPortrait = 'true';
         portraitCard.innerHTML = `
           <img src="${portraitImg}" alt="Retrato principal" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">
           <span class="lightbox-thumb-tag">Retrato</span>
@@ -924,6 +1461,8 @@ async function openLightbox(url, type, context = null) {
         card.dataset.isVideo = isVid ? 'true' : 'false';
         card.dataset.tagLabel = catLabel;
         card.dataset.charTitle = charCleanName;
+        card.dataset.personajeId = personajeId;
+        card.dataset.destacadoId = d.id;
 
         card.innerHTML = `
           ${isVid 
@@ -997,6 +1536,14 @@ function closeLightbox(e, force = false) {
   const listEl = document.getElementById('lightbox-destacados-list');
   activeLightboxToken++;
   lightboxAudioUnmuted = false;
+  activeLightboxPersonajeId = null;
+  resetImageZoom();
+
+  const charInfoBtn = document.getElementById('lightbox-char-info-btn');
+  if (charInfoBtn) charInfoBtn.style.display = 'none';
+  const packBtn = document.getElementById('lightbox-pack-btn');
+  if (packBtn) packBtn.style.display = 'none';
+  activeLightboxItem = null;
 
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     try {
@@ -1014,10 +1561,315 @@ function closeLightbox(e, force = false) {
     holder.innerHTML = '';
   }
   if (listEl) listEl.innerHTML = '';
+  updateNavButtonsVisibility();
 }
+
+// -----------------------------------------------------------------------------
+// Ficha Técnica de Personaje (Acceso Directo desde el Visor)
+// -----------------------------------------------------------------------------
+async function abrirFichaPersonaje(charId) {
+  if (!charId) return;
+  const modal = document.getElementById('modal-char-ficha');
+  if (!modal) return;
+
+  try {
+    const res = await fetch(`/personajes/${charId}`);
+    if (!res.ok) throw new Error('No se pudo cargar la información del personaje.');
+    const data = await res.json();
+
+    const nameEl = document.getElementById('char-f-name');
+    if (nameEl) nameEl.textContent = data.nombre || 'Personaje';
+
+    const imgEl = document.getElementById('char-f-img');
+    if (imgEl) imgEl.src = data.imagen_url || '/imagenes/retratos/default.png';
+
+    const descEl = document.getElementById('char-f-desc');
+    if (descEl) descEl.textContent = data.caracteristica || 'Sin descripción';
+
+    const puestoEl = document.getElementById('char-f-puesto');
+    if (puestoEl) {
+      puestoEl.textContent = `#${data.puesto || '-'}`;
+      const pts = parseFloat(data.total || 0);
+      puestoEl.className = 'tbl-puesto-badge ' + (pts >= 80 ? 'puesto-oro' : pts >= 60 ? 'puesto-plata' : pts >= 40 ? 'puesto-bronce' : 'puesto-normal');
+    }
+
+    const gameEl = document.querySelector('#char-f-game span') || document.getElementById('char-f-game');
+    if (gameEl) gameEl.textContent = data.juego_nombre || 'Sin juego asignado';
+
+    const totalEl = document.getElementById('char-f-total');
+    if (totalEl) totalEl.textContent = (parseFloat(data.total) || 0).toFixed(2);
+
+    const v1 = document.getElementById('char-f-v1');
+    if (v1) v1.textContent = data.valor1 || '0';
+    const v2 = document.getElementById('char-f-v2');
+    if (v2) v2.textContent = data.valor2 || '0';
+    const v3 = document.getElementById('char-f-v3');
+    if (v3) v3.textContent = data.valor3 || '0';
+
+    const cuerpoEl = document.getElementById('char-f-cuerpo');
+    if (cuerpoEl) cuerpoEl.textContent = data.cuerpo || '-';
+    const cabelloEl = document.getElementById('char-f-cabello');
+    if (cabelloEl) cabelloEl.textContent = data.cabello || '-';
+    const pielEl = document.getElementById('char-f-piel');
+    if (pielEl) pielEl.textContent = data.piel || '-';
+
+    const tamanoEl = document.getElementById('char-f-tamano');
+    if (tamanoEl) tamanoEl.textContent = data.tamano || '-';
+    const tetasEl = document.getElementById('char-f-tetas');
+    if (tetasEl) tetasEl.textContent = data.tamTetas || '-';
+    const culoEl = document.getElementById('char-f-culo');
+    if (culoEl) culoEl.textContent = data.tamCulo || '-';
+
+    const linkTabla = document.getElementById('char-f-link-tabla');
+    if (linkTabla) linkTabla.href = `/personajes?q=${encodeURIComponent(data.nombre || '')}`;
+
+    modal.style.display = 'flex';
+  } catch (err) {
+    console.error('Error al abrir ficha técnica:', err);
+  }
+}
+
+function cerrarFichaPersonaje(e) {
+  if (e && e.target && e.target.closest && e.target.closest('.modal-box')) return;
+  const modal = document.getElementById('modal-char-ficha');
+  if (modal) modal.style.display = 'none';
+}
+
+window.abrirFichaPersonaje = abrirFichaPersonaje;
+window.cerrarFichaPersonaje = cerrarFichaPersonaje;
 
 window.openLightbox = openLightbox;
 window.closeLightbox = closeLightbox;
+
+// -----------------------------------------------------------------------------
+// Navegación entre Elementos del Visor (Flechas en Pantalla y Teclado)
+// -----------------------------------------------------------------------------
+function triggerNavPulse(direction) {
+  const btnId = (direction === 'next' || direction === 1) ? 'lightbox-nav-next' : 'lightbox-nav-prev';
+  const btn = document.getElementById(btnId);
+  if (btn) {
+    btn.classList.add('is-pulsing');
+    setTimeout(() => btn.classList.remove('is-pulsing'), 220);
+  }
+}
+
+function updateNavButtonsVisibility() {
+  const box = document.getElementById('lightbox');
+  const prevBtn = document.getElementById('lightbox-nav-prev');
+  const nextBtn = document.getElementById('lightbox-nav-next');
+  if (!prevBtn || !nextBtn) return;
+
+  if (!box || !box.classList.contains('open')) {
+    prevBtn.style.display = 'none';
+    nextBtn.style.display = 'none';
+    return;
+  }
+
+  let hasMultiple = false;
+  if (box.classList.contains('has-sidebar')) {
+    const listEl = document.getElementById('lightbox-destacados-list');
+    const count = listEl ? listEl.querySelectorAll('.lightbox-thumb-card').length : 0;
+    hasMultiple = count > 1;
+  } else {
+    const gridCards = document.querySelectorAll('#gallery-grid .g-item');
+    hasMultiple = gridCards.length > 1;
+  }
+
+  prevBtn.style.display = hasMultiple ? 'flex' : 'none';
+  nextBtn.style.display = hasMultiple ? 'flex' : 'none';
+}
+
+function navigateLightbox(direction) {
+  const box = document.getElementById('lightbox');
+  if (!box || !box.classList.contains('open')) return;
+
+  // CASO 1: Visor con barra lateral de momentos destacados (Sidebar activo)
+  if (box.classList.contains('has-sidebar')) {
+    const listEl = document.getElementById('lightbox-destacados-list');
+    if (!listEl) return;
+    const cards = Array.from(listEl.querySelectorAll('.lightbox-thumb-card'));
+    if (cards.length <= 1) return;
+
+    let currentIdx = cards.findIndex(c => c.classList.contains('is-active'));
+    if (currentIdx === -1) currentIdx = 0;
+
+    let newIndex = currentIdx;
+    if (direction === 'next' || direction === 1) {
+      newIndex = (currentIdx + 1) % cards.length;
+    } else if (direction === 'prev' || direction === -1) {
+      newIndex = (currentIdx - 1 + cards.length) % cards.length;
+    }
+
+    if (newIndex !== currentIdx && cards[newIndex]) {
+      triggerNavPulse(direction);
+      activateThumbCard(cards[newIndex], true);
+    }
+    return;
+  }
+
+  // CASO 2: Visor estándar sin barra lateral (navegar elementos de la galería general)
+  const gridCards = Array.from(document.querySelectorAll('#gallery-grid .g-item'));
+  if (gridCards.length > 1 && typeof window._activeGalleryIndex === 'number' && window._activeGalleryIndex >= 0) {
+    let nextGridIdx = window._activeGalleryIndex;
+    if (direction === 'next' || direction === 1) {
+      nextGridIdx = (window._activeGalleryIndex + 1) % gridCards.length;
+    } else if (direction === 'prev' || direction === -1) {
+      nextGridIdx = (window._activeGalleryIndex - 1 + gridCards.length) % gridCards.length;
+    }
+    if (nextGridIdx !== window._activeGalleryIndex && gridCards[nextGridIdx]) {
+      triggerNavPulse(direction);
+      gridCards[nextGridIdx].click();
+    }
+  }
+}
+
+// Event Listeners para botones de navegación flotantes en pantalla (< y >)
+const navPrevBtn = document.getElementById('lightbox-nav-prev');
+const navNextBtn = document.getElementById('lightbox-nav-next');
+
+if (navPrevBtn) {
+  navPrevBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    navigateLightbox('prev');
+  });
+}
+
+if (navNextBtn) {
+  navNextBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    navigateLightbox('next');
+  });
+}
+
+// Desvanecimiento suave cuando el cursor está inactivo en el área del visor
+let navIdleTimer = null;
+const mainEl = document.getElementById('lightbox-main');
+if (mainEl) {
+  const resetNavIdle = () => {
+    if (navPrevBtn) navPrevBtn.classList.remove('is-idle');
+    if (navNextBtn) navNextBtn.classList.remove('is-idle');
+    clearTimeout(navIdleTimer);
+    navIdleTimer = setTimeout(() => {
+      const box = document.getElementById('lightbox');
+      if (box && box.classList.contains('open')) {
+        if (navPrevBtn) navPrevBtn.classList.add('is-idle');
+        if (navNextBtn) navNextBtn.classList.add('is-idle');
+      }
+    }, 2800);
+  };
+  mainEl.addEventListener('mousemove', resetNavIdle);
+  mainEl.addEventListener('touchstart', resetNavIdle, { passive: true });
+}
+
+// -----------------------------------------------------------------------------
+// Gestos Táctiles (Swipe Horizontal en Pantallas Táctiles y Móviles)
+// -----------------------------------------------------------------------------
+(function initTouchSwipe() {
+  const mainEl = document.getElementById('lightbox-main');
+  const mediaEl = document.getElementById('lightbox-media');
+  if (!mainEl) return;
+
+  let startX = 0;
+  let startY = 0;
+  let currentX = 0;
+  let currentY = 0;
+  let startTime = 0;
+  let isSwiping = false;
+  let isHorizontal = false;
+
+  const SWIPE_THRESHOLD = 45; // Mínimo de desplazamiento horizontal en px para accionar
+  const MAX_RESISTANCE = 60;  // Límite de desplazamiento visual elástico en px
+
+  mainEl.addEventListener('touchstart', (e) => {
+    const box = document.getElementById('lightbox');
+    if (!box || !box.classList.contains('open')) return;
+
+    // No interceptar si el toque inicia en controles, modal o en la barra lateral
+    if (e.target.closest('button, a, input, textarea, .lightbox-sidebar, .lightbox-action-pill, .modal-overlay')) {
+      isSwiping = false;
+      return;
+    }
+
+    // Si la imagen tiene zoom activo (> 1.05), no navegar por swipe para permitir desplazamiento libre
+    if (typeof imgZoomState !== 'undefined' && imgZoomState.scale > 1.05) {
+      isSwiping = false;
+      return;
+    }
+
+    if (e.touches.length === 1) {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      currentX = startX;
+      currentY = startY;
+      startTime = Date.now();
+      isSwiping = true;
+      isHorizontal = false;
+      if (mediaEl) {
+        mediaEl.style.transition = 'none';
+      }
+    }
+  }, { passive: true });
+
+  mainEl.addEventListener('touchmove', (e) => {
+    if (!isSwiping || e.touches.length !== 1) return;
+
+    currentX = e.touches[0].clientX;
+    currentY = e.touches[0].clientY;
+    const diffX = currentX - startX;
+    const diffY = currentY - startY;
+
+    // Determinar si el gesto es principalmente horizontal
+    if (!isHorizontal) {
+      if (Math.abs(diffX) > 10 || Math.abs(diffY) > 10) {
+        if (Math.abs(diffX) > Math.abs(diffY) * 1.15) {
+          isHorizontal = true;
+        } else {
+          isSwiping = false; // Es desplazamiento vertical, cancelar swipe horizontal
+          return;
+        }
+      }
+    }
+
+    if (isHorizontal && mediaEl) {
+      // Efecto elástico con resistencia táctil en tiempo real
+      const clampedX = Math.sign(diffX) * Math.min(MAX_RESISTANCE, Math.abs(diffX) * 0.35);
+      mediaEl.style.transform = `translateX(${clampedX}px)`;
+    }
+  }, { passive: true });
+
+  const endSwipe = () => {
+    if (!isSwiping) return;
+    isSwiping = false;
+
+    if (mediaEl) {
+      mediaEl.style.transition = 'transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1)';
+      mediaEl.style.transform = 'translateX(0)';
+      setTimeout(() => {
+        if (mediaEl) mediaEl.style.transition = '';
+      }, 250);
+    }
+
+    if (!isHorizontal) return;
+
+    const diffX = currentX - startX;
+    const diffY = currentY - startY;
+    const elapsedTime = Date.now() - startTime;
+
+    // Condición de swipe válido: distancia suficiente, predominantemente horizontal y en tiempo adecuado
+    if (Math.abs(diffX) >= SWIPE_THRESHOLD && Math.abs(diffX) > Math.abs(diffY) * 1.15 && elapsedTime < 800) {
+      if (diffX < 0) {
+        // Deslizar hacia la izquierda -> Avanzar al siguiente elemento
+        navigateLightbox('next');
+      } else {
+        // Deslizar hacia la derecha -> Retroceder al elemento anterior
+        navigateLightbox('prev');
+      }
+    }
+  };
+
+  mainEl.addEventListener('touchend', endSwipe, { passive: true });
+  mainEl.addEventListener('touchcancel', endSwipe, { passive: true });
+})();
 
 // -----------------------------------------------------------------------------
 // Controlador de Atajos de Teclado (Escape, Espacio, M, F y Flechas de Navegación)
@@ -1026,8 +1878,13 @@ document.addEventListener('keydown', e => {
   const box = document.getElementById('lightbox');
   if (!box || !box.classList.contains('open')) return;
 
-  // ESC: salir de pantalla completa o cerrar visor
+  // ESC: salir de pantalla completa o cerrar ficha o cerrar visor
   if (e.key === 'Escape') {
+    const fichaModal = document.getElementById('modal-char-ficha');
+    if (fichaModal && fichaModal.style.display === 'flex') {
+      cerrarFichaPersonaje();
+      return;
+    }
     if (box.classList.contains('video-fullscreen-active') || box.classList.contains('image-fullscreen-active')) {
       box.classList.remove('video-fullscreen-active', 'image-fullscreen-active');
       if (document.fullscreenElement || document.webkitFullscreenElement) {
@@ -1086,8 +1943,19 @@ document.addEventListener('keydown', e => {
   const arrowKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
   if (!arrowKeys.includes(e.key)) return;
 
-  // CASO 1: Visor con barra lateral de momentos destacados (Sidebar activo)
-  if (box.classList.contains('has-sidebar')) {
+  // Flechas horizontales (Izquierda / Derecha): Avanzar o Retroceder
+  if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    navigateLightbox('next');
+    return;
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    navigateLightbox('prev');
+    return;
+  }
+
+  // Flechas verticales (Arriba / Abajo): Navegación 2D por filas en la barra de destacados
+  if (box.classList.contains('has-sidebar') && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
     const listEl = document.getElementById('lightbox-destacados-list');
     if (!listEl) return;
     const cards = Array.from(listEl.querySelectorAll('.lightbox-thumb-card'));
@@ -1098,7 +1966,6 @@ document.addEventListener('keydown', e => {
     let currentIdx = cards.findIndex(c => c.classList.contains('is-active'));
     if (currentIdx === -1) currentIdx = 0;
 
-    // Detectar dinámicamente columnas de la cuadrícula (2 columnas en escritorio, 1 en móvil)
     let cols = 1;
     try {
       const comp = window.getComputedStyle(listEl);
@@ -1115,14 +1982,7 @@ document.addEventListener('keydown', e => {
 
     let newIndex = currentIdx;
 
-    if (e.key === 'ArrowRight') {
-      // Avanzar al siguiente destacado (cicla al inicio si llega al final)
-      newIndex = (currentIdx + 1) % cards.length;
-    } else if (e.key === 'ArrowLeft') {
-      // Retroceder al destacado anterior (cicla al final si está en el primero)
-      newIndex = (currentIdx - 1 + cards.length) % cards.length;
-    } else if (e.key === 'ArrowDown') {
-      // Mover hacia abajo en la cuadrícula
+    if (e.key === 'ArrowDown') {
       if (cols > 1) {
         if (currentIdx + cols < cards.length) {
           newIndex = currentIdx + cols;
@@ -1133,7 +1993,6 @@ document.addEventListener('keydown', e => {
         newIndex = (currentIdx + 1) % cards.length;
       }
     } else if (e.key === 'ArrowUp') {
-      // Mover hacia arriba en la cuadrícula
       if (cols > 1) {
         if (currentIdx - cols >= 0) {
           newIndex = currentIdx - cols;
@@ -1147,22 +2006,5 @@ document.addEventListener('keydown', e => {
       activateThumbCard(cards[newIndex], true);
     }
     return;
-  }
-
-  // CASO 2: Visor estándar sin barra lateral (navegar elementos de la galería general)
-  const gridCards = Array.from(document.querySelectorAll('#gallery-grid .g-item'));
-  if (gridCards.length > 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-    e.preventDefault();
-    if (typeof window._activeGalleryIndex === 'number' && window._activeGalleryIndex >= 0) {
-      let nextGridIdx = window._activeGalleryIndex;
-      if (e.key === 'ArrowRight') {
-        nextGridIdx = Math.min(gridCards.length - 1, window._activeGalleryIndex + 1);
-      } else if (e.key === 'ArrowLeft') {
-        nextGridIdx = Math.max(0, window._activeGalleryIndex - 1);
-      }
-      if (nextGridIdx !== window._activeGalleryIndex && gridCards[nextGridIdx]) {
-        gridCards[nextGridIdx].click();
-      }
-    }
   }
 });

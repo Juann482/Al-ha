@@ -161,3 +161,61 @@ def eliminar_destacado_service(destacado_id: int, borrar_archivo_disco: bool = T
 
     DELETE_destacado_db(destacado_id)
     return {"mensaje": f"Destacado con id {destacado_id} eliminado exitosamente."}
+
+
+def descargar_pack_destacados_personaje_service(personaje_id: int) -> tuple[bytes, str]:
+    """
+    Empaqueta en un archivo ZIP todos los destacados físicos y el retrato principal
+    del personaje especificado para descarga en lote.
+    Retorna una tupla (zip_bytes, filename).
+    """
+    import io
+    import re
+    import zipfile
+    from src.utils.file_storage import DESTACADOS_DIR, RETRATOS_DIR
+
+    personaje = GET_personaje_db(personaje_id)
+    if not personaje:
+        raise HTTPException(status_code=404, detail=f"El personaje con id {personaje_id} no existe.")
+
+    destacados = GET_destacados_by_personaje_id_db(personaje_id)
+    nombre_personaje = (personaje.get("nombre") or f"Personaje_{personaje_id}").strip()
+    nombre_seguro = re.sub(r'[^\w\s-]', '', nombre_personaje).strip().replace(" ", "_") or f"Personaje_{personaje_id}"
+
+    buf = io.BytesIO()
+    archivos_agregados = 0
+
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        # 1. Retrato principal del personaje
+        retrato_nombre = (personaje.get("imagen") or "").strip()
+        if retrato_nombre:
+            retrato_path = RETRATOS_DIR / retrato_nombre
+            if retrato_path.exists() and retrato_path.is_file():
+                arcname = f"00_Retrato_Principal_{nombre_seguro}{retrato_path.suffix}"
+                zf.write(retrato_path, arcname=arcname)
+                archivos_agregados += 1
+
+        # 2. Todos los momentos destacados (imágenes y videos)
+        for idx, d in enumerate(destacados):
+            img_nombre = (d.get("imagen") or "").strip()
+            if not img_nombre:
+                continue
+            archivo_path = DESTACADOS_DIR / img_nombre
+            if archivo_path.exists() and archivo_path.is_file():
+                cat = (d.get("categoria") or "destacado").strip()
+                cat_segura = re.sub(r'[^\w\s-]', '', cat).strip().replace(" ", "_") or "destacado"
+                ext = archivo_path.suffix
+                arcname = f"{idx+1:02d}_{cat_segura}_{archivo_path.stem}{ext}"
+                zf.write(archivo_path, arcname=arcname)
+                archivos_agregados += 1
+
+    if archivos_agregados == 0:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No se encontraron archivos multimedia disponibles en disco para '{nombre_personaje}'."
+        )
+
+    buf.seek(0)
+    filename = f"Pack_{nombre_seguro}_Destacados.zip"
+    return buf.getvalue(), filename
+
