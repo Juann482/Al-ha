@@ -22,37 +22,41 @@ const counterEl = document.getElementById('gallery-counter');
 const descEl = document.getElementById('gallery-desc');
 
 // -----------------------------------------------------------------------------
-// Gestor de Favoritos en LocalStorage
+// Gestor de Favoritos Sincronizados con MySQL y Caché Local
 // -----------------------------------------------------------------------------
 const FAVORITOS_KEY = 'aleha_galeria_favoritos_v1';
+const favoritosCache = new Map();
 
-function getFavoritos() {
+function getFavoritosLocales() {
   try {
     const raw = localStorage.getItem(FAVORITOS_KEY);
     return raw ? JSON.parse(raw) : {};
   } catch (e) {
-    console.error('Error al leer favoritos de localStorage:', e);
     return {};
   }
 }
 
-function saveFavoritos(favs) {
+function saveFavoritosLocales(favs) {
   try {
     localStorage.setItem(FAVORITOS_KEY, JSON.stringify(favs));
-  } catch (e) {
-    console.error('Error al guardar favoritos en localStorage:', e);
-  }
+  } catch (_) {}
 }
+
+// Inicializar de inmediato en memoria desde localStorage para evitar parpadeos visuales
+try {
+  const localInit = getFavoritosLocales();
+  for (const k in localInit) {
+    favoritosCache.set(k, localInit[k]);
+  }
+} catch (_) {}
 
 function isFavorito(id) {
   if (!id) return false;
-  const favs = getFavoritos();
-  return Boolean(favs[id]);
+  return favoritosCache.has(id);
 }
 
 function updateFavCounters() {
-  const favs = getFavoritos();
-  const count = Object.keys(favs).length;
+  const count = favoritosCache.size;
   const pill = document.getElementById('gallery-fav-count');
   if (pill) {
     if (count > 0) {
@@ -73,16 +77,67 @@ function updateFavoriteVisuals(itemId, isFav) {
   updateFavCounters();
 }
 
-function toggleFavorito(item) {
+// Sincronizar favoritos con MySQL en el servidor
+async function sincronizarFavoritosConBD() {
+  try {
+    // 1. Migrar favoritos previos de localStorage a MySQL si aún no se han subido
+    const locales = getFavoritosLocales();
+    const itemsLocales = Object.values(locales);
+
+    let res;
+    if (itemsLocales.length > 0 && !localStorage.getItem('aleha_favoritos_migrados_mysql_v2')) {
+      res = await fetch('/api/favoritos/sincronizar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(itemsLocales)
+      });
+      localStorage.setItem('aleha_favoritos_migrados_mysql_v2', 'true');
+    } else {
+      res = await fetch('/api/favoritos', { cache: 'no-store' });
+    }
+
+    if (!res.ok) return;
+    const data = await res.json();
+    const items = data.items || [];
+
+    // 2. Actualizar caché en memoria y respaldo local con los datos de MySQL
+    favoritosCache.clear();
+    const nuevoLocal = {};
+    for (const it of items) {
+      favoritosCache.set(it.id, it);
+      nuevoLocal[it.id] = it;
+    }
+    saveFavoritosLocales(nuevoLocal);
+
+    // 3. Refrescar corazones y contadores en la interfaz
+    updateFavCounters();
+    document.querySelectorAll('.g-fav-btn').forEach(btn => {
+      const fid = btn.dataset.favId;
+      if (fid) {
+        const isFav = favoritosCache.has(fid);
+        btn.classList.toggle('is-favorite', isFav);
+        btn.innerHTML = `<i class="fa-${isFav ? 'solid' : 'regular'} fa-heart"></i>`;
+        btn.title = isFav ? 'Quitar de favoritos' : 'Guardar en mis favoritos';
+      }
+    });
+
+    if (category === 'favoritos') {
+      loadNextPage();
+    }
+  } catch (err) {
+    console.warn('[FAVORITOS] Usando caché local offline:', err);
+  }
+}
+
+async function toggleFavorito(item) {
   if (!item || !item.id) return false;
-  const favs = getFavoritos();
   const id = item.id;
-  let isNowFav = false;
-  if (favs[id]) {
-    delete favs[id];
-    isNowFav = false;
-  } else {
-    favs[id] = {
+  const yaEsFav = favoritosCache.has(id);
+  const nowFav = !yaEsFav;
+
+  // Actualización optimista instantánea en UI
+  if (nowFav) {
+    const itemData = {
       id: item.id,
       url: item.url || item.thumbnail_url,
       thumbnail_url: item.thumbnail_url || item.url,
@@ -102,16 +157,41 @@ function toggleFavorito(item) {
       personaje_id: item.personaje_id || null,
       saved_at: Date.now()
     };
-    isNowFav = true;
+    favoritosCache.set(id, itemData);
+  } else {
+    favoritosCache.delete(id);
   }
-  saveFavoritos(favs);
-  updateFavCounters();
-  return isNowFav;
+
+  // Guardar en almacenamiento local como respaldo
+  const objLocal = {};
+  for (const [k, v] of favoritosCache.entries()) {
+    objLocal[k] = v;
+  }
+  saveFavoritosLocales(objLocal);
+  updateFavoriteVisuals(id, nowFav);
+
+  // Sincronizar en base de datos MySQL en segundo plano
+  try {
+    fetch('/api/favoritos/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(item)
+    }).then(r => r.json()).then(res => {
+      if (res && res.total !== undefined) {
+        updateFavCounters();
+      }
+    }).catch(err => {
+      console.warn('[FAVORITOS] Error al persistir en MySQL:', err);
+    });
+  } catch (_) {}
+
+  return nowFav;
 }
 
 window.isFavorito = isFavorito;
 window.toggleFavorito = toggleFavorito;
 window.updateFavCounters = updateFavCounters;
+window.sincronizarFavoritosConBD = sincronizarFavoritosConBD;
 
 const descripciones = {
   personajes: 'Mostrando todos los personajes con sus retratos y puntajes.',
@@ -180,8 +260,9 @@ function renderItem(item) {
   const audioBtnHtml = isVideo
     ? `<button class="g-audio-btn" type="button" title="Activar/Silenciar sonido" aria-label="Audio"><i class="fa-solid fa-volume-xmark"></i></button>`
     : '';
+  const videoSrc = item.thumbnail_url ? `${item.thumbnail_url}${item.thumbnail_url.includes('#') ? '' : '#t=0.001'}` : '';
   const mediaTag = isVideo
-    ? `<video src="${item.thumbnail_url}" muted preload="metadata" playsinline></video>
+    ? `<video src="${videoSrc}" muted preload="metadata" playsinline></video>
        <span class="g-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
        <div class="g-video-loader" aria-hidden="true">
          <span class="g-video-spinner"></span>
@@ -382,6 +463,13 @@ function renderItem(item) {
         if (loader) loader.classList.remove('is-visible');
       };
 
+      // Capturar primer fotograma para que nunca se vea una tarjeta negra vacía
+      vid.addEventListener('loadedmetadata', () => {
+        if (vid.currentTime === 0) {
+          try { vid.currentTime = 0.001; } catch (_) {}
+        }
+      }, { once: true });
+
       // SOLO se muestra una sola vez hasta que el video empiece a correr correctamente
       vid.addEventListener('timeupdate', () => {
         if (!hasLoaded && !vid.paused && vid.currentTime > 0.02) {
@@ -459,8 +547,7 @@ async function loadNextPage() {
   if (category === 'favoritos') {
     loading = false;
     clearSkeletons();
-    let favMap = getFavoritos();
-    let list = Object.values(favMap);
+    let list = Array.from(favoritosCache.values());
 
     // Filtrar por búsqueda si hay texto en input
     if (searchQuery) {
@@ -712,6 +799,7 @@ if (scrollTopBtn) {
 
 // Carga inicial
 updateFavCounters();
+sincronizarFavoritosConBD();
 resetAndLoad();
 
 // -----------------------------------------------------------------------------

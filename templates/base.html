@@ -6,7 +6,13 @@
   <title>{% block title %}Nimbus — Aléha{% endblock %}</title>
   <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', path='img/favicon-32x32.png') }}">
   <link rel="icon" type="image/png" sizes="64x64" href="{{ url_for('static', path='img/favicon.png') }}">
-  <link rel="apple-touch-icon" href="{{ url_for('static', path='img/logo.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', path='img/icon-192.png') }}">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0a0a0c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nimbus">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="{{ url_for('static', path='css/styles.css') }}?v=34">
   {% block extra_css %}{% endblock %}
@@ -440,6 +446,19 @@
         m.style.display = 'none';
       }
     });
+
+    // Registro del Service Worker para PWA (Instalable en Android / Móvil)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' })
+          .then(reg => {
+            console.log('[PWA] Service Worker registrado exitosamente con ámbito:', reg.scope);
+          })
+          .catch(err => {
+            console.warn('[PWA] Fallo al registrar Service Worker:', err);
+          });
+      });
+    }
   </script>
 </body>
 </html>

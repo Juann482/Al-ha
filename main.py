@@ -22,7 +22,9 @@ from src.routers import (
     juego_router,
     personaje_router,
     export_router,
+    favorito_router,
 )
+from src.services.favoritos_service import asegurar_tabla_favoritos
 from src.services.galeria_service import (
     obtener_media_galeria_service,
     obtener_conteos_galeria_db,
@@ -77,7 +79,13 @@ async def startup_event():
     import asyncio
     from src.services.logros_service import verificar_y_ejecutar_corte_semanal_automatico
 
-    # 1. Verificar y ejecutar corte semanal al iniciar si corresponde
+    # 1. Asegurar tabla de favoritos en MySQL
+    try:
+        asegurar_tabla_favoritos()
+    except Exception as e:
+        print(f"[STARTUP ERROR] Error al verificar tabla favoritos: {e}")
+
+    # 2. Verificar y ejecutar corte semanal al iniciar si corresponde
     try:
         verificar_y_ejecutar_corte_semanal_automatico()
     except Exception as e:
@@ -173,6 +181,26 @@ async def favicon():
     if fav_path.exists():
         return FileResponse(fav_path, media_type="image/x-icon")
     return Response(status_code=204)
+
+
+@app.get("/manifest.json", include_in_schema=False)
+async def pwa_manifest():
+    manifest_path = STATIC_DIR / "manifest.json"
+    if manifest_path.exists():
+        return FileResponse(manifest_path, media_type="application/manifest+json")
+    return Response(status_code=404)
+
+
+@app.get("/sw.js", include_in_schema=False)
+async def pwa_service_worker():
+    sw_path = STATIC_DIR / "sw.js"
+    if sw_path.exists():
+        return FileResponse(
+            sw_path,
+            media_type="application/javascript",
+            headers={"Service-Worker-Allowed": "/"}
+        )
+    return Response(status_code=404)
 
 # ------------------------------------------------------------------------------
 # 5. Vistas Web / Plantillas HTML del Frontend
@@ -722,6 +750,7 @@ app.include_router(juego_router)
 app.include_router(personaje_router)
 app.include_router(destacado_router)
 app.include_router(export_router)
+app.include_router(favorito_router)
 
 # ------------------------------------------------------------------------------
 # 8. Mapeo y Resolución Dinámica de Routers
