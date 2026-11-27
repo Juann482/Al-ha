@@ -1,0 +1,69 @@
+<!-- Modal interactivo de Destacados del personaje -->
+<div class="modal-overlay" id="modal-destacados" onclick="cerrarModalDestacados(event)">
+  <div class="modal-box modal-box-destacados" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-photo-film" style="color:#c4b5fd; font-size:14px;"></i>
+        <span>Destacados de <strong id="modal-dest-char-name"></strong></span>
+        <span class="tbl-puesto-badge" id="modal-dest-count" style="font-size:11px; height:20px; padding:0 6px; margin-left:6px;">0</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalDestacados()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Barra de filtros de categoría -->
+    <div class="modal-destacados-toolbar" id="modal-dest-toolbar" style="display:none;">
+      <button type="button" class="dest-filter-chip active" data-cat="todas" onclick="filtrarDestacadosModal('todas')">
+        <i class="fa-solid fa-layer-group"></i>
+        <span class="chip-label">Todas</span>
+        <span class="cat-count-badge" id="cat-count-todas">0</span>
+      </button>
+      <button type="button" class="dest-filter-chip" data-cat="pose" onclick="filtrarDestacadosModal('pose')">
+        <i class="fa-solid fa-person-rays"></i>
+        <span class="chip-label">Pose</span>
+        <span class="cat-count-badge" id="cat-count-pose">0</span>
+      </button>
+      <button type="button" class="dest-filter-chip" data-cat="culos" onclick="filtrarDestacadosModal('culos')">
+        <i class="fa-solid fa-heart"></i>
+        <span class="chip-label">Culos</span>
+        <span class="cat-count-badge" id="cat-count-culos">0</span>
+      </button>
+      <button type="button" class="dest-filter-chip" data-cat="tetas" onclick="filtrarDestacadosModal('tetas')">
+        <i class="fa-solid fa-circle-dot"></i>
+        <span class="chip-label">Tetas</span>
+        <span class="cat-count-badge" id="cat-count-tetas">0</span>
+      </button>
+      <button type="button" class="dest-filter-chip" data-cat="mamada" onclick="filtrarDestacadosModal('mamada')">
+        <i class="fa-solid fa-fire"></i>
+        <span class="chip-label">Mamada</span>
+        <span class="cat-count-badge" id="cat-count-mamada">0</span>
+      </button>
+      <button type="button" class="dest-filter-chip" data-cat="sin categoria" onclick="filtrarDestacadosModal('sin categoria')">
+        <i class="fa-solid fa-tag"></i>
+        <span class="chip-label">Sin Categoría</span>
+        <span class="cat-count-badge" id="cat-count-sin-categoria">0</span>
+      </button>
+    </div>
+
+    <div class="modal-body" id="modal-dest-body">
+      <!-- Relleno dinámico por JS -->
+    </div>
+    <div class="modal-footer modal-destacados-footer">
+      <button type="button" class="btn btn-ghost btn-dest-close" onclick="cerrarModalDestacados()" data-tooltip="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+        <span class="btn-dest-text">Cerrar</span>
+      </button>
+      <div class="modal-destacados-actions">
+        <button type="button" class="btn btn-primary btn-dest-subir" id="modal-dest-btn-subir" onclick="abrirModalSubirDestacado()" data-tooltip="Subir Destacado">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span class="btn-dest-text">Subir Destacado</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-dest-galeria" id="modal-dest-btn-galeria" onclick="irAGaleriaDestacados()" data-tooltip="Ver más en Galería">
+          <i class="fa-solid fa-images"></i>
+          <span class="btn-dest-text">Ver más en Galería</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

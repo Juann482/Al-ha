@@ -16,6 +16,37 @@ let totalLoaded = 0;
 let totalServer = 0;
 let destacadosSeed = Math.floor(Math.random() * 1000000);
 
+// Filtros avanzados para la categoría de personajes
+const charFilters = {
+  juego_id: '',
+  cuerpo: '',
+  cabello: '',
+  piel: '',
+  tamano: '',
+  sex: '',
+  tam_tetas: '',
+  tam_culo: '',
+};
+
+function getCharFilterParams() {
+  if (category !== 'personajes') return '';
+  const params = [];
+  for (const [k, v] of Object.entries(charFilters)) {
+    if (v !== null && v !== undefined && String(v).trim() !== '') {
+      params.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v).trim())}`);
+    }
+  }
+  return params.length > 0 ? `&${params.join('&')}` : '';
+}
+
+function contarFiltrosActivos() {
+  let count = 0;
+  for (const k in charFilters) {
+    if (charFilters[k]) count++;
+  }
+  return count;
+}
+
 const grid = document.getElementById('gallery-grid');
 const sentinel = document.getElementById('gallery-sentinel');
 const counterEl = document.getElementById('gallery-counter');
@@ -212,9 +243,14 @@ function escapeHtml(str) {
 }
 
 function actualizarEncabezado() {
+  const tieneFiltros = (category === 'personajes' && contarFiltrosActivos() > 0);
   if (descEl) {
-    if (searchQuery) {
+    if (searchQuery && tieneFiltros) {
+      descEl.innerHTML = `Resultados para «<strong>${escapeHtml(searchQuery)}</strong>» con filtros activos en personajes.`;
+    } else if (searchQuery) {
       descEl.innerHTML = `Resultados para «<strong>${escapeHtml(searchQuery)}</strong>» en categoría <em>${category === 'favoritos' ? 'Mis Favoritos' : category}</em>.`;
+    } else if (tieneFiltros) {
+      descEl.innerHTML = `Explorando personajes con <strong>${contarFiltrosActivos()} ${contarFiltrosActivos() === 1 ? 'filtro activo' : 'filtros activos'}</strong>.`;
     } else if (descripciones[category]) {
       descEl.textContent = descripciones[category];
     }
@@ -223,11 +259,12 @@ function actualizarEncabezado() {
     if (category === 'favoritos') {
       counterEl.textContent = `${totalLoaded} ${totalLoaded === 1 ? 'favorito guardado' : 'favoritos guardados'}`;
     } else if (loading && totalLoaded === 0) {
-      counterEl.textContent = searchQuery ? 'Buscando...' : 'Cargando elementos...';
+      counterEl.textContent = (searchQuery || tieneFiltros) ? 'Buscando...' : 'Cargando elementos...';
     } else {
+      const extraLabel = tieneFiltros ? ' (filtrados)' : '';
       counterEl.textContent = searchQuery
-        ? `Encontrados ${totalServer} (mostrando ${totalLoaded})`
-        : `Mostrando ${totalLoaded} de ${totalServer}`;
+        ? `Encontrados ${totalServer} (mostrando ${totalLoaded})${extraLabel}`
+        : `Mostrando ${totalLoaded} de ${totalServer}${extraLabel}`;
     }
   }
 }
@@ -602,7 +639,8 @@ async function loadNextPage() {
   try {
     const qParam = searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : '';
     const seedParam = category === 'destacados' ? `&seed=${destacadosSeed}` : '';
-    const res = await fetch(`${API_URL}?page=${page}&per_page=${PER_PAGE}&category=${encodeURIComponent(category)}${qParam}${seedParam}&_t=${Date.now()}`, {
+    const filterParam = getCharFilterParams();
+    const res = await fetch(`${API_URL}?page=${page}&per_page=${PER_PAGE}&category=${encodeURIComponent(category)}${qParam}${seedParam}${filterParam}&_t=${Date.now()}`, {
       cache: 'no-store'
     });
     const data = await res.json();
@@ -612,11 +650,19 @@ async function loadNextPage() {
 
     if (page === 1 && (!data.items || data.items.length === 0)) {
       totalLoaded = 0;
-      if (searchQuery) {
+      const tieneFiltros = (category === 'personajes' && contarFiltrosActivos() > 0);
+      if (searchQuery || tieneFiltros) {
+        let motivo = searchQuery ? `«<strong>${escapeHtml(searchQuery)}</strong>»` : 'los filtros seleccionados';
+        if (searchQuery && tieneFiltros) {
+          motivo = `«<strong>${escapeHtml(searchQuery)}</strong>» y los filtros aplicados`;
+        }
         grid.innerHTML = `
-          <div class="g-empty" style="grid-column: 1 / -1; padding: 50px 20px;">
-            <p style="font-size:14px; margin-bottom:14px;">No se encontraron resultados para «<strong>${escapeHtml(searchQuery)}</strong>» en ${category}.</p>
-            <button class="btn btn-ghost" onclick="limpiarBusqueda()">Limpiar búsqueda</button>
+          <div class="g-empty" style="grid-column: 1 / -1; padding: 50px 20px; text-align:center;">
+            <p style="font-size:14px; margin-bottom:14px;">No se encontraron personajes que coincidan con ${motivo}.</p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              ${searchQuery ? '<button class="btn btn-ghost" onclick="limpiarBusqueda()">Limpiar búsqueda</button>' : ''}
+              ${tieneFiltros ? '<button class="btn btn-ghost" onclick="limpiarFiltrosPersonaje()">Limpiar filtros</button>' : ''}
+            </div>
           </div>
         `;
       } else {
@@ -680,9 +726,173 @@ document.querySelectorAll('.chip-row .chip').forEach(c => {
 document.querySelectorAll('.chip-row').forEach(row => {
   row.addEventListener('chip-change', e => {
     category = e.detail;
+    actualizarVisibilidadPanelFiltros();
     resetAndLoad();
   });
 });
+
+// -----------------------------------------------------------------------------
+// Control del Panel de Filtros para Personajes
+// -----------------------------------------------------------------------------
+const charFiltersPanel = document.getElementById('gallery-char-filters-panel');
+const charFiltersResetBtn = document.getElementById('char-filters-reset-btn');
+const charFiltersToggleBtn = document.getElementById('char-filters-toggle-btn');
+const charFiltersToggleIcon = document.getElementById('char-filters-toggle-icon');
+const charFiltersActiveBadge = document.getElementById('char-filters-active-badge');
+const charActiveTagsRow = document.getElementById('char-active-tags-row');
+const charActiveTagsList = document.getElementById('char-active-tags-list');
+const charFilterSelects = document.querySelectorAll('.char-filter-select');
+
+const filterLabelsMap = {
+  juego_id: 'Juego',
+  cuerpo: 'Cuerpo',
+  cabello: 'Cabello',
+  piel: 'Piel',
+  tamano: 'Estatura',
+  sex: 'Sexo',
+  tam_tetas: 'Tetas',
+  tam_culo: 'Culo',
+};
+
+function actualizarVisibilidadPanelFiltros() {
+  if (!charFiltersPanel) return;
+  if (category === 'personajes') {
+    charFiltersPanel.classList.remove('is-hidden');
+  } else {
+    charFiltersPanel.classList.add('is-hidden');
+  }
+}
+
+function actualizarUIFiltrosPersonaje() {
+  const activeCount = contarFiltrosActivos();
+
+  // Actualizar badge de activos
+  if (charFiltersActiveBadge) {
+    if (activeCount > 0) {
+      charFiltersActiveBadge.textContent = `${activeCount} ${activeCount === 1 ? 'activo' : 'activos'}`;
+      charFiltersActiveBadge.style.display = 'inline-block';
+    } else {
+      charFiltersActiveBadge.style.display = 'none';
+    }
+  }
+
+  // Mostrar / Ocultar botón de limpiar
+  if (charFiltersResetBtn) {
+    charFiltersResetBtn.style.display = activeCount > 0 ? 'inline-flex' : 'none';
+  }
+
+  // Resaltar selects activos
+  charFilterSelects.forEach(sel => {
+    const key = sel.dataset.filter;
+    sel.classList.toggle('is-active', !!charFilters[key]);
+  });
+
+  // Renderizar tags de filtros activos
+  if (charActiveTagsRow && charActiveTagsList) {
+    if (activeCount > 0) {
+      charActiveTagsRow.style.display = 'flex';
+      charActiveTagsList.innerHTML = '';
+
+      for (const [key, val] of Object.entries(charFilters)) {
+        if (!val) continue;
+
+        let valText = val;
+        const sel = document.querySelector(`.char-filter-select[data-filter="${key}"]`);
+        if (sel && sel.selectedOptions && sel.selectedOptions[0]) {
+          valText = sel.selectedOptions[0].textContent.trim();
+        }
+
+        const tag = document.createElement('span');
+        tag.className = 'char-active-tag';
+        tag.innerHTML = `
+          <strong>${filterLabelsMap[key] || key}:</strong> ${escapeHtml(valText)}
+          <button type="button" class="char-active-tag-remove" title="Quitar filtro" aria-label="Quitar filtro ${filterLabelsMap[key] || key}">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        `;
+
+        const removeBtn = tag.querySelector('.char-active-tag-remove');
+        if (removeBtn) {
+          removeBtn.addEventListener('click', () => {
+            quitarFiltroPersonaje(key);
+          });
+        }
+
+        charActiveTagsList.appendChild(tag);
+      }
+    } else {
+      charActiveTagsRow.style.display = 'none';
+      charActiveTagsList.innerHTML = '';
+    }
+  }
+}
+
+function aplicarFiltroPersonaje(key, value) {
+  charFilters[key] = (value || '').trim();
+  actualizarUIFiltrosPersonaje();
+  resetAndLoad();
+}
+
+function quitarFiltroPersonaje(key) {
+  charFilters[key] = '';
+  const sel = document.querySelector(`.char-filter-select[data-filter="${key}"]`);
+  if (sel) sel.value = '';
+  actualizarUIFiltrosPersonaje();
+  resetAndLoad();
+}
+
+function limpiarFiltrosPersonaje() {
+  for (const k in charFilters) {
+    charFilters[k] = '';
+  }
+  charFilterSelects.forEach(sel => {
+    sel.value = '';
+  });
+  actualizarUIFiltrosPersonaje();
+  resetAndLoad();
+}
+
+window.limpiarFiltrosPersonaje = limpiarFiltrosPersonaje;
+window.quitarFiltroPersonaje = quitarFiltroPersonaje;
+
+function toggleCollapseFiltrosPersonaje() {
+  if (!charFiltersPanel) return;
+  const isCollapsed = charFiltersPanel.classList.toggle('is-collapsed');
+  if (charFiltersToggleIcon) {
+    if (isCollapsed) {
+      charFiltersToggleIcon.classList.remove('fa-chevron-up');
+      charFiltersToggleIcon.classList.add('fa-chevron-down');
+    } else {
+      charFiltersToggleIcon.classList.remove('fa-chevron-down');
+      charFiltersToggleIcon.classList.add('fa-chevron-up');
+    }
+  }
+}
+
+if (charFilterSelects.length > 0) {
+  charFilterSelects.forEach(sel => {
+    sel.addEventListener('change', e => {
+      const key = e.target.dataset.filter;
+      const val = e.target.value;
+      aplicarFiltroPersonaje(key, val);
+    });
+  });
+}
+
+if (charFiltersResetBtn) {
+  charFiltersResetBtn.addEventListener('click', () => {
+    limpiarFiltrosPersonaje();
+  });
+}
+
+if (charFiltersToggleBtn) {
+  charFiltersToggleBtn.addEventListener('click', () => {
+    toggleCollapseFiltrosPersonaje();
+  });
+}
+
+actualizarVisibilidadPanelFiltros();
+actualizarUIFiltrosPersonaje();
 
 // -----------------------------------------------------------------------------
 // Control del Buscador en Vivo

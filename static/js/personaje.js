@@ -1,4 +1,15 @@
- // Control de Paginación y Filtrado Interactivo de la Tabla
+  // Utilidad para escapar cadenas en HTML
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  // Control de Paginación y Filtrado Interactivo de la Tabla
   const searchInput = document.getElementById('table-search');
   const tableBody = document.getElementById('table-body');
   const rowsCount = document.getElementById('rows-count');
@@ -301,7 +312,102 @@
   let activeModalImg = '';
   let activeModalName = '';
 
-  function abrirModalDetalles(id, nombre, imagenUrl, puesto, total, juego, caracteristica, cuerpo, cabello, piel, v1, v2, v3, tamano, sex, tamTetas, tamCulo) {
+  function abrirModalDetalles(target, nombreParam, imagenUrlParam, puestoParam, totalParam, juegoParam, caracteristicaParam, cuerpoParam, cabelloParam, pielParam, v1Param, v2Param, v3Param, tamanoParam, sexParam, tamTetasParam, tamCuloParam) {
+    let id, nombre, imagenUrl, puesto, total, juego, caracteristica, cuerpo, cabello, piel, v1, v2, v3, tamano, sex, tamTetas, tamCulo;
+
+    let el = null;
+    if (target) {
+      if (target.nodeType === 1) {
+        el = target.closest('[data-char-id]') || target;
+      } else if (target.target && target.target.nodeType === 1) {
+        el = target.target.closest('[data-char-id]') || target.target;
+      }
+    }
+
+    if (el && el.dataset && el.dataset.charId) {
+      const d = el.dataset;
+      id = d.charId;
+      nombre = d.charNombre || '';
+      imagenUrl = d.charImagenUrl || '';
+      puesto = d.charPuesto || '';
+      total = d.charTotal || '';
+      juego = d.charJuego || 'Sin juego';
+      caracteristica = d.charDesc || 'Sin descripción';
+      cuerpo = d.charCuerpo || '-';
+      cabello = d.charCabello || '-';
+      piel = d.charPiel || '-';
+      v1 = d.charV1 || '';
+      v2 = d.charV2 || '';
+      v3 = d.charV3 || '';
+      tamano = d.charTamano || '-';
+      sex = d.charSex || '-';
+      tamTetas = d.charTamTetas || '-';
+      tamCulo = d.charTamCulo || '-';
+    } else if (target && typeof target === 'object' && !target.nodeType) {
+      id = target.id || target.charId;
+      nombre = target.nombre || target.charNombre || '';
+      imagenUrl = target.imagen_url || target.imagenUrl || target.charImagenUrl || '';
+      puesto = target.puesto || target.charPuesto || '';
+      total = target.total || target.charTotal || '';
+      juego = target.juego_nombre || target.juego || target.charJuego || 'Sin juego';
+      caracteristica = target.caracteristica || target.desc || target.charDesc || 'Sin descripción';
+      cuerpo = target.cuerpo || target.charCuerpo || '-';
+      cabello = target.cabello || target.charCabello || '-';
+      piel = target.piel || target.charPiel || '-';
+      v1 = target.valor1 !== undefined ? target.valor1 : target.v1 !== undefined ? target.v1 : target.charV1 || '';
+      v2 = target.valor2 !== undefined ? target.valor2 : target.v2 !== undefined ? target.v2 : target.charV2 || '';
+      v3 = target.valor3 !== undefined ? target.valor3 : target.v3 !== undefined ? target.v3 : target.charV3 || '';
+      tamano = target.tamano || target.charTamano || '-';
+      sex = target.sex || target.charSex || '-';
+      tamTetas = target.tamTetas || target.charTamTetas || '-';
+      tamCulo = target.tamCulo || target.charTamCulo || '-';
+    } else if (nombreParam !== undefined) {
+      id = target;
+      nombre = nombreParam;
+      imagenUrl = imagenUrlParam;
+      puesto = puestoParam;
+      total = totalParam;
+      juego = juegoParam;
+      caracteristica = caracteristicaParam;
+      cuerpo = cuerpoParam;
+      cabello = cabelloParam;
+      piel = pielParam;
+      v1 = v1Param;
+      v2 = v2Param;
+      v3 = v3Param;
+      tamano = tamanoParam;
+      sex = sexParam;
+      tamTetas = tamTetasParam;
+      tamCulo = tamCuloParam;
+    } else {
+      id = target;
+      if (id) {
+        const row = document.getElementById('char-row-' + id) || document.querySelector(`tr[data-char-id="${id}"]`);
+        if (row) {
+          const btn = row.querySelector('.action-info') || row.querySelector('[data-char-id]');
+          if (btn && btn.dataset) {
+            const d = btn.dataset;
+            nombre = d.charNombre || '';
+            imagenUrl = d.charImagenUrl || '';
+            puesto = d.charPuesto || '';
+            total = d.charTotal || '';
+            juego = d.charJuego || 'Sin juego';
+            caracteristica = d.charDesc || 'Sin descripción';
+            cuerpo = d.charCuerpo || '-';
+            cabello = d.charCabello || '-';
+            piel = d.charPiel || '-';
+            v1 = d.charV1 || '';
+            v2 = d.charV2 || '';
+            v3 = d.charV3 || '';
+            tamano = d.charTamano || '-';
+            sex = d.charSex || '-';
+            tamTetas = d.charTamTetas || '-';
+            tamCulo = d.charTamCulo || '-';
+          }
+        }
+      }
+    }
+
     activeModalImg = imagenUrl;
     activeModalName = nombre;
 
@@ -324,17 +430,17 @@
     const culoEl = document.getElementById('modal-char-culo');
 
     if (imgEl) imgEl.src = imagenUrl || '/imagenes/retratos/default.png';
-    if (nameEl) nameEl.textContent = nombre;
+    if (nameEl) nameEl.textContent = nombre || '';
     if (puestoEl) {
       const numSpan = puestoEl.querySelector('.tbl-puesto-num');
-      if (numSpan) numSpan.textContent = puesto;
-      else puestoEl.textContent = puesto;
+      if (numSpan) numSpan.textContent = puesto || '';
+      else puestoEl.textContent = puesto || '';
       const pts = parseFloat(total || 0);
       puestoEl.className = 'tbl-puesto-badge ' + (pts >= 80 ? 'puesto-oro' : pts >= 60 ? 'puesto-plata' : pts >= 40 ? 'puesto-bronce' : 'puesto-normal');
     }
     if (descEl) descEl.textContent = caracteristica || 'Sin descripción';
     if (gameSpan) gameSpan.textContent = juego || 'Sin juego asignado';
-    if (totalEl) totalEl.textContent = total;
+    if (totalEl) totalEl.textContent = total || '0';
     if (v1El) v1El.textContent = v1 || '0';
     if (v2El) v2El.textContent = v2 || '0';
     if (v3El) v3El.textContent = v3 || '0';
@@ -346,29 +452,58 @@
     if (tetasEl) tetasEl.textContent = tamTetas || '-';
     if (culoEl) culoEl.textContent = tamCulo || '-';
 
-    // Cargar logros semanales del personaje en el modal
+    // Cargar logros semanales del personaje y respaldo de datos desde la API si faltan
     const logroPill = document.getElementById('modal-char-logro-pill');
     const logroIcon = document.getElementById('modal-char-logro-icon');
     const logroText = document.getElementById('modal-char-logro-text');
-    if (logroPill) {
-      logroPill.style.display = 'none';
-      if (id) {
-        fetch(`/personajes/${id}`)
-          .then(r => r.json())
-          .then(d => {
-            if (d && d.logros_semanales && d.logros_semanales.categoria !== 'fuera' && d.logros_semanales.semanas > 0) {
-              const lg = d.logros_semanales;
-              logroPill.style.display = 'inline-flex';
-              logroPill.className = `logro-pill-tbl ${lg.clase_css}`;
-              if (logroIcon) {
-                logroIcon.className = `fa-solid ${lg.icono}`;
-                logroIcon.style.color = lg.color;
-              }
-              if (logroText) logroText.textContent = lg.titulo;
+    if (logroPill) logroPill.style.display = 'none';
+
+    if (id) {
+      fetch(`/personajes/${id}`)
+        .then(r => r.json())
+        .then(d => {
+          if (!d) return;
+
+          // Si el nombre quedó vacío (o se llamó solo con ID), hidratar todos los campos del modal
+          if (!nameEl || !nameEl.textContent || nameEl.textContent.trim() === '') {
+            activeModalImg = d.imagen_url || '/imagenes/retratos/default.png';
+            activeModalName = d.nombre || '';
+            if (imgEl) imgEl.src = activeModalImg;
+            if (nameEl) nameEl.textContent = d.nombre || '';
+            if (puestoEl) {
+              const numSpan = puestoEl.querySelector('.tbl-puesto-num');
+              if (numSpan) numSpan.textContent = d.puesto || '';
+              else puestoEl.textContent = d.puesto || '';
+              const pts = parseFloat(d.total || 0);
+              puestoEl.className = 'tbl-puesto-badge ' + (pts >= 80 ? 'puesto-oro' : pts >= 60 ? 'puesto-plata' : pts >= 40 ? 'puesto-bronce' : 'puesto-normal');
             }
-          })
-          .catch(() => {});
-      }
+            if (descEl) descEl.textContent = d.caracteristica || 'Sin descripción';
+            if (gameSpan) gameSpan.textContent = d.juego_nombre || 'Sin juego asignado';
+            if (totalEl) totalEl.textContent = d.total !== undefined ? d.total : '0';
+            if (v1El) v1El.textContent = d.valor1 !== undefined ? d.valor1 : '0';
+            if (v2El) v2El.textContent = d.valor2 !== undefined ? d.valor2 : '0';
+            if (v3El) v3El.textContent = d.valor3 !== undefined ? d.valor3 : '0';
+            if (cuerpoEl) cuerpoEl.textContent = d.cuerpo || '-';
+            if (cabelloEl) cabelloEl.textContent = d.cabello || '-';
+            if (pielEl) pielEl.textContent = d.piel || '-';
+            if (tamanoEl) tamanoEl.textContent = d.tamano || '-';
+            if (sexEl) sexEl.textContent = d.sex || '-';
+            if (tetasEl) tetasEl.textContent = d.tamTetas || '-';
+            if (culoEl) culoEl.textContent = d.tamCulo || '-';
+          }
+
+          if (logroPill && d.logros_semanales && d.logros_semanales.categoria !== 'fuera' && d.logros_semanales.semanas > 0) {
+            const lg = d.logros_semanales;
+            logroPill.style.display = 'inline-flex';
+            logroPill.className = `logro-pill-tbl ${lg.clase_css}`;
+            if (logroIcon) {
+              logroIcon.className = `fa-solid ${lg.icono}`;
+              logroIcon.style.color = lg.color;
+            }
+            if (logroText) logroText.textContent = lg.titulo;
+          }
+        })
+        .catch(() => {});
     }
 
     if (modal) modal.classList.add('open');
@@ -418,7 +553,35 @@
     }
   }
 
-  async function abrirModalDestacados(personajeId, nombre) {
+  async function abrirModalDestacados(target, nombreParam) {
+    let personajeId, nombre;
+    let el = null;
+    if (target) {
+      if (target.nodeType === 1) {
+        el = target.closest('[data-char-id]') || target;
+      } else if (target.target && target.target.nodeType === 1) {
+        el = target.target.closest('[data-char-id]') || target.target;
+      }
+    }
+
+    if (el && el.dataset && el.dataset.charId) {
+      personajeId = el.dataset.charId;
+      nombre = el.dataset.charNombre || '';
+    } else if (target && typeof target === 'object' && !target.nodeType) {
+      personajeId = target.id || target.charId;
+      nombre = target.nombre || target.charNombre || '';
+    } else {
+      personajeId = target;
+      nombre = nombreParam || '';
+      if (!nombre && personajeId) {
+        const row = document.getElementById('char-row-' + personajeId) || document.querySelector(`tr[data-char-id="${personajeId}"]`);
+        if (row) {
+          const btn = row.querySelector('[data-char-nombre]');
+          if (btn && btn.dataset) nombre = btn.dataset.charNombre || '';
+        }
+      }
+    }
+
     activeDestacadosCharId = personajeId;
     activeDestacadosCharName = nombre;
     currentDestacadosFilter = 'todas';
@@ -437,11 +600,24 @@
       bodyEl.innerHTML = `
         <div style="text-align:center; padding:36px 0; color:var(--text-3); font-size:13px;">
           <i class="fa-solid fa-spinner fa-spin" style="font-size:24px; margin-bottom:12px; display:block; color:#f43f5e;"></i>
-          Buscando momentos destacados de ${nombre}...
+          Buscando momentos destacados de ${nombre || 'personaje'}...
         </div>
       `;
     }
     if (modal) modal.classList.add('open');
+
+    // Si el nombre aún no se obtuvo, consultarlo asíncronamente
+    if (!nombre && personajeId) {
+      fetch(`/personajes/${personajeId}`)
+        .then(r => r.json())
+        .then(d => {
+          if (d && d.nombre) {
+            activeDestacadosCharName = d.nombre;
+            if (nameEl) nameEl.textContent = d.nombre;
+          }
+        })
+        .catch(() => {});
+    }
 
     try {
       const res = await fetch(`/destacados/personaje/${personajeId}`, { cache: 'no-store' });
@@ -1092,7 +1268,11 @@
   if (editCharJuegoSelect) {
     editJuegosLista = Array.from(editCharJuegoSelect.options)
       .filter(o => o.value)
-      .map(o => ({ id: o.value, nombre: o.text }));
+      .map(o => ({
+        id: o.value,
+        nombre: o.text,
+        calidad: o.dataset.calidad !== undefined ? parseInt(o.dataset.calidad, 10) : 80
+      }));
   }
 
   function renderizarOpcionesEditarJuego(filtro = '') {
@@ -1158,6 +1338,15 @@
     editJuegoSearchInput.value = juego.nombre;
     editJuegoCombobox.classList.add('has-value');
     if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'flex';
+
+    // Autoasignar calidad del juego seleccionado
+    const v1Input = document.getElementById('edit-char-v1');
+    const badgeV1 = document.getElementById('edit-v1-juego-badge');
+    if (v1Input && juego.calidad !== undefined) {
+      v1Input.value = juego.calidad;
+      if (badgeV1) badgeV1.style.display = 'inline-block';
+      actualizarCalculoEdicionEnVivo();
+    }
     cerrarDropdownEditarJuego();
   }
 
@@ -1188,6 +1377,8 @@
       editJuegoSearchInput.value = '';
       editJuegoCombobox.classList.remove('has-value');
       editJuegoClearBtn.style.display = 'none';
+      const badgeV1 = document.getElementById('edit-v1-juego-badge');
+      if (badgeV1) badgeV1.style.display = 'none';
       editJuegoSearchInput.focus();
       abrirDropdownEditarJuego();
     });
@@ -1445,11 +1636,102 @@
     });
   });
 
-  function abrirModalEditar(id, nombre, desc, puesto, v1, v2, v3, cuerpo, cabello, piel, juegoId, avatarUrl, tamano, sex, tamTetas, tamCulo) {
+  function abrirModalEditar(target, nombreParam, descParam, puestoParam, v1Param, v2Param, v3Param, cuerpoParam, cabelloParam, pielParam, juegoIdParam, avatarUrlParam, tamanoParam, sexParam, tamTetasParam, tamCuloParam) {
+    let id, nombre, desc, puesto, v1, v2, v3, cuerpo, cabello, piel, juegoId, avatarUrl, tamano, sex, tamTetas, tamCulo;
+
+    let el = null;
+    if (target) {
+      if (target.nodeType === 1) {
+        el = target.closest('[data-char-id]') || target;
+      } else if (target.target && target.target.nodeType === 1) {
+        el = target.target.closest('[data-char-id]') || target.target;
+      }
+    }
+
+    if (el && el.dataset && el.dataset.charId) {
+      const d = el.dataset;
+      id = d.charId;
+      nombre = d.charNombre || '';
+      desc = d.charDesc || '';
+      puesto = d.charPuesto || '1';
+      v1 = d.charV1 || 0;
+      v2 = d.charV2 || 0;
+      v3 = d.charV3 || 0;
+      cuerpo = d.charCuerpo || 'Estandar';
+      cabello = d.charCabello || 'Castaño';
+      piel = d.charPiel || 'Clara / Trigueña';
+      juegoId = d.charJuegoId || '';
+      avatarUrl = d.charImagenUrl || '';
+      tamano = d.charTamano || 'Mediana';
+      sex = d.charSex || 'SI';
+      tamTetas = d.charTamTetas || 'Estandar';
+      tamCulo = d.charTamCulo || 'Estandar';
+    } else if (target && typeof target === 'object' && !target.nodeType) {
+      id = target.id || target.charId;
+      nombre = target.nombre || target.charNombre || '';
+      desc = target.caracteristica || target.desc || target.charDesc || '';
+      puesto = target.puesto || target.charPuesto || '1';
+      v1 = target.valor1 !== undefined ? target.valor1 : target.v1 !== undefined ? target.v1 : target.charV1 || 0;
+      v2 = target.valor2 !== undefined ? target.valor2 : target.v2 !== undefined ? target.v2 : target.charV2 || 0;
+      v3 = target.valor3 !== undefined ? target.valor3 : target.v3 !== undefined ? target.v3 : target.charV3 || 0;
+      cuerpo = target.cuerpo || target.charCuerpo || 'Estandar';
+      cabello = target.cabello || target.charCabello || 'Castaño';
+      piel = target.piel || target.charPiel || 'Clara / Trigueña';
+      juegoId = target.juego_id !== undefined ? target.juego_id : target.juegoId !== undefined ? target.juegoId : target.charJuegoId || '';
+      avatarUrl = target.imagen_url || target.avatarUrl || target.charImagenUrl || '';
+      tamano = target.tamano || target.charTamano || 'Mediana';
+      sex = target.sex || target.charSex || 'SI';
+      tamTetas = target.tamTetas || target.charTamTetas || 'Estandar';
+      tamCulo = target.tamCulo || target.charTamCulo || 'Estandar';
+    } else if (nombreParam !== undefined) {
+      id = target;
+      nombre = nombreParam;
+      desc = descParam;
+      puesto = puestoParam;
+      v1 = v1Param;
+      v2 = v2Param;
+      v3 = v3Param;
+      cuerpo = cuerpoParam;
+      cabello = cabelloParam;
+      piel = pielParam;
+      juegoId = juegoIdParam;
+      avatarUrl = avatarUrlParam;
+      tamano = tamanoParam;
+      sex = sexParam;
+      tamTetas = tamTetasParam;
+      tamCulo = tamCuloParam;
+    } else {
+      id = target;
+      if (id) {
+        const row = document.getElementById('char-row-' + id) || document.querySelector(`tr[data-char-id="${id}"]`);
+        if (row) {
+          const editBtn = row.querySelector('.action-edit') || row.querySelector('[data-char-id]');
+          if (editBtn && editBtn.dataset) {
+            const d = editBtn.dataset;
+            nombre = d.charNombre || '';
+            desc = d.charDesc || '';
+            puesto = d.charPuesto || '1';
+            v1 = d.charV1 || 0;
+            v2 = d.charV2 || 0;
+            v3 = d.charV3 || 0;
+            cuerpo = d.charCuerpo || 'Estandar';
+            cabello = d.charCabello || 'Castaño';
+            piel = d.charPiel || 'Clara / Trigueña';
+            juegoId = d.charJuegoId || '';
+            avatarUrl = d.charImagenUrl || '';
+            tamano = d.charTamano || 'Mediana';
+            sex = d.charSex || 'SI';
+            tamTetas = d.charTamTetas || 'Estandar';
+            tamCulo = d.charTamCulo || 'Estandar';
+          }
+        }
+      }
+    }
+
     const modal = document.getElementById('modal-editar');
-    document.getElementById('edit-char-id').value = id;
+    document.getElementById('edit-char-id').value = id || '';
     document.getElementById('edit-char-img-url').value = avatarUrl || '';
-    document.getElementById('edit-char-name').value = nombre;
+    document.getElementById('edit-char-name').value = nombre || '';
     
     // Limpiar errores previos de validación y restablecer selección de foto previa
     limpiarErroresFormulario(document.getElementById('form-editar-personaje'));
@@ -1463,7 +1745,7 @@
     }
     document.getElementById('edit-char-desc').value = cleanDesc;
     
-    document.getElementById('edit-char-puesto').value = puesto;
+    document.getElementById('edit-char-puesto').value = puesto || 1;
     document.getElementById('edit-char-v1').value = v1 || 0;
     document.getElementById('edit-char-v2').value = v2 || 0;
     document.getElementById('edit-char-v3').value = v3 || 0;
@@ -1491,13 +1773,14 @@
     }
 
     const subTitle = document.getElementById('edit-char-subtitle');
-    if (subTitle) subTitle.textContent = `Editando a ${nombre} · Puesto #${puesto}`;
+    if (subTitle) subTitle.textContent = `Editando a ${nombre || 'Personaje'} · Puesto #${puesto || 1}`;
 
     // Actualizar cálculo ponderado en vivo
     actualizarCalculoEdicionEnVivo();
 
     // Sincronizar combobox del juego
     const juegoSelect = document.getElementById('edit-char-juego');
+    const badgeV1 = document.getElementById('edit-v1-juego-badge');
     if (juegoSelect && juegoId) {
       juegoSelect.value = juegoId;
       const opt = juegoSelect.options[juegoSelect.selectedIndex];
@@ -1506,10 +1789,59 @@
         if (editJuegoCombobox) editJuegoCombobox.classList.add('has-value');
         if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'flex';
       }
-    } else if (editJuegoSearchInput) {
-      editJuegoSearchInput.value = '';
-      if (editJuegoCombobox) editJuegoCombobox.classList.remove('has-value');
-      if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'none';
+      if (badgeV1) badgeV1.style.display = 'inline-block';
+      if (opt && opt.dataset.calidad !== undefined) {
+        document.getElementById('edit-char-v1').value = parseInt(opt.dataset.calidad, 10);
+        actualizarCalculoEdicionEnVivo();
+      }
+    } else {
+      if (badgeV1) badgeV1.style.display = 'none';
+      if (editJuegoSearchInput) {
+        editJuegoSearchInput.value = '';
+        if (editJuegoCombobox) editJuegoCombobox.classList.remove('has-value');
+        if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'none';
+      }
+    }
+
+    // Si no teníamos el nombre cargado, hidratar desde la API asíncronamente
+    if (!nombre && id) {
+      fetch(`/personajes/${id}`)
+        .then(r => r.json())
+        .then(d => {
+          if (!d) return;
+          if (d.nombre) {
+            document.getElementById('edit-char-name').value = d.nombre || '';
+            if (subTitle) subTitle.textContent = `Editando a ${d.nombre} · Puesto #${d.puesto || puesto || 1}`;
+          }
+          if (d.caracteristica && !cleanDesc) document.getElementById('edit-char-desc').value = d.caracteristica;
+          if (d.puesto) document.getElementById('edit-char-puesto').value = d.puesto;
+          if (d.valor1 !== undefined) document.getElementById('edit-char-v1').value = d.valor1;
+          if (d.valor2 !== undefined) document.getElementById('edit-char-v2').value = d.valor2;
+          if (d.valor3 !== undefined) document.getElementById('edit-char-v3').value = d.valor3;
+          if (d.imagen_url) {
+            document.getElementById('edit-char-img-url').value = d.imagen_url;
+            fotoPerfilOriginalUrl = d.imagen_url;
+            if (avatarImg) avatarImg.src = d.imagen_url;
+          }
+          if (d.cuerpo) setSelectValueFlexible(cuerpoEl, d.cuerpo, 'Estandar');
+          if (d.cabello) setSelectValueFlexible(cabelloEl, d.cabello, 'Castaño');
+          if (d.piel) setSelectValueFlexible(pielEl, d.piel, 'Clara / Trigueña');
+          if (d.tamano) syncSegmentedPill('#edit-char-tamano', d.tamano);
+          if (d.sex) syncSegmentedPill('#edit-char-sex', d.sex);
+          if (d.tamTetas) syncSegmentedPill('#edit-char-tamTetas', d.tamTetas);
+          if (d.tamCulo) syncSegmentedPill('#edit-char-tamCulo', d.tamCulo);
+          if (juegoSelect && d.juego_id) {
+            juegoSelect.value = d.juego_id;
+            const opt = juegoSelect.options[juegoSelect.selectedIndex];
+            if (editJuegoSearchInput && opt) {
+              editJuegoSearchInput.value = opt.text;
+              if (editJuegoCombobox) editJuegoCombobox.classList.add('has-value');
+              if (editJuegoClearBtn) editJuegoClearBtn.style.display = 'flex';
+            }
+          }
+          actualizarCalculoEdicionEnVivo();
+        })
+        .catch(() => {});
     }
 
     if (modal) modal.classList.add('open');
@@ -1609,7 +1941,10 @@
         ? `${data.imagen_url}&t=${Date.now()}` 
         : `${data.imagen_url}?t=${Date.now()}`;
       if (avatarImg) avatarImg.src = cacheBustUrl;
-      if (avatarBox) avatarBox.setAttribute('onclick', `openLightbox('${data.imagen_url}', 'image')`);
+      if (avatarBox) {
+        avatarBox.dataset.imgUrl = data.imagen_url;
+        avatarBox.setAttribute('onclick', "openLightbox(this.dataset.imgUrl, 'image')");
+      }
     }
 
     const tamano = data.tamano || payload.tamano || 'Mediana';
@@ -1642,17 +1977,52 @@
     
     const editBtn = row.querySelector('.action-edit');
     if (editBtn) {
-      editBtn.setAttribute('onclick', `abrirModalEditar('${data.id}', '${escapeAttr(nombre)}', '${escapeAttr(descLimpia)}', '${puesto}', '${v1}', '${v2}', '${v3}', '${escapeAttr(cuerpo)}', '${escapeAttr(cabello)}', '${escapeAttr(piel)}', '${juegoId}', '${escapeAttr(avatarUrl)}', '${escapeAttr(tamano)}', '${escapeAttr(sex)}', '${escapeAttr(tamTetas)}', '${escapeAttr(tamCulo)}')`);
+      editBtn.dataset.charId = data.id;
+      editBtn.dataset.charNombre = nombre;
+      editBtn.dataset.charDesc = descLimpia;
+      editBtn.dataset.charPuesto = puesto;
+      editBtn.dataset.charV1 = v1;
+      editBtn.dataset.charV2 = v2;
+      editBtn.dataset.charV3 = v3;
+      editBtn.dataset.charCuerpo = cuerpo;
+      editBtn.dataset.charCabello = cabello;
+      editBtn.dataset.charPiel = piel;
+      editBtn.dataset.charJuegoId = juegoId || '';
+      editBtn.dataset.charImagenUrl = avatarUrl;
+      editBtn.dataset.charTamano = tamano;
+      editBtn.dataset.charSex = sex;
+      editBtn.dataset.charTamTetas = tamTetas;
+      editBtn.dataset.charTamCulo = tamCulo;
+      editBtn.setAttribute('onclick', 'abrirModalEditar(this)');
     }
 
     const infoBtn = row.querySelector('.action-info');
     if (infoBtn) {
-      infoBtn.setAttribute('onclick', `abrirModalDetalles('${data.id}', '${escapeAttr(nombre)}', '${escapeAttr(avatarUrl)}', '${puesto}', '${total}', '${escapeAttr(juegoNombre)}', '${escapeAttr(descLimpia)}', '${escapeAttr(cuerpo || '-')}', '${escapeAttr(cabello || '-')}', '${escapeAttr(piel || '-')}', '${v1}', '${v2}', '${v3}', '${escapeAttr(tamano)}', '${escapeAttr(sex)}', '${escapeAttr(tamTetas)}', '${escapeAttr(tamCulo)}')`);
+      infoBtn.dataset.charId = data.id;
+      infoBtn.dataset.charNombre = nombre;
+      infoBtn.dataset.charImagenUrl = avatarUrl;
+      infoBtn.dataset.charPuesto = puesto;
+      infoBtn.dataset.charTotal = total;
+      infoBtn.dataset.charJuego = juegoNombre;
+      infoBtn.dataset.charDesc = descLimpia;
+      infoBtn.dataset.charCuerpo = cuerpo || '-';
+      infoBtn.dataset.charCabello = cabello || '-';
+      infoBtn.dataset.charPiel = piel || '-';
+      infoBtn.dataset.charV1 = v1;
+      infoBtn.dataset.charV2 = v2;
+      infoBtn.dataset.charV3 = v3;
+      infoBtn.dataset.charTamano = tamano;
+      infoBtn.dataset.charSex = sex;
+      infoBtn.dataset.charTamTetas = tamTetas;
+      infoBtn.dataset.charTamCulo = tamCulo;
+      infoBtn.setAttribute('onclick', 'abrirModalDetalles(this)');
     }
 
     const destBtn = row.querySelector('.action-destacados');
     if (destBtn) {
-      destBtn.setAttribute('onclick', `abrirModalDestacados('${data.id}', '${escapeAttr(nombre)}')`);
+      destBtn.dataset.charId = data.id;
+      destBtn.dataset.charNombre = nombre;
+      destBtn.setAttribute('onclick', 'abrirModalDestacados(this)');
     }
 
     const delBtn = row.querySelector('.action-delete');
@@ -1937,3 +2307,17 @@
       mostrarToast(err.message || 'Error al sincronizar puestos.', 'error');
     }
   }
+
+  // Exportar al ámbito global para compatibilidad total con eventos onclick inline y scripts externos
+  window.abrirModalDetalles = abrirModalDetalles;
+  window.cerrarModalDetalles = cerrarModalDetalles;
+  window.abrirModalEditar = abrirModalEditar;
+  window.cerrarModalEditar = cerrarModalEditar;
+  window.abrirModalDestacados = abrirModalDestacados;
+  window.cerrarModalDestacados = cerrarModalDestacados;
+  window.verRetratoDesdeModal = verRetratoDesdeModal;
+  window.irAGaleriaDesdeModal = irAGaleriaDesdeModal;
+  window.reorganizarPuestos = reorganizarPuestos;
+  window.abrirModalEliminarPersonaje = abrirModalEliminarPersonaje;
+  window.cerrarModalEliminarPersonaje = cerrarModalEliminarPersonaje;
+  window.ejecutarEliminarPersonaje = ejecutarEliminarPersonaje;

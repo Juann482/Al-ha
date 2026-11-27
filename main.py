@@ -25,6 +25,7 @@ from src.routers import (
     favorito_router,
 )
 from src.services.favoritos_service import asegurar_tabla_favoritos
+from src.services.juegos_calidad_migration import asegurar_columna_calidad_juegos
 from src.services.galeria_service import (
     obtener_media_galeria_service,
     obtener_conteos_galeria_db,
@@ -53,7 +54,18 @@ mimetypes.add_type("video/mp4", ".mp4")
 # ------------------------------------------------------------------------------
 # 1. Configuración de Rutas y Directorios Base
 # ------------------------------------------------------------------------------
-BASE_DIR = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    _exe_dir = Path(sys.executable).resolve().parent
+    if (_exe_dir / "templates").exists():
+        BASE_DIR = _exe_dir
+    elif (_exe_dir.parent.parent / "templates").exists():
+        BASE_DIR = _exe_dir.parent.parent
+    elif (Path.cwd() / "templates").exists():
+        BASE_DIR = Path.cwd()
+    else:
+        BASE_DIR = _exe_dir
+else:
+    BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 TEMPLATES_DIR = BASE_DIR / "templates"
 IMAGENES_DIR = BASE_DIR / "imagenes"
@@ -84,6 +96,12 @@ async def startup_event():
         asegurar_tabla_favoritos()
     except Exception as e:
         print(f"[STARTUP ERROR] Error al verificar tabla favoritos: {e}")
+
+    # 2. Asegurar columna calidad en juegos y sincronizar personajes
+    try:
+        asegurar_columna_calidad_juegos()
+    except Exception as e:
+        print(f"[STARTUP ERROR] Error al asegurar columna calidad de juegos: {e}")
 
     # 2. Verificar y ejecutar corte semanal al iniciar si corresponde
     try:
@@ -549,7 +567,10 @@ async def view_galeria(request: Request):
         return redirect
 
     if templates:
+        from src.services.juegos import obtener_todos_los_juegos_service
         conteos = obtener_conteos_galeria_db()
+        juegos_raw = obtener_todos_los_juegos_service() or []
+        juegos = sorted(juegos_raw, key=lambda j: (j.get("nombre") or "").lower())
         return templates.TemplateResponse(
             request=request,
             name="galeria.html",
@@ -560,6 +581,7 @@ async def view_galeria(request: Request):
                 "usuario_iniciales": generar_iniciales(usuario.get("nombre")),
                 "usuario_email": usuario.get("email") or "",
                 "conteos": conteos,
+                "juegos": juegos,
             },
         )
     return HTMLResponse("<h1>Galería</h1><p>Motor de plantillas no disponible.</p>")
@@ -579,6 +601,14 @@ def get_galeria_media(
     per_page: int = Query(40, ge=1, le=100, description="Cantidad de elementos por lote"),
     q: Optional[str] = Query(None, description="Término de búsqueda opcional"),
     seed: Optional[int] = Query(None, description="Semilla aleatoria para paginación consistente"),
+    piel: Optional[str] = Query(None, description="Filtro de tipo de piel"),
+    cabello: Optional[str] = Query(None, description="Filtro de color de cabello"),
+    cuerpo: Optional[str] = Query(None, description="Filtro de tipo de cuerpo"),
+    tamano: Optional[str] = Query(None, description="Filtro de estatura"),
+    sex: Optional[str] = Query(None, description="Filtro de contenido sexual (SI/NO)"),
+    tam_tetas: Optional[str] = Query(None, description="Filtro de tamaño de tetas"),
+    tam_culo: Optional[str] = Query(None, description="Filtro de tamaño de culo"),
+    juego_id: Optional[int] = Query(None, description="Filtro por ID de videojuego"),
 ):
     """
     Retorna la colección paginada de archivos multimedia dividida por:
@@ -589,7 +619,21 @@ def get_galeria_media(
     """
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
-    return obtener_media_galeria_service(category=category, page=page, per_page=per_page, search=q, seed=seed)
+    return obtener_media_galeria_service(
+        category=category,
+        page=page,
+        per_page=per_page,
+        search=q,
+        seed=seed,
+        piel=piel,
+        cabello=cabello,
+        cuerpo=cuerpo,
+        tamano=tamano,
+        sex=sex,
+        tam_tetas=tam_tetas,
+        tam_culo=tam_culo,
+        juego_id=juego_id,
+    )
 
 
 @app.get("/login", response_class=HTMLResponse, tags=["Vistas Web"], include_in_schema=False)

@@ -1,0 +1,123 @@
+<!-- Modal para Subir Destacados -->
+<div class="modal-overlay" id="modal-subir-destacado" style="z-index: 10010;" onclick="cerrarModalSubirDestacado(event)">
+  <div class="modal-box" style="max-width: 580px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-cloud-arrow-up" style="color:#c4b5fd; font-size:15px;"></i>
+        <span>Subir Destacados: <strong id="modal-subir-char-name"></strong></span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalSubirDestacado()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <form id="form-subir-destacado" onsubmit="enviarNuevoDestacado(event)" novalidate>
+      <input type="hidden" id="subir-dest-personaje-id">
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:16px; padding:20px;">
+        
+        <!-- Selector de Categoría Predeterminada -->
+        <div class="form-group" style="margin:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <label style="font-size:12px; font-weight:600; color:var(--text-2); margin:0;">
+              Categoría Predeterminada <span style="color:#f43f5e;">*</span>
+            </label>
+            <span style="font-size:11px; color:var(--text-3); font-weight:400;">(Puedes personalizarla abajo por archivo)</span>
+          </div>
+          <div class="dest-categoria-pill-group">
+            <label class="dest-cat-pill">
+              <input type="radio" name="dest_categoria" value="pose" checked onchange="actualizarCategoriaPredeterminada(this.value)">
+              <span><i class="fa-solid fa-person-rays"></i> Pose</span>
+            </label>
+            <label class="dest-cat-pill">
+              <input type="radio" name="dest_categoria" value="culos" onchange="actualizarCategoriaPredeterminada(this.value)">
+              <span><i class="fa-solid fa-heart"></i> Culos</span>
+            </label>
+            <label class="dest-cat-pill">
+              <input type="radio" name="dest_categoria" value="tetas" onchange="actualizarCategoriaPredeterminada(this.value)">
+              <span><i class="fa-solid fa-circle-dot"></i> Tetas</span>
+            </label>
+            <label class="dest-cat-pill">
+              <input type="radio" name="dest_categoria" value="mamada" onchange="actualizarCategoriaPredeterminada(this.value)">
+              <span><i class="fa-solid fa-fire"></i> Mamada</span>
+            </label>
+            <label class="dest-cat-pill">
+              <input type="radio" name="dest_categoria" value="sin categoria" onchange="actualizarCategoriaPredeterminada(this.value)">
+              <span><i class="fa-solid fa-tag"></i> Sin Categoría</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Tipo (detectado automáticamente con opción de selección manual) -->
+        <div class="form-group" style="margin:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <label style="font-size:12px; font-weight:600; color:var(--text-2); margin:0;">
+              Tipo de Medio <span style="font-size:11px; color:var(--text-3); font-weight:400;">(Detectado según el archivo)</span>
+            </label>
+            <span id="dest-tipo-badge" class="tipo-badge-auto"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto</span>
+          </div>
+          <div class="dest-tipo-selector">
+            <label class="dest-tipo-option">
+              <input type="radio" name="dest_tipo" value="auto" checked onchange="actualizarBadgeTipo()">
+              <span><i class="fa-solid fa-wand-magic-sparkles"></i> Auto</span>
+            </label>
+            <label class="dest-tipo-option">
+              <input type="radio" name="dest_tipo" value="imagen" onchange="actualizarBadgeTipo()">
+              <span><i class="fa-solid fa-image"></i> Imagen</span>
+            </label>
+            <label class="dest-tipo-option">
+              <input type="radio" name="dest_tipo" value="video" onchange="actualizarBadgeTipo()">
+              <span><i class="fa-solid fa-video"></i> Video</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Zona de selección / Drag & Drop de Archivos -->
+        <div class="form-group" style="margin:0;">
+          <label style="display:block; font-size:12px; font-weight:600; color:var(--text-2); margin-bottom:8px;">
+            Archivo(s) de Imagen o Video <span style="color:#f43f5e;">*</span>
+          </label>
+          <div class="dest-dropzone" id="dest-dropzone" onclick="document.getElementById('dest-file-input').click()">
+            <input 
+              type="file" 
+              id="dest-file-input" 
+              name="archivos" 
+              accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.tiff,.tif,.avif,.heic,.heif,.jfif,.mp4,.webm,.mkv,.avi,.mov,.wmv,.flv,.ogv,.ogg" 
+              multiple 
+              style="display:none;" 
+              onchange="manejarArchivosSeleccionados(this.files)"
+            >
+            <div class="dest-dropzone-content" id="dest-dropzone-content">
+              <div class="dest-dropzone-icon">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+              </div>
+              <p class="dest-dropzone-title">Haz clic o arrastra imágenes/videos aquí</p>
+              <p class="dest-dropzone-subtitle">Soporta PNG, JPG, WEBP, GIF, BMP, TIFF, AVIF, HEIC, MP4, WEBM, OGV (selección múltiple)</p>
+            </div>
+          </div>
+          
+          <!-- Contenedor de Previsualizaciones -->
+          <div id="dest-previews-container" style="display:none; margin-top:10px; max-height:160px; overflow-y:auto;" class="dest-previews-list">
+          </div>
+        </div>
+
+        <!-- Barra de progreso -->
+        <div id="dest-upload-progress" style="display:none;">
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-2); margin-bottom:4px;">
+            <span id="dest-progress-label">Subiendo archivos...</span>
+            <span id="dest-progress-pct">0%</span>
+          </div>
+          <div style="background:var(--surface-3); height:6px; border-radius:3px; overflow:hidden;">
+            <div id="dest-progress-bar" style="width:0%; height:100%; background:linear-gradient(90deg, #c4b5fd, #a7f3d0); transition:width 0.2s;"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="cerrarModalSubirDestacado()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-submit-subir-dest">
+          <i class="fa-solid fa-upload" style="margin-right:6px;"></i>Subir al Personaje
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

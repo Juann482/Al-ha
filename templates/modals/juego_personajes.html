@@ -1,0 +1,26 @@
+<!-- Modal Interactivo: Lista de Personajes del Juego -->
+<div class="modal-overlay" id="modal-personajes" onclick="cerrarModalPersonajes(event)">
+  <div class="modal-box modal-box-personajes-juego" style="max-width: 750px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-gamepad" style="color:var(--text-3); font-size:14px;"></i>
+        <span>Personajes de <span id="modal-game-name" style="color:#818cf8;">Juego</span></span>
+        <span class="tbl-puesto-badge" id="modal-game-char-count" style="font-size:11px; height:20px; padding:0 6px; margin-left:6px;">0</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalPersonajes()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-game-char-body" style="max-height: 60vh; overflow-y: auto; padding: 14px 18px;">
+      <!-- Se llena dinámicamente -->
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="cerrarModalPersonajes()">Cerrar</button>
+      <button type="button" class="btn btn-primary" id="modal-btn-filtrar-tablas" onclick="irATablasPersonajes()">
+        <i class="fa-solid fa-table-list" style="margin-right:6px;"></i>
+        <span class="btn-text-full">Ver en Hoja de Personajes</span>
+        <span class="btn-text-short">Ver en Hoja</span>
+      </button>
+    </div>
+  </div>
+</div>

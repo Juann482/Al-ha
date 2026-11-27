@@ -32,14 +32,22 @@ def obtener_media_galeria_service(
     per_page: int = 40,
     search: Optional[str] = None,
     seed: Optional[int] = None,
+    piel: Optional[str] = None,
+    cabello: Optional[str] = None,
+    cuerpo: Optional[str] = None,
+    tamano: Optional[str] = None,
+    sex: Optional[str] = None,
+    tam_tetas: Optional[str] = None,
+    tam_culo: Optional[str] = None,
+    juego_id: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Consulta paginada para la galería multimedia según la categoría solicitada:
-    - 'personajes': Todos los personajes con sus retratos y puntajes.
+    - 'personajes': Todos los personajes con sus retratos y puntajes, con soporte de filtros por rasgos físicos.
     - 'juegos': Todos los juegos con sus portadas y calificaciones.
     - 'destacados': Todos los momentos destacados (imágenes y videos) de los personajes (orden aleatorio).
     - 'todos': Colección combinada de todas las categorías.
-    Soporta búsqueda opcional por texto (search / q) y semilla aleatoria (seed) para paginación consistente.
+    Soporta búsqueda opcional por texto (search / q), filtros de atributos de personajes y semilla aleatoria (seed).
     """
     page = max(1, page)
     per_page = max(1, min(100, per_page))
@@ -57,33 +65,75 @@ def obtener_media_galeria_service(
         with GET_DB_CONNECTION() as conn:
             with conn.cursor() as cur:
                 if cat in ("personajes", "personaje"):
+                    where_clauses = []
+                    params = []
+
                     if has_search:
+                        where_clauses.append("(p.nombre LIKE %s OR j.nombre LIKE %s)")
+                        params.extend([pattern, pattern])
+
+                    if piel and piel.strip().lower() not in ("todas", "todos", ""):
+                        where_clauses.append("p.piel LIKE %s")
+                        params.append(f"%{piel.strip()}%")
+
+                    if cabello and cabello.strip().lower() not in ("todos", "todas", ""):
+                        where_clauses.append("p.cabello LIKE %s")
+                        params.append(f"%{cabello.strip()}%")
+
+                    if cuerpo and cuerpo.strip().lower() not in ("todos", "todas", ""):
+                        where_clauses.append("p.cuerpo LIKE %s")
+                        params.append(f"%{cuerpo.strip()}%")
+
+                    if tamano and tamano.strip().lower() not in ("todos", "todas", ""):
+                        where_clauses.append("p.tamano LIKE %s")
+                        params.append(f"%{tamano.strip()}%")
+
+                    if sex and sex.strip().lower() not in ("todos", "todas", ""):
+                        where_clauses.append("p.sex = %s")
+                        params.append(sex.strip())
+
+                    if tam_tetas and tam_tetas.strip().lower() not in ("todos", "todas", ""):
+                        where_clauses.append("p.tamTetas LIKE %s")
+                        params.append(f"%{tam_tetas.strip()}%")
+
+                    if tam_culo and tam_culo.strip().lower() not in ("todos", "todas", ""):
+                        where_clauses.append("p.tamCulo LIKE %s")
+                        params.append(f"%{tam_culo.strip()}%")
+
+                    if juego_id is not None and juego_id > 0:
+                        where_clauses.append("p.juego_id = %s")
+                        params.append(juego_id)
+
+                    has_filters = bool(where_clauses)
+                    where_sql = ("WHERE " + " AND ".join(where_clauses)) if has_filters else ""
+
+                    if has_filters:
                         cur.execute(
-                            """
+                            f"""
                             SELECT COUNT(*) as c 
                             FROM personaje p 
                             LEFT JOIN juegos j ON p.juego_id = j.id 
-                            WHERE p.nombre LIKE %s OR j.nombre LIKE %s
+                            {where_sql}
                             """,
-                            (pattern, pattern),
+                            tuple(params),
                         )
                         total_count = int(cur.fetchone()["c"] or 0)
                         cur.execute(
-                            """
-                            SELECT p.id, p.nombre, p.imagen, p.puesto, p.total, j.nombre as juego_nombre
+                            f"""
+                            SELECT p.id, p.nombre, p.imagen, p.puesto, p.total, p.cuerpo, p.cabello, p.piel, p.tamano, p.sex, p.tamTetas, p.tamCulo, j.nombre as juego_nombre
                             FROM personaje p
                             LEFT JOIN juegos j ON p.juego_id = j.id
-                            WHERE p.nombre LIKE %s OR j.nombre LIKE %s
+                            {where_sql}
                             ORDER BY p.puesto ASC, p.id ASC
                             LIMIT %s OFFSET %s
                             """,
-                            (pattern, pattern, per_page, offset),
+                            tuple(params + [per_page, offset]),
                         )
                     else:
                         total_count = conteos["personajes"]
                         cur.execute(
                             """
-                            SELECT p.id, p.nombre, p.imagen, p.puesto, p.total, j.nombre as juego_nombre
+                            SELECT p.id, p.nombre, p.imagen, p.puesto, p.total, p.cuerpo, p.cabello, p.piel, p.tamano, p.sex, p.tamTetas, p.tamCulo, j.nombre as juego_nombre
                             FROM personaje p
                             LEFT JOIN juegos j ON p.juego_id = j.id
                             ORDER BY p.puesto ASC, p.id ASC
@@ -110,6 +160,13 @@ def obtener_media_galeria_service(
                             "puesto": r.get("puesto"),
                             "puntos": pts_str,
                             "personaje_id": r["id"],
+                            "cuerpo": r.get("cuerpo") or "-",
+                            "cabello": r.get("cabello") or "-",
+                            "piel": r.get("piel") or "-",
+                            "tamano": r.get("tamano") or "-",
+                            "sex": r.get("sex") or "-",
+                            "tamTetas": r.get("tamTetas") or "-",
+                            "tamCulo": r.get("tamCulo") or "-",
                         })
 
                 elif cat in ("juegos", "juego"):

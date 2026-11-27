@@ -1,3 +1,15 @@
+// Utilidad global para escapar caracteres HTML de forma segura
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+window.escapeHtml = escapeHtml;
+
 // Resalta el link activo del navbar según la página actual
 document.addEventListener('DOMContentLoaded', () => {
   const current = location.pathname.split('/').pop() || 'dashboard.html';
@@ -1036,7 +1048,35 @@ function renderPaletteResults(data, query) {
 // =============================================================================
 // 3. Modal de Historial y Gráfica de Evolución Semanal
 // =============================================================================
-async function abrirModalHistorial(personajeId, nombrePersonaje) {
+async function abrirModalHistorial(target, nombrePersonajeParam) {
+  let personajeId, nombrePersonaje;
+  let el = null;
+  if (target) {
+    if (target.nodeType === 1) {
+      el = target.closest('[data-char-id]') || target;
+    } else if (target.target && target.target.nodeType === 1) {
+      el = target.target.closest('[data-char-id]') || target.target;
+    }
+  }
+
+  if (el && el.dataset && el.dataset.charId) {
+    personajeId = el.dataset.charId;
+    nombrePersonaje = el.dataset.charNombre || '';
+  } else if (target && typeof target === 'object' && !target.nodeType) {
+    personajeId = target.id || target.charId;
+    nombrePersonaje = target.nombre || target.charNombre || '';
+  } else {
+    personajeId = target;
+    nombrePersonaje = nombrePersonajeParam || '';
+    if (!nombrePersonaje && personajeId) {
+      const row = document.getElementById('char-row-' + personajeId) || document.querySelector(`tr[data-char-id="${personajeId}"]`);
+      if (row) {
+        const btn = row.querySelector('[data-char-nombre]');
+        if (btn && btn.dataset) nombrePersonaje = btn.dataset.charNombre || '';
+      }
+    }
+  }
+
   const modal = document.getElementById('modal-historial-personaje');
   const title = document.getElementById('historial-title');
   const body = document.getElementById('historial-body');
@@ -1472,6 +1512,38 @@ function actualizarComparadorVersus() {
   const v3A = parseFloat(pA.valor3 || 0);
   const v3B = parseFloat(pB.valor3 || 0);
 
+  const cleanVersusText = (str) => {
+    if (!str || typeof str !== 'string') return str || '-';
+    let s = str;
+    for (let i = 0; i < 2; i++) {
+      if (/[\u00C0-\u00DF][\u0080-\u00BF]/.test(s) || s.includes('Ã') || s.includes('Â')) {
+        try {
+          const decoded = decodeURIComponent(escape(s));
+          if (decoded) {
+            s = decoded;
+            continue;
+          }
+        } catch (e) {}
+      }
+      break;
+    }
+    return s
+      .replace(/ÃƒÂ±/g, 'ñ')
+      .replace(/Ã±/g, 'ñ')
+      .replace(/ÃƒÂ¡/g, 'á')
+      .replace(/Ã¡/g, 'á')
+      .replace(/ÃƒÂ©/g, 'é')
+      .replace(/Ã©/g, 'é')
+      .replace(/ÃƒÂ­/g, 'í')
+      .replace(/Ã­/g, 'í')
+      .replace(/ÃƒÂ³/g, 'ó')
+      .replace(/Ã³/g, 'ó')
+      .replace(/ÃƒÂº/g, 'ú')
+      .replace(/Ãº/g, 'ú')
+      .replace(/Ãƒâ€˜/g, 'Ñ')
+      .replace(/Ã‘/g, 'Ñ');
+  };
+
   const getPuestoBadge = (total, puesto) => {
     let cls = 'puesto-normal';
     if (total >= 80) cls = 'puesto-oro';
@@ -1495,8 +1567,8 @@ function actualizarComparadorVersus() {
           <img src="${pA.imagen_url || '/imagenes/retratos/' + (pA.imagen || 'default.png')}" class="versus-avatar" alt="${pA.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
         </div>
 
-        <div class="versus-card-name">${pA.nombre}</div>
-        <div class="versus-card-game"><i class="fa-solid fa-gamepad"></i> ${pA.juego_nombre || 'Sin juego'}</div>
+        <div class="versus-card-name">${cleanVersusText(pA.nombre)}</div>
+        <div class="versus-card-game"><i class="fa-solid fa-gamepad"></i> ${cleanVersusText(pA.juego_nombre || 'Sin juego')}</div>
         <div style="margin-bottom:12px;">
           ${getPuestoBadge(totalA, pA.puesto)}
         </div>
@@ -1517,11 +1589,11 @@ function actualizarComparadorVersus() {
           </div>
           <div class="versus-stat-row">
             <span class="versus-stat-label">Tipo de cuerpo:</span>
-            <span class="versus-stat-val">${pA.cuerpo || '-'}</span>
+            <span class="versus-stat-val">${cleanVersusText(pA.cuerpo)}</span>
           </div>
           <div class="versus-stat-row">
             <span class="versus-stat-label">Color del cabello:</span>
-            <span class="versus-stat-val">${pA.cabello || '-'}</span>
+            <span class="versus-stat-val">${cleanVersusText(pA.cabello)}</span>
           </div>
         </div>
       </div>
@@ -1550,8 +1622,8 @@ function actualizarComparadorVersus() {
           <img src="${pB.imagen_url || '/imagenes/retratos/' + (pB.imagen || 'default.png')}" class="versus-avatar" alt="${pB.nombre}" onerror="this.src='/imagenes/retratos/default.png';">
         </div>
 
-        <div class="versus-card-name">${pB.nombre}</div>
-        <div class="versus-card-game"><i class="fa-solid fa-gamepad"></i> ${pB.juego_nombre || 'Sin juego'}</div>
+        <div class="versus-card-name">${cleanVersusText(pB.nombre)}</div>
+        <div class="versus-card-game"><i class="fa-solid fa-gamepad"></i> ${cleanVersusText(pB.juego_nombre || 'Sin juego')}</div>
         <div style="margin-bottom:12px;">
           ${getPuestoBadge(totalB, pB.puesto)}
         </div>
@@ -1572,11 +1644,11 @@ function actualizarComparadorVersus() {
           </div>
           <div class="versus-stat-row">
             <span class="versus-stat-label">Tipo de cuerpo:</span>
-            <span class="versus-stat-val">${pB.cuerpo || '-'}</span>
+            <span class="versus-stat-val">${cleanVersusText(pB.cuerpo)}</span>
           </div>
           <div class="versus-stat-row">
             <span class="versus-stat-label">Color del cabello:</span>
-            <span class="versus-stat-val">${pB.cabello || '-'}</span>
+            <span class="versus-stat-val">${cleanVersusText(pB.cabello)}</span>
           </div>
         </div>
       </div>

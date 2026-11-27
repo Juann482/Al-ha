@@ -1,0 +1,33 @@
+<!-- MODAL: Paleta de Búsqueda Global Rápida (Ctrl + K) -->
+<div class="modal-overlay" id="modal-buscador-global" onclick="cerrarBuscadorGlobal(event)">
+  <div class="modal-box search-palette-box" onclick="event.stopPropagation()">
+    <div class="search-palette-header">
+      <svg class="search-palette-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input 
+        type="text" 
+        id="global-search-input" 
+        class="search-palette-input" 
+        placeholder="Buscar personajes, videojuegos o escribir para filtrar..." 
+        autocomplete="off" 
+        spellcheck="false"
+      />
+      <span class="search-palette-kbd">ESC</span>
+    </div>
+
+    <div class="search-palette-body" id="global-search-results">
+      <div class="search-palette-hint">
+        <span>Escribe al menos 1 letra para buscar en tiempo real...</span>
+        <div class="search-palette-quicklinks">
+          <span class="quicklink-label">Acceso directo:</span>
+          <a href="/dashboard" class="quicklink-pill"><i class="fa-solid fa-chart-pie"></i> Panel</a>
+          <a href="/personajes" class="quicklink-pill"><i class="fa-solid fa-users"></i> Personajes</a>
+          <a href="/juegos" class="quicklink-pill"><i class="fa-solid fa-gamepad"></i> Juegos</a>
+          <a href="/galeria" class="quicklink-pill"><i class="fa-solid fa-images"></i> Galería</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

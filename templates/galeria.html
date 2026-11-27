@@ -82,6 +82,158 @@
     </div>
   </div>
 
+  <!-- Panel de Filtros para Personajes -->
+  <div class="gallery-char-filters-panel" id="gallery-char-filters-panel">
+    <div class="char-filters-header">
+      <div class="char-filters-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+        </svg>
+        <span>Filtros de Personajes</span>
+        <span class="char-filters-badge" id="char-filters-active-badge" style="display:none;">0 activos</span>
+      </div>
+      <div class="char-filters-actions">
+        <button type="button" class="char-filters-reset-btn" id="char-filters-reset-btn" style="display:none;" title="Restablecer todos los filtros">
+          <i class="fa-solid fa-rotate-left"></i> Limpiar filtros
+        </button>
+        <button type="button" class="char-filters-toggle-btn" id="char-filters-toggle-btn" title="Minimizar / Expandir panel de filtros">
+          <i class="fa-solid fa-chevron-up" id="char-filters-toggle-icon"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Rejilla de Selectores -->
+    <div class="char-filters-body" id="char-filters-body">
+      <div class="char-filters-grid">
+        <!-- Videojuego -->
+        <div class="char-filter-control">
+          <label for="filter-char-juego">
+            <i class="fa-solid fa-gamepad"></i> Videojuego
+          </label>
+          <select id="filter-char-juego" class="char-filter-select" data-filter="juego_id">
+            <option value="">Todos los juegos</option>
+            {% if juegos %}
+              {% for j in juegos %}
+                <option value="{{ j.id }}">{{ j.nombre }}</option>
+              {% endfor %}
+            {% endif %}
+          </select>
+        </div>
+
+        <!-- Tipo de Cuerpo -->
+        <div class="char-filter-control">
+          <label for="filter-char-cuerpo">
+            <i class="fa-solid fa-person"></i> Tipo de cuerpo
+          </label>
+          <select id="filter-char-cuerpo" class="char-filter-select" data-filter="cuerpo">
+            <option value="">Todos los cuerpos</option>
+            <option value="Delgado">Delgado</option>
+            <option value="Estándar">Estándar</option>
+            <option value="Semi-grueso">Semi-grueso</option>
+            <option value="Grueso">Grueso</option>
+            <option value="Atlético">Atlético</option>
+            <option value="Curvilíneo">Curvilíneo</option>
+          </select>
+        </div>
+
+        <!-- Color de Cabello -->
+        <div class="char-filter-control">
+          <label for="filter-char-cabello">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Cabello
+          </label>
+          <select id="filter-char-cabello" class="char-filter-select" data-filter="cabello">
+            <option value="">Todos los colores</option>
+            <option value="Rubio">Rubio</option>
+            <option value="Castaño">Castaño</option>
+            <option value="Negro">Negro</option>
+            <option value="Pelirrojo">Pelirrojo</option>
+            <option value="Blanco">Blanco / Plata</option>
+            <option value="Azul">Azul</option>
+            <option value="Rosa">Rosa</option>
+            <option value="Verde">Verde</option>
+            <option value="Púrpura">Púrpura / Morado</option>
+            <option value="Otros">Otros</option>
+          </select>
+        </div>
+
+        <!-- Tono de Piel -->
+        <div class="char-filter-control">
+          <label for="filter-char-piel">
+            <i class="fa-solid fa-sun"></i> Tono de piel
+          </label>
+          <select id="filter-char-piel" class="char-filter-select" data-filter="piel">
+            <option value="">Todos los tonos</option>
+            <option value="Pálida">Pálida</option>
+            <option value="Clara">Clara / Trigueña</option>
+            <option value="Bronceada">Bronceada</option>
+            <option value="Morena">Morena</option>
+            <option value="Negra">Negra</option>
+            <option value="Otros">Otros / Fantasía</option>
+          </select>
+        </div>
+
+        <!-- Estatura -->
+        <div class="char-filter-control">
+          <label for="filter-char-tamano">
+            <i class="fa-solid fa-arrows-up-down"></i> Estatura
+          </label>
+          <select id="filter-char-tamano" class="char-filter-select" data-filter="tamano">
+            <option value="">Todas las estaturas</option>
+            <option value="Baja">Baja</option>
+            <option value="Mediana">Mediana</option>
+            <option value="Alta">Alta</option>
+          </select>
+        </div>
+
+        <!-- Contenido Sexo -->
+        <div class="char-filter-control">
+          <label for="filter-char-sex">
+            <i class="fa-solid fa-heart"></i> Contenido Sexo
+          </label>
+          <select id="filter-char-sex" class="char-filter-select" data-filter="sex">
+            <option value="">Todos</option>
+            <option value="SI">✓ Sí</option>
+            <option value="NO">✕ No</option>
+          </select>
+        </div>
+
+        <!-- Tamaño de Tetas -->
+        <div class="char-filter-control">
+          <label for="filter-char-tetas">
+            <i class="fa-regular fa-circle-dot"></i> Tamaño de tetas
+          </label>
+          <select id="filter-char-tetas" class="char-filter-select" data-filter="tam_tetas">
+            <option value="">Todos los tamaños</option>
+            <option value="Pequeñas">Pequeñas</option>
+            <option value="Estándar">Estándar</option>
+            <option value="Grande">Grande</option>
+            <option value="Muy grande">Muy grande</option>
+          </select>
+        </div>
+
+        <!-- Tamaño del Culo -->
+        <div class="char-filter-control">
+          <label for="filter-char-culo">
+            <i class="fa-solid fa-shapes"></i> Tamaño del culo
+          </label>
+          <select id="filter-char-culo" class="char-filter-select" data-filter="tam_culo">
+            <option value="">Todos los tamaños</option>
+            <option value="Pequeño">Pequeño</option>
+            <option value="Estándar">Estándar</option>
+            <option value="Grande">Grande</option>
+            <option value="Muy grande">Muy grande</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Fila de Etiquetas / Tags de Filtros Activos -->
+      <div class="char-active-tags-row" id="char-active-tags-row" style="display:none;">
+        <span class="char-active-tags-label">Filtros aplicados:</span>
+        <div class="char-active-tags-list" id="char-active-tags-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Rejilla y centinela para scroll infinito gestionado por gallery.js -->
   <div class="g-grid" id="gallery-grid"></div>
   <div class="g-sentinel" id="gallery-sentinel"></div>
@@ -96,161 +248,10 @@
 {% endblock %}
 
 {% block extra_modals %}
-<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
-  <button class="icon-btn lightbox-close" id="lightbox-close-btn" aria-label="Cerrar visor" onclick="closeLightbox(null, true)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>
-    </svg>
-  </button>
-  <div class="lightbox-container" id="lightbox-container" onclick="event.stopPropagation()">
-    <div class="lightbox-main" id="lightbox-main">
-      <!-- Flechas flotantes de navegación (Anterior / Siguiente) -->
-      <button class="lightbox-nav-btn lightbox-nav-prev" id="lightbox-nav-prev" type="button" aria-label="Elemento anterior" title="Anterior (←)">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-      </button>
-
-      <div id="lightbox-media"></div>
-      <div class="lightbox-caption" id="lightbox-caption"></div>
-
-      <button class="lightbox-nav-btn lightbox-nav-next" id="lightbox-nav-next" type="button" aria-label="Elemento siguiente" title="Siguiente (→)">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-      </button>
-    </div>
-    <aside class="lightbox-sidebar" id="lightbox-sidebar">
-      <div class="lightbox-sidebar-header">
-        <div class="lightbox-sidebar-title-wrap">
-          <svg class="lightbox-star-icon" viewBox="0 0 24 24" fill="currentColor">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-          </svg>
-          <span class="lightbox-sidebar-title">Destacados</span>
-          <span class="lightbox-destacados-count" id="lightbox-destacados-count">0</span>
-        </div>
-        <div class="lightbox-sidebar-subrow">
-          <span class="lightbox-char-name" id="lightbox-char-name"></span>
-          <button type="button" class="lightbox-char-info-btn" id="lightbox-char-info-btn" title="Ver ficha técnica completa del personaje" style="display:none;">
-            <i class="fa-solid fa-id-card-clip"></i> <span>Ficha</span>
-          </button>
-          <button type="button" class="lightbox-pack-btn" id="lightbox-pack-btn" title="Descargar todos los destacados de este personaje en un archivo comprimido .ZIP" style="display:none;">
-            <i class="fa-solid fa-file-zipper"></i> <span>Pack ZIP</span>
-          </button>
-          <span class="lightbox-keyboard-hint" title="Navega entre destacados con las flechas del teclado (← ↑ ↓ →)">
-            <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>
-          </span>
-        </div>
-      </div>
-      <div class="lightbox-destacados-list" id="lightbox-destacados-list">
-        <!-- Miniaturas cargadas dinámicamente -->
-      </div>
-    </aside>
-  </div>
-</div>
-
-<!-- Modal de Ficha Técnica del Personaje (Acceso directo desde Lightbox y Galería) -->
-<div class="modal-overlay" id="modal-char-ficha" onclick="cerrarFichaPersonaje(event)" style="z-index: 100050; display: none;">
-  <div class="modal-box" onclick="event.stopPropagation()" style="max-width: 520px;">
-    <div class="modal-header">
-      <h3 class="modal-title">
-        <i class="fa-solid fa-id-card-clip" style="color: #6366f1; margin-right: 8px;"></i>
-        <span>Ficha del Personaje</span>
-      </h3>
-      <button class="icon-btn" onclick="cerrarFichaPersonaje()" aria-label="Cerrar ficha">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-    <div class="modal-body" id="modal-char-ficha-body">
-      <!-- Encabezado con Retrato y Datos Principales -->
-      <div style="display:flex; gap:16px; align-items:center; margin-bottom:16px;">
-        <img 
-          id="char-f-img" 
-          src="/imagenes/retratos/default.png" 
-          alt="Retrato" 
-          style="width:84px; height:84px; border-radius:12px; object-fit:cover; border:2px solid var(--border-2); background:#18181b;"
-        >
-        <div style="flex:1; min-width:0;">
-          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
-            <div id="char-f-puesto" class="tbl-puesto-badge puesto-oro" style="padding: 2px 8px; border-radius: 6px; font-weight: 800; font-size: 13px;">
-              #1
-            </div>
-            <h2 id="char-f-name" style="margin:0; font-size:19px; font-weight:700; color:var(--text-1); line-height:1.2;"></h2>
-          </div>
-          <p id="char-f-desc" style="margin:0 0 6px; font-size:12.5px; color:var(--text-3); line-height:1.4;"></p>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span id="char-f-game" class="tbl-game-pill" style="font-size:11.5px; padding:3px 8px; background:rgba(255,255,255,0.06); border-radius:6px; color:var(--text-2);">
-              <i class="fa-solid fa-gamepad" style="margin-right:4px;"></i><span></span>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Métricas y Valores Ponderados -->
-      <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:10px; padding:12px 14px; margin-bottom:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <span style="font-size:11px; font-weight:600; color:var(--text-2); text-transform:uppercase; letter-spacing:0.04em;">Puntuación General</span>
-          <div style="display:flex; align-items:center; gap:4px;">
-            <span id="char-f-total" style="font-size:18px; font-weight:800; color:var(--text-1);">0.00</span>
-            <span style="font-size:11px; color:var(--text-3);">pts</span>
-          </div>
-        </div>
-        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; text-align:center;">
-          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:6px 4px;">
-            <div style="font-size:10px; color:var(--text-3); margin-bottom:2px;">Calidad (20%)</div>
-            <div id="char-f-v1" style="font-size:13.5px; font-weight:700; color:var(--text-1);">-</div>
-          </div>
-          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:6px 4px;">
-            <div style="font-size:10px; color:var(--text-3); margin-bottom:2px;">Cuerpo (35%)</div>
-            <div id="char-f-v2" style="font-size:13.5px; font-weight:700; color:var(--text-1);">-</div>
-          </div>
-          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:6px 4px;">
-            <div style="font-size:10px; color:var(--text-3); margin-bottom:2px;">Sexo (45%)</div>
-            <div id="char-f-v3" style="font-size:13.5px; font-weight:700; color:var(--text-1);">-</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Atributos Físicos -->
-      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; font-size:12px; margin-bottom:14px;">
-        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
-          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Cuerpo</span>
-          <strong id="char-f-cuerpo" style="color:var(--text-2); font-weight:600;">-</strong>
-        </div>
-        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
-          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Cabello</span>
-          <strong id="char-f-cabello" style="color:var(--text-2); font-weight:600;">-</strong>
-        </div>
-        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
-          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Piel</span>
-          <strong id="char-f-piel" style="color:var(--text-2); font-weight:600;">-</strong>
-        </div>
-        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
-          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Tamaño</span>
-          <strong id="char-f-tamano" style="color:var(--text-2); font-weight:600;">-</strong>
-        </div>
-        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
-          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Tetas</span>
-          <strong id="char-f-tetas" style="color:var(--text-2); font-weight:600;">-</strong>
-        </div>
-        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:7px 9px;">
-          <span style="display:block; font-size:10px; color:var(--text-3); margin-bottom:2px;">Culo</span>
-          <strong id="char-f-culo" style="color:var(--text-2); font-weight:600;">-</strong>
-        </div>
-      </div>
-
-      <!-- Acciones Rápidas -->
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn btn-ghost" onclick="cerrarFichaPersonaje()">Cerrar</button>
-        <a id="char-f-link-tabla" href="/personajes" class="btn btn-primary" style="font-size:12.5px;">
-          <i class="fa-solid fa-arrow-up-right-from-square" style="margin-right:4px;"></i> Ver en tabla
-        </a>
-      </div>
-    </div>
-  </div>
-</div>
+<!-- Modal específico de Ficha Técnica en Galería (templates/modals/) -->
+{% include "modals/galeria_char_ficha.html" %}
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', path='js/gallery.js') }}?v=18"></script>
+<script src="{{ url_for('static', path='js/gallery.js') }}?v=19"></script>
 {% endblock %}

@@ -1,0 +1,53 @@
+<!-- Visor Multimedia Universal (Lightbox) -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button class="icon-btn lightbox-close" id="lightbox-close-btn" aria-label="Cerrar visor" onclick="closeLightbox(null, true)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div class="lightbox-container" id="lightbox-container" onclick="event.stopPropagation()">
+    <div class="lightbox-main" id="lightbox-main">
+      <!-- Flechas flotantes de navegación (Anterior / Siguiente) -->
+      <button class="lightbox-nav-btn lightbox-nav-prev" id="lightbox-nav-prev" type="button" aria-label="Elemento anterior" title="Anterior (←)">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <div id="lightbox-media"></div>
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+
+      <button class="lightbox-nav-btn lightbox-nav-next" id="lightbox-nav-next" type="button" aria-label="Elemento siguiente" title="Siguiente (→)">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
+    <aside class="lightbox-sidebar" id="lightbox-sidebar">
+      <div class="lightbox-sidebar-header">
+        <div class="lightbox-sidebar-title-wrap">
+          <svg class="lightbox-star-icon" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span class="lightbox-sidebar-title">Destacados</span>
+          <span class="lightbox-destacados-count" id="lightbox-destacados-count">0</span>
+        </div>
+        <div class="lightbox-sidebar-subrow">
+          <span class="lightbox-char-name" id="lightbox-char-name"></span>
+          <button type="button" class="lightbox-char-info-btn" id="lightbox-char-info-btn" title="Ver ficha técnica completa del personaje" style="display:none;">
+            <i class="fa-solid fa-id-card-clip"></i> <span>Ficha</span>
+          </button>
+          <button type="button" class="lightbox-pack-btn" id="lightbox-pack-btn" title="Descargar todos los destacados de este personaje en un archivo comprimido .ZIP" style="display:none;">
+            <i class="fa-solid fa-file-zipper"></i> <span>Pack ZIP</span>
+          </button>
+          <span class="lightbox-keyboard-hint" title="Navega entre destacados con las flechas del teclado (← ↑ ↓ →)">
+            <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd>
+          </span>
+        </div>
+      </div>
+      <div class="lightbox-destacados-list" id="lightbox-destacados-list">
+        <!-- Miniaturas cargadas dinámicamente -->
+      </div>
+    </aside>
+  </div>
+</div>

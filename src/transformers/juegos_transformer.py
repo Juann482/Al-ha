@@ -75,6 +75,7 @@ def transform_juego_input(
         "vJugados": int(datos.get("vJugados", 0)),
         "puntos": puntos,
         "estado": limpiar_texto(datos.get("estado")) if datos.get("estado") else "en proceso",
+        "calidad": max(0, min(100, int(datos.get("calidad", 80) if datos.get("calidad") is not None else 80))),
     }
 
     if "id" in datos and datos["id"] is not None:
@@ -125,6 +126,7 @@ def transform_juego(
         "vJugados": int(juego.get("vJugados", 0)),
         "puntos": puntos,
         "estado": juego.get("estado") or "en proceso",
+        "calidad": int(juego.get("calidad") if juego.get("calidad") is not None else 80),
         "fechaRegistro": fecha_reg,
     }
 

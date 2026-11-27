@@ -15,9 +15,9 @@ def CREATE_juego_db(juego: Dict[str, Any]) -> Dict[str, Any]:
                 sql = """
                     INSERT INTO juegos (
                         nombre, puesto, calificacion, enlaceAlbum, enlaceDrive, 
-                        imagen, correo_id, vJugados, puntos, estado
+                        imagen, correo_id, vJugados, puntos, estado, calidad
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 """
                 cursor.execute(
                     sql,
@@ -32,6 +32,7 @@ def CREATE_juego_db(juego: Dict[str, Any]) -> Dict[str, Any]:
                         v_jugados,
                         puntos,
                         juego.get("estado", "en proceso"),
+                        int(juego.get("calidad", 80)),
                     ),
                 )
                 conexion.commit()
@@ -51,7 +52,7 @@ def GET_juego_db(juego_id: int) -> Optional[Dict[str, Any]]:
             with conexion.cursor() as cursor:
                 sql = """
                     SELECT id, nombre, puesto, calificacion, enlaceAlbum, 
-                           enlaceDrive, imagen, correo_id, vJugados, fechaRegistro, puntos, estado
+                           enlaceDrive, imagen, correo_id, vJugados, fechaRegistro, puntos, estado, calidad
                     FROM juegos
                     WHERE id = %s
                 """
@@ -80,7 +81,8 @@ def GETALL_juegos_db() -> List[Dict[str, Any]]:
                         vJugados, 
                         fechaRegistro, 
                         puntos,
-                        estado
+                        estado,
+                        calidad
                     FROM juegos
                     ORDER BY id DESC
                 """
@@ -102,7 +104,7 @@ def GETALL_juegos_con_personajes_db() -> List[Dict[str, Any]]:
                 sql = """
                     SELECT 
                         j.id, j.nombre, j.puesto, j.calificacion, j.enlaceAlbum, j.enlaceDrive, 
-                        j.imagen, j.correo_id, j.vJugados, j.fechaRegistro, j.puntos, j.estado,
+                        j.imagen, j.correo_id, j.vJugados, j.fechaRegistro, j.puntos, j.estado, j.calidad,
                         COUNT(p.id) AS total_personajes,
                         c.email AS correo_email
                     FROM juegos j
@@ -113,7 +115,7 @@ def GETALL_juegos_con_personajes_db() -> List[Dict[str, Any]]:
                         CASE 
                             WHEN j.puesto REGEXP '^[0-9]+$' THEN CAST(j.puesto AS UNSIGNED) 
                             ELSE 999999 
-                        END ASC, 
+                            END ASC, 
                         j.id ASC
                 """
                 cursor.execute(sql)
@@ -133,7 +135,7 @@ def GET_juegos_by_correo_id_db(correo_id: int) -> List[Dict[str, Any]]:
             with conexion.cursor() as cursor:
                 sql = """
                     SELECT id, nombre, puesto, calificacion, enlaceAlbum, 
-                           enlaceDrive, imagen, correo_id, vJugados, fechaRegistro, puntos, estado
+                           enlaceDrive, imagen, correo_id, vJugados, fechaRegistro, puntos, estado, calidad
                     FROM juegos
                     WHERE correo_id = %s
                     ORDER BY id DESC
@@ -151,7 +153,7 @@ def UPDATE_juego_db(juego_id: int, datos: Dict[str, Any]) -> Optional[Dict[str, 
     """
     campos_permitidos = {
         "nombre", "puesto", "calificacion", "enlaceAlbum", 
-        "enlaceDrive", "imagen", "correo_id", "vJugados", "puntos", "estado"
+        "enlaceDrive", "imagen", "correo_id", "vJugados", "puntos", "estado", "calidad"
     }
     updates = []
     valores = []

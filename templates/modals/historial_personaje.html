@@ -1,0 +1,19 @@
+<!-- MODAL: Historial de Evolución Semanal de Personaje -->
+<div class="modal-overlay" id="modal-historial-personaje" onclick="cerrarModalHistorial(event)">
+  <div class="modal-box modal-history-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title">
+        <i class="fa-solid fa-chart-line" style="color:var(--accent-1); font-size:17px;"></i>
+        <span id="historial-title">Evolución en el Ranking</span>
+      </h2>
+      <button class="icon-btn modal-close-btn" type="button" aria-label="Cerrar" onclick="cerrarModalHistorial()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="historial-body">
+      <div style="text-align:center; padding:30px; color:var(--text-3);">
+        <i class="fa-solid fa-circle-notch fa-spin"></i> Cargando trayectoria...
+      </div>
+    </div>
+  </div>
+</div>

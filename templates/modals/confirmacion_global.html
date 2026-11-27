@@ -1,0 +1,28 @@
+<!-- MODAL GLOBAL DE CONFIRMACIÓN ESTILIZADO -->
+<div class="modal-overlay" id="modal-confirmacion-global" style="z-index: 99999;">
+  <div class="modal-box confirm-dialog-box" style="max-width: 440px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title" id="confirm-dialog-heading">
+        <i class="fa-solid fa-triangle-exclamation" id="confirm-dialog-hdr-icon"></i>
+        <span id="confirm-dialog-hdr-text">Confirmar Acción</span>
+      </h3>
+      <button class="icon-btn" id="confirm-dialog-close-btn" type="button" aria-label="Cerrar">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body" style="text-align: center; padding: 26px 22px;">
+      <div id="confirm-dialog-avatar" class="confirm-dialog-avatar">
+        <i class="fa-solid fa-trash-can" id="confirm-dialog-icon"></i>
+      </div>
+      <h4 id="confirm-dialog-title" style="margin: 0 0 8px 0; font-size: 16.5px; font-weight: 700; color: var(--text-1);">¿Estás seguro?</h4>
+      <p id="confirm-dialog-desc" style="margin: 0; font-size: 13.5px; color: var(--text-3); line-height: 1.55;"></p>
+    </div>
+    <div class="modal-footer" style="justify-content: flex-end; gap: 10px;">
+      <button type="button" class="btn btn-ghost" id="confirm-dialog-btn-cancel">Cancelar</button>
+      <button type="button" class="btn" id="confirm-dialog-btn-ok">
+        <i class="fa-solid fa-trash-can" id="confirm-dialog-btn-icon" style="margin-right: 6px;"></i>
+        <span id="confirm-dialog-btn-text">Aceptar</span>
+      </button>
+    </div>
+  </div>
+</div>

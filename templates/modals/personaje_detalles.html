@@ -1,0 +1,111 @@
+<!-- Modal interactivo de detalles de personaje (Ficha técnica) -->
+<div class="modal-overlay" id="modal-detalles" onclick="cerrarModalDetalles(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-id-card" style="color:var(--text-3); font-size:14px;"></i>
+        <span id="modal-char-title">Ficha del Personaje</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalDetalles()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; gap:18px; align-items:flex-start; margin-bottom:18px;">
+        <img 
+          id="modal-char-img" 
+          src="" 
+          alt="Retrato" 
+          style="width:84px; height:84px; border-radius:14px; object-fit:cover; border:1px solid var(--border-2); background:var(--surface-3); flex-shrink:0; cursor:pointer;"
+          onclick="verRetratoDesdeModal()"
+          title="Clic para ampliar retrato"
+        >
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+            <div id="modal-char-puesto" class="tbl-puesto-badge puesto-oro">
+              <i class="fa-solid fa-medal tbl-puesto-medal"></i>
+              <span class="tbl-puesto-num">1</span>
+            </div>
+            <h2 id="modal-char-name" style="margin:0; font-size:18px; font-weight:700; color:var(--text-1); line-height:1.2;"></h2>
+          </div>
+          <p id="modal-char-desc" style="margin:0 0 8px; font-size:12.5px; color:var(--text-3); line-height:1.4;"></p>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="modal-char-game" class="tbl-game-pill" style="font-size:11.5px; padding:3px 8px;">
+              <i class="fa-solid fa-gamepad"></i>
+              <span></span>
+            </span>
+            <div id="modal-char-logro-pill" class="logro-pill-tbl" style="display:none; padding:4px 8px; border-radius:6px; font-size:11.5px; font-weight:600;">
+              <i id="modal-char-logro-icon" class="fa-solid fa-crown" style="margin-right:4px;"></i>
+              <span id="modal-char-logro-text"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Métricas y Valores Ponderados -->
+      <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:var(--radius-m); padding:14px 16px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span style="font-size:12px; font-weight:600; color:var(--text-2); text-transform:uppercase; letter-spacing:0.04em;">Puntuación General</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span id="modal-char-total" style="font-family:'Bricolage Grotesque',sans-serif; font-size:18px; font-weight:800; color:var(--text-1);"></span>
+            <span style="font-size:11px; color:var(--text-3);">pts</span>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; text-align:center;">
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:8px 4px;">
+            <div style="font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Calidad (20%)</div>
+            <div id="modal-char-v1" style="font-size:14px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:8px 4px;">
+            <div style="font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Cuerpo (35%)</div>
+            <div id="modal-char-v2" style="font-size:14px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:8px; padding:8px 4px;">
+            <div style="font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Sexo (45%)</div>
+            <div id="modal-char-v3" style="font-size:14px; font-weight:700; color:var(--text-1);">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atributos Físicos -->
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; font-size:12px;">
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Cuerpo</span>
+          <strong id="modal-char-cuerpo" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Cabello</span>
+          <strong id="modal-char-cabello" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Piel</span>
+          <strong id="modal-char-piel" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; font-size:12px; margin-top:8px;">
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Tamaño</span>
+          <strong id="modal-char-tamano" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Sexo</span>
+          <strong id="modal-char-sex" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Tetas</span>
+          <strong id="modal-char-tetas" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:8px; padding:8px 10px;">
+          <span style="display:block; font-size:10.5px; color:var(--text-3); margin-bottom:2px;">Culo</span>
+          <strong id="modal-char-culo" style="color:var(--text-2); font-weight:600;">-</strong>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" onclick="cerrarModalDetalles()">Cerrar</button>
+      <button type="button" class="btn btn-primary" id="modal-btn-galeria" onclick="irAGaleriaDesdeModal()">
+        <i class="fa-solid fa-images" style="margin-right:6px;"></i>Ver en Galería
+      </button>
+    </div>
+  </div>
+</div>

@@ -32,10 +32,19 @@ def crear_personaje_service(
 
     # Validar existencia de juego_id
     juego_id = payload.get("juego_id")
-    if not juego_id or not GET_juego_db(juego_id):
+    juego_obj = GET_juego_db(juego_id) if juego_id else None
+    if not juego_id or not juego_obj:
         raise HTTPException(
             status_code=400,
             detail=f"El juego asociado con id {juego_id} no existe en la base de datos."
+        )
+
+    # Asignar automáticamente valor1 (Calidad) desde la calidad del juego
+    if juego_obj and juego_obj.get("calidad") is not None and int(juego_obj["calidad"]) > 0:
+        payload["valor1"] = int(juego_obj["calidad"])
+        from src.transformers.personaje_transformer import calcular_total_personaje
+        payload["total"] = calcular_total_personaje(
+            payload["valor1"], payload.get("valor2", 0), payload.get("valor3", 0)
         )
 
     # Asignar o validar puesto
@@ -152,8 +161,25 @@ def actualizar_personaje_service(personaje_id: int, datos: Union[PersonajeUpdate
         k: v for k, v in datos.items() if v is not None
     }
 
+    # Si se actualiza el juego_id, validar que exista
+    nuevo_juego_id = payload.get("juego_id")
+    if nuevo_juego_id and not GET_juego_db(nuevo_juego_id):
+        raise HTTPException(
+            status_code=400,
+            detail=f"El nuevo juego con id {nuevo_juego_id} no existe."
+        )
+
+    # Asegurar que valor1 (Calidad) siempre coincida con la calidad del juego asignado
+    target_juego_id = nuevo_juego_id or personaje_actual.get("juego_id")
+    if target_juego_id:
+        j_obj = GET_juego_db(target_juego_id)
+        if j_obj and j_obj.get("calidad") is not None and int(j_obj["calidad"]) > 0:
+            calidad_juego = int(j_obj["calidad"])
+            if payload.get("valor1") != calidad_juego or nuevo_juego_id:
+                payload["valor1"] = calidad_juego
+                valores_modificados = True
+
     # Si se actualizan valor1, valor2 o valor3, recalcular el total
-    valores_modificados = any(k in payload for k in ("valor1", "valor2", "valor3"))
     if valores_modificados:
         from src.transformers.personaje_transformer import calcular_total_personaje
         v1 = payload.get("valor1", personaje_actual.get("valor1", 0))
@@ -163,14 +189,6 @@ def actualizar_personaje_service(personaje_id: int, datos: Union[PersonajeUpdate
         # El puesto se reasignará automáticamente de forma secuencial según el puntaje;
         # se remueve de payload para evitar violar la restricción UNIQUE antes de REORGANIZAR_PUESTOS_DB
         payload.pop("puesto", None)
-
-    # Si se actualiza el juego_id, validar que exista
-    nuevo_juego_id = payload.get("juego_id")
-    if nuevo_juego_id and not GET_juego_db(nuevo_juego_id):
-        raise HTTPException(
-            status_code=400,
-            detail=f"El nuevo juego con id {nuevo_juego_id} no existe."
-        )
 
     # Si se actualiza el puesto manualmente y no se modificaron valores, intercambiar de forma segura sin colisión
     if "puesto" in payload and payload["puesto"] != personaje_actual["puesto"]:

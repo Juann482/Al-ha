@@ -1,0 +1,83 @@
+<!-- MODAL: Comparador Versus de Personajes (1 vs 1) -->
+<div class="modal-overlay" id="modal-comparador-versus" onclick="cerrarModalVersus(event)">
+  <div class="modal-box modal-versus-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title">
+        <i class="fa-solid fa-bolt" style="color:#fef08a; font-size:18px; filter:drop-shadow(0 0 8px rgba(254, 240, 138, 0.6));"></i>
+        <span>Comparador de Personajes (Versus)</span>
+      </h2>
+      <button class="icon-btn modal-close-btn" type="button" aria-label="Cerrar" onclick="cerrarModalVersus()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="versus-modal-body">
+      <div class="versus-selectors-row">
+        <div class="versus-sel-col">
+          <label for="versus-search-a">Personaje A</label>
+          <div class="custom-combobox versus-combobox" id="versus-combobox-a">
+            <div class="combobox-trigger-wrap">
+              <i class="fa-solid fa-magnifying-glass combobox-leading-icon"></i>
+              <input 
+                type="text" 
+                class="input-field combobox-input" 
+                id="versus-search-a" 
+                placeholder="Buscar personaje A (nombre o juego)..." 
+                autocomplete="off" 
+                spellcheck="false"
+              >
+              <button type="button" class="combobox-clear-btn" id="versus-clear-a" title="Limpiar selección" style="display:none;">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+              <i class="fa-solid fa-chevron-down combobox-arrow"></i>
+            </div>
+            <div class="combobox-dropdown" id="versus-dropdown-a" style="display:none;">
+              <div class="combobox-header-hint">
+                <span>Personajes disponibles</span>
+                <span id="versus-count-a">0</span>
+              </div>
+              <div class="combobox-options-list" id="versus-options-a"></div>
+            </div>
+            <input type="hidden" id="versus-select-a" value="">
+          </div>
+        </div>
+
+        <div class="versus-badge-mid">VS</div>
+
+        <div class="versus-sel-col">
+          <label for="versus-search-b">Personaje B</label>
+          <div class="custom-combobox versus-combobox" id="versus-combobox-b">
+            <div class="combobox-trigger-wrap">
+              <i class="fa-solid fa-magnifying-glass combobox-leading-icon"></i>
+              <input 
+                type="text" 
+                class="input-field combobox-input" 
+                id="versus-search-b" 
+                placeholder="Buscar personaje B (nombre o juego)..." 
+                autocomplete="off" 
+                spellcheck="false"
+              >
+              <button type="button" class="combobox-clear-btn" id="versus-clear-b" title="Limpiar selección" style="display:none;">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+              <i class="fa-solid fa-chevron-down combobox-arrow"></i>
+            </div>
+            <div class="combobox-dropdown" id="versus-dropdown-b" style="display:none;">
+              <div class="combobox-header-hint">
+                <span>Personajes disponibles</span>
+                <span id="versus-count-b">0</span>
+              </div>
+              <div class="combobox-options-list" id="versus-options-b"></div>
+            </div>
+            <input type="hidden" id="versus-select-b" value="">
+          </div>
+        </div>
+      </div>
+
+      <div id="versus-comparison-content">
+        <div style="text-align:center; padding:40px 10px; color:var(--text-3); font-size:13.5px;">
+          Selecciona dos personajes arriba para ver la comparativa visual cara a cara.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

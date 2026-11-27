@@ -1,0 +1,272 @@
+<!-- Modal interactivo de Edición de personaje -->
+<div class="modal-overlay" id="modal-editar" onclick="cerrarModalEditar(event)">
+  <div class="modal-box modal-box-edit" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div class="edit-avatar-container" onclick="document.getElementById('edit-char-file-input').click()" data-tooltip="Haz clic para cambiar la foto de perfil">
+          <img id="edit-char-avatar-preview" src="/imagenes/retratos/default.png" alt="" class="edit-modal-avatar">
+          <div class="edit-avatar-overlay">
+            <i class="fa-solid fa-camera"></i>
+          </div>
+          <div class="edit-avatar-badge" title="Cambiar foto">
+            <i class="fa-solid fa-camera"></i>
+          </div>
+        </div>
+        <input type="file" id="edit-char-file-input" accept="image/*" style="display:none;" onchange="manejarCambioFotoPerfil(this)">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <h3 class="modal-title" style="display:flex; align-items:center; gap:6px; margin:0;">
+              <i class="fa-solid fa-pen-to-square" style="color:#38bdf8; font-size:14px;"></i>
+              <span>Editar Personaje</span>
+            </h3>
+            <span id="edit-avatar-changed-badge" style="display:none;" class="edit-avatar-changed-pill">
+              <i class="fa-solid fa-check"></i> Nueva foto lista
+            </span>
+            <button type="button" id="edit-avatar-reset-btn" class="edit-avatar-reset-btn" style="display:none;" onclick="descartarCambioFotoPerfil()" title="Descartar nueva foto y restaurar original">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; margin-top:3px;">
+            <span id="edit-char-subtitle" style="font-size:11px; color:var(--text-3); font-weight:500;">Modifica atributos y puntuación</span>
+            <button type="button" class="edit-change-photo-btn" onclick="document.getElementById('edit-char-file-input').click()">
+              <i class="fa-solid fa-camera"></i>
+              <span>Cambiar foto</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <button class="icon-btn" onclick="cerrarModalEditar()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <form id="form-editar-personaje" onsubmit="guardarEdicionPersonaje(event)" novalidate>
+      <input type="hidden" id="edit-char-id">
+      <input type="hidden" id="edit-char-img-url">
+      <div class="modal-body" style="padding: 18px 22px; max-height: 75vh; overflow-y: auto;">
+        
+        <!-- Live Score Summary Banner -->
+        <div class="edit-score-banner" id="edit-score-banner">
+          <div class="edit-score-left">
+            <div class="edit-score-label">
+              <i class="fa-solid fa-calculator" style="color: #fbbf24;"></i>
+              <span>Total Ponderado en Vivo</span>
+            </div>
+            <div class="edit-score-num-row">
+              <span id="edit-live-total" class="edit-score-total">0.00</span>
+              <span class="edit-score-unit">/ 100 pts</span>
+            </div>
+          </div>
+          <div class="edit-score-right">
+            <div id="edit-live-stars" class="tbl-stars-row" style="font-size:13px; margin-bottom:3px;">
+              <!-- Estrellas dinámicas -->
+            </div>
+            <div id="edit-live-tier" class="edit-live-tier-badge tier-oro">
+              Top Oro
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-edit-grid">
+          <!-- Nombre -->
+          <div class="modal-edit-group">
+            <label for="edit-char-name">
+              <i class="fa-solid fa-user" style="color:#38bdf8; margin-right:4px;"></i>Nombre <span style="color:#f43f5e;">*</span>
+            </label>
+            <input type="text" id="edit-char-name" required placeholder="Nombre del personaje">
+          </div>
+
+          <!-- Puesto (readonly) -->
+          <div class="modal-edit-group">
+            <label for="edit-char-puesto">
+              <i class="fa-solid fa-medal" style="color:#fbbf24; margin-right:4px;"></i>Puesto Actual
+            </label>
+            <input type="number" id="edit-char-puesto" min="1" readonly style="background: rgba(255, 255, 255, 0.05); cursor: default; font-weight: bold; color: #38bdf8;">
+          </div>
+
+          <!-- Juego asignado (Combobox) -->
+          <div class="modal-edit-group modal-edit-full" style="position: relative;">
+            <label for="edit-juego-search-input">
+              <i class="fa-solid fa-gamepad" style="color:#a855f7; margin-right:4px;"></i>Juego Asignado <span style="color:#f43f5e;">*</span>
+            </label>
+            <select id="edit-char-juego" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;" tabindex="-1">
+              {% for j in juegos | default([]) %}
+              <option value="{{ j.id }}" data-calidad="{{ j.calidad | default(80) }}">{{ j.nombre }}</option>
+              {% endfor %}
+            </select>
+            <div class="custom-combobox" id="edit-juego-combobox">
+              <div class="combobox-trigger-wrap">
+                <i class="fa-solid fa-gamepad combobox-leading-icon"></i>
+                <input 
+                  type="text" 
+                  id="edit-juego-search-input" 
+                  class="form-control combobox-input" 
+                  placeholder="Escribe para buscar un videojuego..." 
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+                <button type="button" class="combobox-clear-btn" id="edit-juego-clear-btn" title="Limpiar selección" style="display:none;" tabindex="-1">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="combobox-arrow">
+                  <i class="fa-solid fa-chevron-down"></i>
+                </div>
+              </div>
+              <div class="combobox-dropdown" id="edit-juego-dropdown" style="display: none;">
+                <div class="combobox-options-list" id="edit-juego-options-list" role="listbox">
+                  <!-- Opciones dinámicas -->
+                </div>
+                <div class="combobox-empty-state" id="edit-juego-empty-state" style="display: none;">
+                  <i class="fa-solid fa-circle-question"></i>
+                  <span>No se encontraron coincidencias</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Descripción / Rol -->
+          <div class="modal-edit-group modal-edit-full">
+            <label for="edit-char-desc">
+              <i class="fa-solid fa-align-left" style="color:#38bdf8; margin-right:4px;"></i>Descripción / Rol
+            </label>
+            <textarea id="edit-char-desc" rows="2" class="form-control" style="resize:vertical; min-height:54px;" placeholder="Descripción o características distintivas..."></textarea>
+          </div>
+
+          <!-- Valores Ponderados en 3 columnas -->
+          <div class="modal-edit-group col-span-2">
+            <label for="edit-char-v1">
+              <span>Calidad</span> <span class="badge-weight">20%</span>
+              <span id="edit-v1-juego-badge" style="display:none; font-size:10px; color:#38bdf8; background:rgba(56,189,248,0.15); padding:1px 6px; border-radius:4px; margin-left:6px; font-weight:600;">Heredado del juego</span>
+            </label>
+            <input type="number" id="edit-char-v1" min="0" max="100" required oninput="actualizarCalculoEdicionEnVivo()">
+          </div>
+          <div class="modal-edit-group col-span-2">
+            <label for="edit-char-v2">
+              <span>Cuerpo</span> <span class="badge-weight">35%</span>
+            </label>
+            <input type="number" id="edit-char-v2" min="0" max="100" required oninput="actualizarCalculoEdicionEnVivo()">
+          </div>
+          <div class="modal-edit-group col-span-2">
+            <label for="edit-char-v3">
+              <span>Sexo</span> <span class="badge-weight">45%</span>
+            </label>
+            <input type="number" id="edit-char-v3" min="0" max="100" required oninput="actualizarCalculoEdicionEnVivo()">
+          </div>
+
+          <!-- Atributos Físicos y Rasgos -->
+          <div class="col-span-6" style="margin-top: 6px; margin-bottom: 2px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px;">
+              <i class="fa-solid fa-person-dress" style="color: #38bdf8;"></i>
+              <span>Rasgos Físicos y Atributos</span>
+            </div>
+          </div>
+
+          <!-- Fila 1: Cuerpo, Cabello, Piel -->
+          <div class="modal-edit-group col-span-2">
+            <label for="edit-char-cuerpo">
+              <i class="fa-solid fa-person" style="color:#f43f5e; margin-right:4px;"></i>Tipo de Cuerpo
+            </label>
+            <select id="edit-char-cuerpo" name="cuerpo" class="custom-select-styled">
+              <option value="Delgado">Delgado</option>
+              <option value="Estandar">Estándar</option>
+              <option value="Semi-grueso">Semi-grueso</option>
+              <option value="Grueso">Grueso</option>
+              <option value="Atlético">Atlético</option>
+              <option value="Curvilíneo">Curvilíneo</option>
+            </select>
+          </div>
+
+          <div class="modal-edit-group col-span-2">
+            <label for="edit-char-cabello">
+              <i class="fa-solid fa-wand-magic-sparkles" style="color:#f59e0b; margin-right:4px;"></i>Cabello
+            </label>
+            <select id="edit-char-cabello" name="cabello" class="custom-select-styled">
+              <option value="Rubio">Rubio</option>
+              <option value="Castaño">Castaño</option>
+              <option value="Negro">Negro</option>
+              <option value="Pelirrojo">Pelirrojo</option>
+              <option value="Blanco / Plata">Blanco / Plata</option>
+              <option value="Azul">Azul</option>
+              <option value="Rosa">Rosa</option>
+              <option value="Verde">Verde</option>
+              <option value="Púrpura / Morado">Púrpura / Morado</option>
+              <option value="Otros">Otros</option>
+            </select>
+          </div>
+
+          <div class="modal-edit-group col-span-2">
+            <label for="edit-char-piel">
+              <i class="fa-solid fa-sun" style="color:#eab308; margin-right:4px;"></i>Tono de Piel
+            </label>
+            <select id="edit-char-piel" name="piel" class="custom-select-styled">
+              <option value="Palida">Pálida</option>
+              <option value="Clara / Trigueña">Clara / Trigueña</option>
+              <option value="Bronceada">Bronceada</option>
+              <option value="Morena">Morena</option>
+              <option value="Negra">Negra</option>
+              <option value="Otros">Otros</option>
+            </select>
+          </div>
+
+          <!-- Fila 2: Tamaño / Estatura y Sexo -->
+          <div class="modal-edit-group col-span-3">
+            <label>
+              <i class="fa-solid fa-arrows-up-down" style="color:#38bdf8; margin-right:4px;"></i>Tamaño / Estatura
+            </label>
+            <input type="hidden" name="tamano" id="edit-char-tamano" value="Mediana">
+            <div class="segmented-pills" data-target="#edit-char-tamano">
+              <div class="segmented-pill-opt" data-val="Baja">Baja</div>
+              <div class="segmented-pill-opt active" data-val="Mediana">Mediana</div>
+              <div class="segmented-pill-opt" data-val="Alta">Alta</div>
+              <div class="segmented-pill-opt" data-val="Muy alta">Muy alta</div>
+            </div>
+          </div>
+
+          <div class="modal-edit-group col-span-3">
+            <label>
+              <i class="fa-solid fa-fire" style="color:#f43f5e; margin-right:4px;"></i>Contenido Sex
+            </label>
+            <input type="hidden" name="sex" id="edit-char-sex" value="SI">
+            <div class="segmented-pills" data-target="#edit-char-sex">
+              <div class="segmented-pill-opt active" data-val="SI"><i class="fa-solid fa-check" style="font-size:10px; margin-right:3px;"></i>SI</div>
+              <div class="segmented-pill-opt" data-val="NO"><i class="fa-solid fa-xmark" style="font-size:10px; margin-right:3px;"></i>NO</div>
+            </div>
+          </div>
+
+          <!-- Fila 3: Tamaño Tetas y Tamaño Culo -->
+          <div class="modal-edit-group col-span-3">
+            <label>
+              <i class="fa-solid fa-heart" style="color:#f43f5e; margin-right:4px;"></i>Tamaño de Tetas
+            </label>
+            <input type="hidden" name="tamTetas" id="edit-char-tamTetas" value="Estandar">
+            <div class="segmented-pills" data-target="#edit-char-tamTetas">
+              <div class="segmented-pill-opt" data-val="Pequeñas">Pequeñas</div>
+              <div class="segmented-pill-opt active" data-val="Estandar">Estándar</div>
+              <div class="segmented-pill-opt" data-val="Grande">Grande</div>
+              <div class="segmented-pill-opt" data-val="Muy grande">Muy grande</div>
+            </div>
+          </div>
+
+          <div class="modal-edit-group col-span-3">
+            <label>
+              <i class="fa-solid fa-gem" style="color:#a78bfa; margin-right:4px;"></i>Tamaño del Culo
+            </label>
+            <input type="hidden" name="tamCulo" id="edit-char-tamCulo" value="Estandar">
+            <div class="segmented-pills" data-target="#edit-char-tamCulo">
+              <div class="segmented-pill-opt" data-val="Pequeño">Pequeño</div>
+              <div class="segmented-pill-opt active" data-val="Estandar">Estándar</div>
+              <div class="segmented-pill-opt" data-val="Grande">Grande</div>
+              <div class="segmented-pill-opt" data-val="Muy grande">Muy grande</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+        <button type="button" class="btn btn-ghost" onclick="cerrarModalEditar()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-save-edit">
+          <i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>Guardar cambios
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

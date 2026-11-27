@@ -1,0 +1,30 @@
+<!-- Modal interactivo de Confirmación para Eliminar Personaje -->
+<div class="modal-overlay" id="modal-eliminar-personaje" onclick="cerrarModalEliminarPersonaje(event)">
+  <div class="modal-box" style="max-width: 440px;" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title" style="color: #ef4444;">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>Eliminar Personaje</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalEliminarPersonaje()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="modal-body" style="text-align: center; padding: 24px 20px;">
+      <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(239, 68, 68, 0.12); color: #ef4444; display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto 16px auto; border: 1px solid rgba(239, 68, 68, 0.3);">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <h4 style="margin: 0 0 8px 0; font-size: 16px; color: var(--text-1);">¿Eliminar a <span id="del-char-name" style="color: #ef4444; font-weight: 700;"></span>?</h4>
+      <p style="margin: 0; font-size: 13px; color: var(--text-3); line-height: 1.5;">
+        Esta acción eliminará permanentemente al personaje, sus momentos destacados y su imagen en disco. Los puestos del ranking se reajustarán de forma automática.
+      </p>
+      <input type="hidden" id="del-char-id">
+    </div>
+    <div class="modal-footer" style="justify-content: flex-end; gap: 10px;">
+      <button type="button" class="btn btn-ghost" onclick="cerrarModalEliminarPersonaje()">Cancelar</button>
+      <button type="button" class="btn" id="btn-confirm-del-char" onclick="ejecutarEliminarPersonaje()" style="background: #ef4444; color: #fff; border: 1px solid #dc2626;">
+        <i class="fa-solid fa-trash-can" style="margin-right: 6px;"></i>Eliminar
+      </button>
+    </div>
+  </div>
+</div>

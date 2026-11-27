@@ -13,6 +13,7 @@ class JuegoBase(BaseModel):
     vJugados: int = Field(..., description="Número de veces jugado")
     puntos: float = Field(default=0.0, description="Puntos del juego")
     estado: Optional[str] = Field(default="en proceso", max_length=50, description="Estado del juego (en proceso, finalizado, olvidado)")
+    calidad: Optional[int] = Field(default=80, ge=0, le=100, description="Calidad gráfica compartida con los personajes (0-100)")
 
 class JuegoInput(JuegoBase):
     """Modelo para la creación de juegos"""
@@ -30,6 +31,7 @@ class JuegoUpdate(BaseModel):
     vJugados: Optional[int] = Field(None, description="Número de veces jugado")
     puntos: Optional[float] = Field(None, description="Puntos del juego")
     estado: Optional[str] = Field(None, max_length=50, description="Estado del juego (en proceso, finalizado, olvidado)")
+    calidad: Optional[int] = Field(None, ge=0, le=100, description="Calidad gráfica del juego (0-100)")
 
 class JuegoResponse(JuegoBase):
     """Modelo de respuesta para juegos"""

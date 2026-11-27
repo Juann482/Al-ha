@@ -1,0 +1,125 @@
+<!-- Modal Interactivo: Crear Nuevo Juego -->
+<div class="modal-overlay" id="modal-crear-juego" onclick="cerrarModalCrearJuego(event)">
+  <div class="modal-box modal-box-edit" style="max-width: 680px; max-height: 92vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="flex-shrink: 0; padding: 12px 20px;">
+      <h3 class="modal-title">
+        <i class="fa-solid fa-plus-circle" style="color:#818cf8; font-size:14px;"></i>
+        <span>Registrar Nuevo Juego</span>
+      </h3>
+      <button class="icon-btn" onclick="cerrarModalCrearJuego()" aria-label="Cerrar ventana">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <form id="form-crear-juego" onsubmit="guardarNuevoJuego(event)" novalidate style="display: flex; flex-direction: column; overflow: hidden; margin: 0;">
+      <div class="modal-body" style="padding: 14px 20px; max-height: calc(92vh - 125px); overflow-y: auto;">
+        
+        <div class="modal-edit-grid" style="gap: 12px;">
+          <!-- Selector de Foto de Portada (col-span-6) -->
+          <div class="modal-edit-group col-span-6">
+            <label>
+              <i class="fa-solid fa-image" style="color:#818cf8; margin-right:4px;"></i>Foto de Portada (Opcional)
+            </label>
+            <div class="modal-cover-upload-zone" onclick="document.getElementById('new-juego-file-input').click()" style="padding: 12px 10px;">
+              <img id="new-juego-cover-preview" src="" alt="Vista previa de portada" class="cover-preview-img" style="display:none; max-height: 85px;">
+              <div id="new-juego-cover-prompt" class="cover-upload-prompt">
+                <i class="fa-solid fa-cloud-arrow-up" style="font-size: 18px;"></i>
+                <span style="font-weight:600; font-size: 12px;">Haz clic para subir la portada</span>
+                <small>JPG, PNG, WEBP — Formato panorámico recomendado</small>
+              </div>
+            </div>
+            <input type="file" id="new-juego-file-input" accept="image/*" style="display:none;" onchange="manejarCambioPortadaNuevoJuego(this)">
+            <div id="new-juego-cover-actions" style="display:none; justify-content:space-between; align-items:center; margin-top:4px;">
+              <span class="edit-avatar-changed-pill" style="font-size:11px;">
+                <i class="fa-solid fa-image"></i> Portada seleccionada
+              </span>
+              <button type="button" class="btn btn-ghost" style="font-size:11px; padding:2px 8px; height:auto;" onclick="removerPortadaNuevoJuego()">
+                <i class="fa-solid fa-trash-can" style="margin-right:4px;"></i>Quitar foto
+              </button>
+            </div>
+          </div>
+
+          <!-- Fila 1: Nombre (col-span-4) y Estado (col-span-2) -->
+          <div class="modal-edit-group col-span-4">
+            <label for="new-juego-nombre">
+              <i class="fa-solid fa-heading" style="color:#818cf8; margin-right:4px;"></i>Nombre del Juego *
+            </label>
+            <input type="text" id="new-juego-nombre" required placeholder="Ej: Cyber Odyssey">
+          </div>
+
+          <div class="modal-edit-group col-span-2">
+            <label for="new-juego-estado">
+              <i class="fa-solid fa-bars-progress" style="color:#34d399; margin-right:4px;"></i>Estado *
+            </label>
+            <select id="new-juego-estado" required>
+              <option value="en proceso" selected>⏳ En proceso</option>
+              <option value="finalizado">✅ Finalizado</option>
+              <option value="olvidado">📦 Olvidado</option>
+            </select>
+          </div>
+          
+          <!-- Fila 2: Puesto (col-span-2), Calificación (col-span-2) y Veces Jugado (col-span-2) -->
+          <div class="modal-edit-group col-span-2">
+            <label for="new-juego-puesto">
+              <i class="fa-solid fa-medal" style="color:#fbbf24; margin-right:4px;"></i>Puesto
+            </label>
+            <input type="text" id="new-juego-puesto" value="{{ total_juegos + 1 if total_juegos else 47 }}" required>
+          </div>
+
+          <div class="modal-edit-group col-span-2">
+            <label for="new-juego-calif">
+              <i class="fa-solid fa-star" style="color:#fde047; margin-right:4px;"></i>Calificación (0 - 5)
+            </label>
+            <input type="number" id="new-juego-calif" min="0" max="5" step="0.1" value="5.0" required>
+          </div>
+
+          <div class="modal-edit-group col-span-2">
+            <label for="new-juego-jugados">
+              <i class="fa-solid fa-gamepad" style="color:#a78bfa; margin-right:4px;"></i>Veces Jugado
+            </label>
+            <input type="number" id="new-juego-jugados" min="0" value="0">
+          </div>
+
+          <!-- Fila de Calidad Gráfica para nuevo juego (col-span-6) -->
+          <div class="modal-edit-group col-span-6" style="background: rgba(56, 189, 248, 0.05); border: 1px dashed rgba(56, 189, 248, 0.3); border-radius: 8px; padding: 10px 12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label for="new-juego-calidad" style="margin:0; font-weight:600; color:var(--text-1); font-size:12.5px;">
+                <i class="fa-solid fa-chart-simple" style="color:#38bdf8; margin-right:5px;"></i>Calidad Gráfica del Juego (0 - 100) *
+              </label>
+              <span class="badge-weight" style="font-size:11px; color:#38bdf8; background:rgba(56,189,248,0.15); padding:2px 8px; border-radius:6px; font-weight:600;">
+                Se asignará a sus personajes (20%)
+              </span>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <input type="range" id="new-juego-calidad-range" min="0" max="100" value="80" style="flex:1;" oninput="document.getElementById('new-juego-calidad').value = this.value;">
+              <input type="number" id="new-juego-calidad" min="0" max="100" value="80" required style="width:75px; text-align:center; font-weight:700; font-size:14px;" oninput="document.getElementById('new-juego-calidad-range').value = this.value;">
+            </div>
+            <small style="display:block; color:var(--text-3); font-size:10.5px; margin-top:4px;">
+              <i class="fa-solid fa-circle-info" style="margin-right:3px;"></i>Todos los personajes que se creen y asocien a este juego compartirán este valor de calidad automáticamente.
+            </small>
+          </div>
+
+          <!-- Fila 3: Álbum Fotos (col-span-3) y Carpeta Drive (col-span-3) -->
+          <div class="modal-edit-group col-span-3">
+            <label for="new-juego-album">
+              <i class="fa-solid fa-images" style="color:#38bdf8; margin-right:4px;"></i>Álbum Fotos (Opcional)
+            </label>
+            <input type="url" id="new-juego-album" placeholder="https://photos.app.goo.gl/...">
+          </div>
+
+          <div class="modal-edit-group col-span-3">
+            <label for="new-juego-drive">
+              <i class="fa-brands fa-google-drive" style="color:#34d399; margin-right:4px;"></i>Carpeta Drive (Opcional)
+            </label>
+            <input type="url" id="new-juego-drive" placeholder="https://drive.google.com/drive/folders/...">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="flex-shrink: 0; padding: 12px 20px;">
+        <button type="button" class="btn btn-ghost" onclick="cerrarModalCrearJuego()">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btn-create-juego">
+          <i class="fa-solid fa-plus" style="margin-right:6px;"></i>Registrar Juego
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

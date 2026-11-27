@@ -108,6 +108,7 @@
     .map(opt => ({
       id: opt.value,
       nombre: opt.dataset.nombre || opt.text,
+      calidad: opt.dataset.calidad ? parseInt(opt.dataset.calidad, 10) : 80,
     }));
 
   let highlightedIndex = -1;
@@ -206,6 +207,23 @@
     comboboxContainer.classList.add('has-value');
     clearBtnJuego.style.display = 'flex';
 
+    // Asignar automáticamente calidad (Valor 1) del juego seleccionado
+    const calidad = (juego.calidad !== undefined && juego.calidad !== null) ? juego.calidad : 80;
+    if (sliderV1) sliderV1.value = calidad;
+    if (inputV1) inputV1.value = calidad;
+
+    // Indicador visual de que la calidad está fijada por el juego
+    const badgeV1 = document.getElementById('v1-juego-badge');
+    if (badgeV1) {
+      badgeV1.textContent = `Fijada por juego (${calidad}%)`;
+      badgeV1.style.display = 'inline-block';
+    }
+
+    // Actualizar cálculo ponderado en vivo
+    if (typeof actualizarCalculoEnVivo === 'function') {
+      actualizarCalculoEnVivo();
+    }
+
     // Disparar evento change en select nativo para que actualice la vista previa en vivo
     selectJuego.dispatchEvent(new Event('change'));
 
@@ -217,6 +235,8 @@
     searchInputJuego.value = '';
     comboboxContainer.classList.remove('has-value');
     clearBtnJuego.style.display = 'none';
+    const badgeV1 = document.getElementById('v1-juego-badge');
+    if (badgeV1) badgeV1.style.display = 'none';
     selectJuego.dispatchEvent(new Event('change'));
     searchInputJuego.focus();
     abrirDropdownJuego();

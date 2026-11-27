@@ -1,4 +1,15 @@
-// Control de Paginación y Filtrado Interactivo de la Tabla de Juegos
+// Utilidad para escapar cadenas en HTML
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  // Control de Paginación y Filtrado Interactivo de la Tabla de Juegos
   const searchInput = document.getElementById('table-search');
   const tableBody = document.getElementById('table-body');
   const rowsCount = document.getElementById('rows-count');
@@ -240,7 +251,28 @@
   // ==========================================
   let activeGameFilteredName = '';
 
-  async function abrirModalPersonajesJuego(juegoId, juegoNombre) {
+  async function abrirModalPersonajesJuego(target, juegoNombreParam) {
+    let juegoId, juegoNombre;
+    let el = null;
+    if (target) {
+      if (target.nodeType === 1) {
+        el = target.closest('[data-juego-id]') || target;
+      } else if (target.target && target.target.nodeType === 1) {
+        el = target.target.closest('[data-juego-id]') || target.target;
+      }
+    }
+
+    if (el && el.dataset && el.dataset.juegoId) {
+      juegoId = el.dataset.juegoId;
+      juegoNombre = el.dataset.juegoNombre || '';
+    } else if (target && typeof target === 'object' && !target.nodeType) {
+      juegoId = target.id || target.juegoId;
+      juegoNombre = target.nombre || target.juegoNombre || '';
+    } else {
+      juegoId = target;
+      juegoNombre = juegoNombreParam || '';
+    }
+
     activeGameFilteredName = juegoNombre;
     const modal = document.getElementById('modal-personajes');
     const titleName = document.getElementById('modal-game-name');
@@ -613,6 +645,7 @@
     const nombre = data.nombre || payload.nombre;
     const puesto = data.puesto || payload.puesto;
     const calificacion = (typeof data.calificacion === 'number') ? data.calificacion : parseFloat(payload.calificacion || 0);
+    const calidad = (typeof data.calidad === 'number') ? data.calidad : parseInt(payload.calidad !== undefined ? payload.calidad : 80, 10);
     const vJugados = (typeof data.vJugados === 'number') ? data.vJugados : parseInt(payload.vJugados || 0, 10);
     const estado = (data.estado || payload.estado || 'en proceso').toLowerCase().trim();
     const enlaceAlbum = data.enlaceAlbum !== undefined ? data.enlaceAlbum : payload.enlaceAlbum;
@@ -626,6 +659,7 @@
     row.setAttribute('data-name', `${nombre.toLowerCase()}${emailSuffix}`);
     row.setAttribute('data-puesto', puesto);
     row.setAttribute('data-calificacion', calificacion);
+    row.setAttribute('data-calidad', calidad);
     row.setAttribute('data-jugados', vJugados);
     row.setAttribute('data-estado', estado);
 
@@ -643,13 +677,19 @@
         coverImg.alt = nombre;
       }
       if (coverBox) {
-        coverBox.setAttribute('onclick', `openLightbox('${imagenUrl}', 'image')`);
+        coverBox.dataset.imgUrl = imagenUrl;
+        coverBox.setAttribute('onclick', "openLightbox(this.dataset.imgUrl, 'image')");
       }
     }
 
-    // 4. Actualizar Nombre del Juego
+    // 4. Actualizar Nombre y Píldora de Calidad del Juego
     const nameEl = row.querySelector('.tbl-personaje-name');
-    if (nameEl) nameEl.textContent = nombre;
+    if (nameEl) {
+      nameEl.innerHTML = `
+        <span>${escapeHtml(nombre)}</span>
+        <span class="tbl-calidad-pill" data-tooltip="Calidad gráfica del juego: ${calidad}% (se asigna a sus personajes como Valor 1)" style="display:inline-flex; align-items:center; gap:3px; font-size:10.5px; padding:1px 6px; border-radius:4px; background:rgba(56,189,248,0.12); color:#38bdf8; font-weight:600;"><i class="fa-solid fa-chart-simple" style="font-size:9.5px;"></i> ${calidad}%</span>
+      `;
+    }
 
     // 5. Actualizar Estado Badge
     const estadoBadge = row.querySelector('.flipper-estado .juego-estado-badge');
@@ -683,6 +723,9 @@
         }
         const scoreNum = cell.querySelector('.score-num');
         if (scoreNum) scoreNum.textContent = calificacion.toFixed(1);
+      } else if (unit && unit.textContent.includes('pts') && data.puntos !== undefined) {
+        const scoreNum = cell.querySelector('.score-num');
+        if (scoreNum) scoreNum.textContent = parseFloat(data.puntos).toFixed(2).replace(/\.00$/, '');
       }
     });
 
@@ -713,12 +756,25 @@
     const effectiveImgUrl = imagenUrl || document.getElementById('edit-juego-original-img')?.value || (coverImg ? coverImg.src : '');
     const editBtn = row.querySelector('.action-edit');
     if (editBtn) {
-      editBtn.setAttribute('onclick', `abrirModalEditarJuego('${data.id}', '${escapeAttr(nombre)}', '${escapeAttr(puesto)}', '${calificacion}', '${vJugados}', '${escapeAttr(enlaceAlbum || '')}', '${escapeAttr(enlaceDrive || '')}', '${escapeAttr(data.correo_id || '')}', '${escapeAttr(effectiveImgUrl)}', '${escapeAttr(estado)}')`);
+      editBtn.dataset.juegoId = data.id;
+      editBtn.dataset.juegoNombre = nombre;
+      editBtn.dataset.juegoPuesto = puesto;
+      editBtn.dataset.juegoCalif = calificacion;
+      editBtn.dataset.juegoJugados = vJugados;
+      editBtn.dataset.juegoAlbum = (enlaceAlbum && enlaceAlbum !== 'None') ? enlaceAlbum : '';
+      editBtn.dataset.juegoDrive = (enlaceDrive && enlaceDrive !== 'None') ? enlaceDrive : '';
+      editBtn.dataset.juegoCorreoId = data.correo_id || '';
+      editBtn.dataset.juegoImagenUrl = effectiveImgUrl;
+      editBtn.dataset.juegoEstado = estado;
+      editBtn.dataset.juegoCalidad = calidad;
+      editBtn.setAttribute('onclick', 'abrirModalEditarJuego(this)');
     }
 
     const infoBtn = row.querySelector('.action-info');
     if (infoBtn) {
-      infoBtn.setAttribute('onclick', `abrirModalPersonajesJuego('${data.id}', '${escapeAttr(nombre)}')`);
+      infoBtn.dataset.juegoId = data.id;
+      infoBtn.dataset.juegoNombre = nombre;
+      infoBtn.setAttribute('onclick', 'abrirModalPersonajesJuego(this)');
     }
 
     const galBtn = row.querySelector('.action-gallery');
@@ -728,7 +784,9 @@
 
     const countPill = row.querySelector('.tbl-count-pill');
     if (countPill) {
-      countPill.setAttribute('onclick', `abrirModalPersonajesJuego('${data.id}', '${escapeAttr(nombre)}')`);
+      countPill.dataset.juegoId = data.id;
+      countPill.dataset.juegoNombre = nombre;
+      countPill.setAttribute('onclick', 'abrirModalPersonajesJuego(this)');
     }
 
     // 10. Efecto visual de flash en la fila para destacar que se actualizó en caliente
@@ -737,7 +795,57 @@
     row.classList.add('row-flash-success');
   }
 
-  function abrirModalEditarJuego(id, nombre, puesto, calificacion, jugados, album, drive, correoId, imagenUrl, estado) {
+  function abrirModalEditarJuego(target, nombreParam, puestoParam, calificacionParam, jugadosParam, albumParam, driveParam, correoIdParam, imagenUrlParam, estadoParam, calidadParam) {
+    let id, nombre, puesto, calificacion, jugados, album, drive, correoId, imagenUrl, estado, calidad;
+
+    let el = null;
+    if (target) {
+      if (target.nodeType === 1) {
+        el = target.closest('[data-juego-id]') || target;
+      } else if (target.target && target.target.nodeType === 1) {
+        el = target.target.closest('[data-juego-id]') || target.target;
+      }
+    }
+
+    if (el && el.dataset && el.dataset.juegoId) {
+      const d = el.dataset;
+      id = d.juegoId;
+      nombre = d.juegoNombre || '';
+      puesto = d.juegoPuesto || '1';
+      calificacion = d.juegoCalif || '0';
+      jugados = d.juegoJugados || '0';
+      album = d.juegoAlbum || '';
+      drive = d.juegoDrive || '';
+      correoId = d.juegoCorreoId || '';
+      imagenUrl = d.juegoImagenUrl || '';
+      estado = d.juegoEstado || 'en proceso';
+      calidad = d.juegoCalidad || '80';
+    } else if (target && typeof target === 'object' && !target.nodeType) {
+      id = target.id || target.juegoId;
+      nombre = target.nombre || target.juegoNombre || '';
+      puesto = target.puesto || target.juegoPuesto || '1';
+      calificacion = target.calificacion || target.juegoCalif || '0';
+      jugados = target.jugados !== undefined ? target.jugados : target.juegoJugados || '0';
+      album = target.album || target.juegoAlbum || '';
+      drive = target.drive || target.juegoDrive || '';
+      correoId = target.correo_id || target.juegoCorreoId || '';
+      imagenUrl = target.imagen_url || target.juegoImagenUrl || '';
+      estado = target.estado || target.juegoEstado || 'en proceso';
+      calidad = target.calidad !== undefined ? target.calidad : target.juegoCalidad || '80';
+    } else {
+      id = target;
+      nombre = nombreParam;
+      puesto = puestoParam;
+      calificacion = calificacionParam;
+      jugados = jugadosParam;
+      album = albumParam;
+      drive = driveParam;
+      correoId = correoIdParam;
+      imagenUrl = imagenUrlParam;
+      estado = estadoParam;
+      calidad = calidadParam;
+    }
+
     const modal = document.getElementById('modal-editar-juego');
     document.getElementById('edit-juego-id').value = id;
     document.getElementById('edit-juego-nombre').value = nombre;
@@ -747,6 +855,14 @@
     document.getElementById('edit-juego-album').value = (album && album !== 'None') ? album : '';
     document.getElementById('edit-juego-drive').value = (drive && drive !== 'None') ? drive : '';
     
+    // Asignar calidad (0-100)
+    const calidadNum = parseInt(calidad, 10);
+    const calidadVal = !isNaN(calidadNum) ? calidadNum : 80;
+    const calidadInput = document.getElementById('edit-juego-calidad');
+    if (calidadInput) calidadInput.value = calidadVal;
+    const calidadRange = document.getElementById('edit-juego-calidad-range');
+    if (calidadRange) calidadRange.value = calidadVal;
+
     // Asignar estado
     const estadoSelect = document.getElementById('edit-juego-estado');
     if (estadoSelect) {
@@ -833,10 +949,14 @@
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" style="margin-right:6px;"></i>Guardando...';
     }
 
+    const calidadRaw = parseInt(document.getElementById('edit-juego-calidad')?.value, 10);
+    const calidadParsed = !isNaN(calidadRaw) ? Math.max(0, Math.min(100, calidadRaw)) : 80;
+
     const payload = {
       nombre: nombre,
       puesto: puesto || '1',
       calificacion: califVal,
+      calidad: calidadParsed,
       vJugados: parseInt(document.getElementById('edit-juego-jugados').value, 10) || 0,
       estado: estadoVal,
       enlaceAlbum: document.getElementById('edit-juego-album').value.trim(),
@@ -971,6 +1091,7 @@
     }
 
     const vJugados = parseInt(document.getElementById('new-juego-jugados').value, 10) || 0;
+    const calidadVal = parseInt(document.getElementById('new-juego-calidad')?.value, 10) || 80;
     const enlaceAlbum = document.getElementById('new-juego-album').value.trim();
     const enlaceDrive = document.getElementById('new-juego-drive').value.trim();
 
@@ -982,6 +1103,7 @@
         formData.append('nombre', nombre);
         formData.append('puesto', puesto);
         formData.append('calificacion', calificacion);
+        formData.append('calidad', calidadVal);
         formData.append('vJugados', vJugados);
         formData.append('estado', estado);
         formData.append('enlaceAlbum', enlaceAlbum);
@@ -999,6 +1121,7 @@
           nombre: nombre,
           puesto: puesto,
           calificacion: calificacion,
+          calidad: calidadVal,
           vJugados: vJugados,
           estado: estado,
           enlaceAlbum: enlaceAlbum,
@@ -1152,3 +1275,14 @@
       });
     }
   });
+
+  // Exportar al ámbito global para compatibilidad con onclick inline y scripts externos
+  window.abrirModalPersonajesJuego = abrirModalPersonajesJuego;
+  window.cerrarModalPersonajesJuego = cerrarModalPersonajesJuego;
+  window.abrirModalEditarJuego = abrirModalEditarJuego;
+  window.cerrarModalEditarJuego = cerrarModalEditarJuego;
+  window.abrirModalCrearJuego = abrirModalCrearJuego;
+  window.cerrarModalCrearJuego = cerrarModalCrearJuego;
+  window.abrirModalEliminarJuego = abrirModalEliminarJuego;
+  window.cerrarModalEliminarJuego = cerrarModalEliminarJuego;
+  window.ejecutarEliminarJuego = ejecutarEliminarJuego;

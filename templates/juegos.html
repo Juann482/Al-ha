@@ -89,6 +89,7 @@
           data-personajes="{{ j.total_personajes }}"
           data-jugados="{{ j.vJugados }}"
           data-estado="{{ j.estado | default('en proceso') | lower }}"
+          data-calidad="{{ j.calidad | default(80) }}"
         >
           <!-- Puesto (Medalla a la izquierda y número a la derecha, sin recuadro, color según puntos) -->
           <td>
@@ -100,7 +101,7 @@
 
           <!-- Portada / Imagen -->
           <td>
-            <div class="tbl-cover-box" onclick="openLightbox('{{ j.imagen_url }}', 'image')" data-tooltip="Ver portada en tamaño completo">
+            <div class="tbl-cover-box" data-img-url="{{ j.imagen_url }}" onclick="openLightbox(this.dataset.imgUrl, 'image')" data-tooltip="Ver portada en tamaño completo">
               <img 
                 class="tbl-cover-img" 
                 src="{{ j.imagen_url }}" 
@@ -118,7 +119,10 @@
           <!-- Nombre del Juego y Correo -->
           <td>
             <div class="tbl-personaje-info">
-              <div class="tbl-personaje-name" style="font-weight:700;">{{ j.nombre }}</div>
+              <div class="tbl-personaje-name" style="font-weight:700; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span>{{ j.nombre }}</span>
+                <span class="tbl-calidad-pill" data-tooltip="Calidad gráfica del juego: {{ j.calidad | default(80) }}% (se asigna a sus personajes como Valor 1)" style="display:inline-flex; align-items:center; gap:3px; font-size:10.5px; padding:1px 6px; border-radius:4px; background:rgba(56,189,248,0.12); color:#38bdf8; font-weight:600;"><i class="fa-solid fa-chart-simple" style="font-size:9.5px;"></i> {{ j.calidad | default(80) }}%</span>
+              </div>
               <div class="tbl-sub-flipper">
                 <!-- Elemento 1: Estado del juego -->
                 <div class="flipper-item flipper-estado">
@@ -238,7 +242,9 @@
             <button 
               type="button" 
               class="tbl-count-pill" 
-              onclick="abrirModalPersonajesJuego('{{ j.id }}', '{{ j.nombre | escape }}')"
+              data-juego-id="{{ j.id }}"
+              data-juego-nombre="{{ j.nombre | escape }}"
+              onclick="abrirModalPersonajesJuego(this)"
               data-tooltip="Ver los {{ j.total_personajes }} personajes de este juego"
               aria-label="Ver personajes"
             >
@@ -302,7 +308,18 @@
                 type="button" 
                 class="tbl-action-btn action-edit" 
                 data-tooltip="Editar juego"
-                onclick="abrirModalEditarJuego('{{ j.id }}', '{{ j.nombre | escape }}', '{{ j.puesto }}', '{{ j.calificacion }}', '{{ j.vJugados }}', '{{ j.enlaceAlbum | escape }}', '{{ j.enlaceDrive | escape }}', '{{ j.correo_id | default('') }}', '{{ j.imagen_url }}', '{{ j.estado | default('en proceso') | escape }}')"
+                data-juego-id="{{ j.id }}"
+                data-juego-nombre="{{ j.nombre | escape }}"
+                data-juego-puesto="{{ j.puesto }}"
+                data-juego-calif="{{ j.calificacion }}"
+                data-juego-jugados="{{ j.vJugados }}"
+                data-juego-album="{{ j.enlaceAlbum | default('') | escape }}"
+                data-juego-drive="{{ j.enlaceDrive | default('') | escape }}"
+                data-juego-correo-id="{{ j.correo_id | default('') }}"
+                data-juego-imagen-url="{{ j.imagen_url }}"
+                data-juego-estado="{{ j.estado | default('en proceso') | escape }}"
+                data-juego-calidad="{{ j.calidad | default(80) }}"
+                onclick="abrirModalEditarJuego(this)"
                 aria-label="Editar juego"
               >
                 <i class="fa-solid fa-pen-to-square"></i>
@@ -313,7 +330,9 @@
                 type="button" 
                 class="tbl-action-btn action-info" 
                 data-tooltip="Ver personajes del juego"
-                onclick="abrirModalPersonajesJuego('{{ j.id }}', '{{ j.nombre | escape }}')"
+                data-juego-id="{{ j.id }}"
+                data-juego-nombre="{{ j.nombre | escape }}"
+                onclick="abrirModalPersonajesJuego(this)"
                 aria-label="Ver personajes"
               >
                 <i class="fa-solid fa-users-viewfinder"></i>
@@ -370,325 +389,14 @@
 {% endblock %}
 
 {% block extra_modals %}
-<!-- Visor de Portada (Lightbox con z-index alto) -->
-<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
-  <button class="icon-btn lightbox-close" id="lightbox-close-btn" aria-label="Cerrar visor" onclick="closeLightbox(null, true)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>
-    </svg>
-  </button>
-  <div class="lightbox-container" id="lightbox-container" onclick="event.stopPropagation()">
-    <div class="lightbox-main" id="lightbox-main">
-      <div id="lightbox-media"></div>
-      <div class="lightbox-caption" id="lightbox-caption"></div>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Interactivo: Lista de Personajes del Juego -->
-<div class="modal-overlay" id="modal-personajes" onclick="cerrarModalPersonajes(event)">
-  <div class="modal-box modal-box-personajes-juego" style="max-width: 750px;" onclick="event.stopPropagation()">
-    <div class="modal-header">
-      <h3 class="modal-title">
-        <i class="fa-solid fa-gamepad" style="color:var(--text-3); font-size:14px;"></i>
-        <span>Personajes de <span id="modal-game-name" style="color:#818cf8;">Juego</span></span>
-        <span class="tbl-puesto-badge" id="modal-game-char-count" style="font-size:11px; height:20px; padding:0 6px; margin-left:6px;">0</span>
-      </h3>
-      <button class="icon-btn" onclick="cerrarModalPersonajes()" aria-label="Cerrar ventana">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-    <div class="modal-body" id="modal-game-char-body" style="max-height: 60vh; overflow-y: auto; padding: 14px 18px;">
-      <!-- Se llena dinámicamente -->
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" onclick="cerrarModalPersonajes()">Cerrar</button>
-      <button type="button" class="btn btn-primary" id="modal-btn-filtrar-tablas" onclick="irATablasPersonajes()">
-        <i class="fa-solid fa-table-list" style="margin-right:6px;"></i>
-        <span class="btn-text-full">Ver en Hoja de Personajes</span>
-        <span class="btn-text-short">Ver en Hoja</span>
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal Interactivo: Editar Juego -->
-<div class="modal-overlay" id="modal-editar-juego" onclick="cerrarModalEditarJuego(event)">
-  <div class="modal-box modal-box-edit" style="max-width: 680px; max-height: 92vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
-    <div class="modal-header" style="flex-shrink: 0; padding: 12px 20px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <div class="edit-cover-container" onclick="document.getElementById('edit-juego-file-input').click()" data-tooltip="Clic para cambiar foto de portada">
-          <img id="edit-juego-portada-preview" src="/imagenes/retratos/default.png" alt="" class="edit-modal-cover">
-          <div class="edit-cover-overlay">
-            <i class="fa-solid fa-camera"></i>
-          </div>
-        </div>
-        <input type="file" id="edit-juego-file-input" accept="image/*" style="display:none;" onchange="manejarCambioPortadaJuego(this)">
-        <div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <h3 class="modal-title" style="margin:0;">
-              <i class="fa-solid fa-pen-to-square" style="color:#818cf8; font-size:14px;"></i>
-              <span>Editar Información del Juego</span>
-            </h3>
-            <span id="edit-juego-cover-changed" style="display:none;" class="edit-avatar-changed-pill">
-              <i class="fa-solid fa-check"></i> Nueva portada
-            </span>
-            <button type="button" id="edit-juego-cover-reset" class="edit-avatar-reset-btn" style="display:none;" onclick="descartarCambioPortadaJuego()" title="Restaurar portada original">
-              <i class="fa-solid fa-rotate-left"></i>
-            </button>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px; margin-top:3px;">
-            <span id="edit-juego-sub-title" style="font-size:11px; color:var(--text-3); font-weight:500;">Modifica datos, portada y estado</span>
-            <button type="button" class="edit-change-photo-btn" onclick="document.getElementById('edit-juego-file-input').click()">
-              <i class="fa-solid fa-camera"></i>
-              <span>Cambiar portada</span>
-            </button>
-          </div>
-        </div>
-      </div>
-      <button class="icon-btn" onclick="cerrarModalEditarJuego()" aria-label="Cerrar ventana">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-    <form id="form-editar-juego" onsubmit="guardarEdicionJuego(event)" novalidate style="display: flex; flex-direction: column; overflow: hidden; margin: 0;">
-      <div class="modal-body" style="padding: 14px 20px; max-height: calc(92vh - 125px); overflow-y: auto;">
-        <input type="hidden" id="edit-juego-id">
-        <input type="hidden" id="edit-juego-original-img">
-
-        <!-- Banner de cálculo y previsualización en vivo (edición en caliente) -->
-        <div class="edit-score-banner" id="edit-juego-score-banner" style="margin-bottom: 12px; padding: 9px 14px;">
-          <div class="edit-score-left">
-            <div class="edit-score-label" style="font-size: 11px;">
-              <i class="fa-solid fa-gamepad" style="color: #818cf8;"></i>
-              <span id="edit-juego-live-name" style="font-weight:600; color:var(--text-1); max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Nombre</span>
-            </div>
-            <div class="edit-score-num-row" style="display:flex; align-items:baseline; gap:4px;">
-              <span id="edit-juego-live-calif" class="edit-score-total" style="color:#fde047; font-size:17px;">5.0</span>
-              <span class="edit-score-unit" style="font-size:11px;">/ 5.0</span>
-            </div>
-          </div>
-          <div class="edit-score-right" style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
-            <div id="edit-juego-live-stars" class="tbl-stars-row" style="font-size:12px;">
-              <!-- Estrellas dinámicas -->
-            </div>
-            <div id="edit-juego-live-estado-badge">
-              <span class="juego-estado-badge estado-en-proceso">
-                <i class="fa-solid fa-hourglass-half"></i> En proceso
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-edit-grid" style="gap: 12px;">
-          <!-- Fila 1: Nombre (col-span-4) y Estado (col-span-2) -->
-          <div class="modal-edit-group col-span-4">
-            <label for="edit-juego-nombre">
-              <i class="fa-solid fa-heading" style="color:#818cf8; margin-right:4px;"></i>Nombre del Juego *
-            </label>
-            <input type="text" id="edit-juego-nombre" required placeholder="Nombre del juego" oninput="actualizarCalculoEdicionJuegoEnVivo()">
-          </div>
-
-          <div class="modal-edit-group col-span-2">
-            <label for="edit-juego-estado">
-              <i class="fa-solid fa-bars-progress" style="color:#34d399; margin-right:4px;"></i>Estado *
-            </label>
-            <select id="edit-juego-estado" required onchange="actualizarCalculoEdicionJuegoEnVivo()">
-              <option value="en proceso">⏳ En proceso</option>
-              <option value="finalizado">✅ Finalizado</option>
-              <option value="olvidado">📦 Olvidado</option>
-            </select>
-          </div>
-          
-          <!-- Fila 2: Puesto (col-span-2), Calificación (col-span-2) y Veces Jugado (col-span-2) -->
-          <div class="modal-edit-group col-span-2">
-            <label for="edit-juego-puesto">
-              <i class="fa-solid fa-medal" style="color:#fbbf24; margin-right:4px;"></i>Puesto *
-            </label>
-            <input type="text" id="edit-juego-puesto" required placeholder="1" oninput="actualizarCalculoEdicionJuegoEnVivo()">
-          </div>
-
-          <div class="modal-edit-group col-span-2">
-            <label for="edit-juego-calif">
-              <i class="fa-solid fa-star" style="color:#fde047; margin-right:4px;"></i>Calificación (0 - 5) *
-            </label>
-            <input type="number" id="edit-juego-calif" min="0" max="5" step="0.1" required oninput="actualizarCalculoEdicionJuegoEnVivo()">
-          </div>
-
-          <div class="modal-edit-group col-span-2">
-            <label for="edit-juego-jugados">
-              <i class="fa-solid fa-gamepad" style="color:#a78bfa; margin-right:4px;"></i>Veces Jugado
-            </label>
-            <input type="number" id="edit-juego-jugados" min="0" value="0">
-          </div>
-
-          <!-- Fila 3: Álbum Fotos (col-span-3) y Carpeta Drive (col-span-3) -->
-          <div class="modal-edit-group col-span-3">
-            <label for="edit-juego-album">
-              <i class="fa-solid fa-images" style="color:#38bdf8; margin-right:4px;"></i>Álbum Fotos (Opcional)
-            </label>
-            <input type="url" id="edit-juego-album" placeholder="https://photos.app.goo.gl/...">
-          </div>
-
-          <div class="modal-edit-group col-span-3">
-            <label for="edit-juego-drive">
-              <i class="fa-brands fa-google-drive" style="color:#34d399; margin-right:4px;"></i>Carpeta Drive (Opcional)
-            </label>
-            <input type="url" id="edit-juego-drive" placeholder="https://drive.google.com/drive/folders/...">
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer" style="flex-shrink: 0; padding: 12px 20px;">
-        <button type="button" class="btn btn-ghost" onclick="cerrarModalEditarJuego()">Cancelar</button>
-        <button type="submit" class="btn btn-primary" id="btn-save-juego">
-          <i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>Guardar cambios
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- Modal Interactivo: Crear Nuevo Juego -->
-<div class="modal-overlay" id="modal-crear-juego" onclick="cerrarModalCrearJuego(event)">
-  <div class="modal-box modal-box-edit" style="max-width: 680px; max-height: 92vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
-    <div class="modal-header" style="flex-shrink: 0; padding: 12px 20px;">
-      <h3 class="modal-title">
-        <i class="fa-solid fa-plus-circle" style="color:#818cf8; font-size:14px;"></i>
-        <span>Registrar Nuevo Juego</span>
-      </h3>
-      <button class="icon-btn" onclick="cerrarModalCrearJuego()" aria-label="Cerrar ventana">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-    <form id="form-crear-juego" onsubmit="guardarNuevoJuego(event)" novalidate style="display: flex; flex-direction: column; overflow: hidden; margin: 0;">
-      <div class="modal-body" style="padding: 14px 20px; max-height: calc(92vh - 125px); overflow-y: auto;">
-        
-        <div class="modal-edit-grid" style="gap: 12px;">
-          <!-- Selector de Foto de Portada (col-span-6) -->
-          <div class="modal-edit-group col-span-6">
-            <label>
-              <i class="fa-solid fa-image" style="color:#818cf8; margin-right:4px;"></i>Foto de Portada (Opcional)
-            </label>
-            <div class="modal-cover-upload-zone" onclick="document.getElementById('new-juego-file-input').click()" style="padding: 12px 10px;">
-              <img id="new-juego-cover-preview" src="" alt="Vista previa de portada" class="cover-preview-img" style="display:none; max-height: 85px;">
-              <div id="new-juego-cover-prompt" class="cover-upload-prompt">
-                <i class="fa-solid fa-cloud-arrow-up" style="font-size: 18px;"></i>
-                <span style="font-weight:600; font-size: 12px;">Haz clic para subir la portada</span>
-                <small>JPG, PNG, WEBP — Formato panorámico recomendado</small>
-              </div>
-            </div>
-            <input type="file" id="new-juego-file-input" accept="image/*" style="display:none;" onchange="manejarCambioPortadaNuevoJuego(this)">
-            <div id="new-juego-cover-actions" style="display:none; justify-content:space-between; align-items:center; margin-top:4px;">
-              <span class="edit-avatar-changed-pill" style="font-size:11px;">
-                <i class="fa-solid fa-image"></i> Portada seleccionada
-              </span>
-              <button type="button" class="btn btn-ghost" style="font-size:11px; padding:2px 8px; height:auto;" onclick="removerPortadaNuevoJuego()">
-                <i class="fa-solid fa-trash-can" style="margin-right:4px;"></i>Quitar foto
-              </button>
-            </div>
-          </div>
-
-          <!-- Fila 1: Nombre (col-span-4) y Estado (col-span-2) -->
-          <div class="modal-edit-group col-span-4">
-            <label for="new-juego-nombre">
-              <i class="fa-solid fa-heading" style="color:#818cf8; margin-right:4px;"></i>Nombre del Juego *
-            </label>
-            <input type="text" id="new-juego-nombre" required placeholder="Ej: Cyber Odyssey">
-          </div>
-
-          <div class="modal-edit-group col-span-2">
-            <label for="new-juego-estado">
-              <i class="fa-solid fa-bars-progress" style="color:#34d399; margin-right:4px;"></i>Estado *
-            </label>
-            <select id="new-juego-estado" required>
-              <option value="en proceso" selected>⏳ En proceso</option>
-              <option value="finalizado">✅ Finalizado</option>
-              <option value="olvidado">📦 Olvidado</option>
-            </select>
-          </div>
-          
-          <!-- Fila 2: Puesto (col-span-2), Calificación (col-span-2) y Veces Jugado (col-span-2) -->
-          <div class="modal-edit-group col-span-2">
-            <label for="new-juego-puesto">
-              <i class="fa-solid fa-medal" style="color:#fbbf24; margin-right:4px;"></i>Puesto
-            </label>
-            <input type="text" id="new-juego-puesto" value="{{ total_juegos + 1 if total_juegos else 47 }}" required>
-          </div>
-
-          <div class="modal-edit-group col-span-2">
-            <label for="new-juego-calif">
-              <i class="fa-solid fa-star" style="color:#fde047; margin-right:4px;"></i>Calificación (0 - 5)
-            </label>
-            <input type="number" id="new-juego-calif" min="0" max="5" step="0.1" value="5.0" required>
-          </div>
-
-          <div class="modal-edit-group col-span-2">
-            <label for="new-juego-jugados">
-              <i class="fa-solid fa-gamepad" style="color:#a78bfa; margin-right:4px;"></i>Veces Jugado
-            </label>
-            <input type="number" id="new-juego-jugados" min="0" value="0">
-          </div>
-
-          <!-- Fila 3: Álbum Fotos (col-span-3) y Carpeta Drive (col-span-3) -->
-          <div class="modal-edit-group col-span-3">
-            <label for="new-juego-album">
-              <i class="fa-solid fa-images" style="color:#38bdf8; margin-right:4px;"></i>Álbum Fotos (Opcional)
-            </label>
-            <input type="url" id="new-juego-album" placeholder="https://photos.app.goo.gl/...">
-          </div>
-
-          <div class="modal-edit-group col-span-3">
-            <label for="new-juego-drive">
-              <i class="fa-brands fa-google-drive" style="color:#34d399; margin-right:4px;"></i>Carpeta Drive (Opcional)
-            </label>
-            <input type="url" id="new-juego-drive" placeholder="https://drive.google.com/drive/folders/...">
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer" style="flex-shrink: 0; padding: 12px 20px;">
-        <button type="button" class="btn btn-ghost" onclick="cerrarModalCrearJuego()">Cancelar</button>
-        <button type="submit" class="btn btn-primary" id="btn-create-juego">
-          <i class="fa-solid fa-plus" style="margin-right:6px;"></i>Registrar Juego
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- Modal interactivo de Confirmación para Eliminar Juego -->
-<div class="modal-overlay" id="modal-eliminar-juego" onclick="cerrarModalEliminarJuego(event)">
-  <div class="modal-box" style="max-width: 460px;" onclick="event.stopPropagation()">
-    <div class="modal-header">
-      <h3 class="modal-title" style="color: #ef4444;">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        <span>Eliminar Juego</span>
-      </h3>
-      <button class="icon-btn" onclick="cerrarModalEliminarJuego()" aria-label="Cerrar ventana">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-    <div class="modal-body" style="text-align: center; padding: 24px 20px;">
-      <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(239, 68, 68, 0.12); color: #ef4444; display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto 16px auto; border: 1px solid rgba(239, 68, 68, 0.3);">
-        <i class="fa-solid fa-trash-can"></i>
-      </div>
-      <h4 style="margin: 0 0 8px 0; font-size: 16px; color: var(--text-1);">¿Eliminar <span id="del-juego-nombre" style="color: #ef4444; font-weight: 700;"></span>?</h4>
-      <p id="del-juego-desc" style="margin: 0; font-size: 13px; color: var(--text-3); line-height: 1.5;"></p>
-      <div id="del-juego-warning-box" style="display:none; margin-top:14px; padding:12px 14px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); border-radius:8px; font-size:12px; color:#fca5a5; text-align:left;">
-        <i class="fa-solid fa-triangle-exclamation" style="margin-right:6px; color:#ef4444;"></i>
-        <span id="del-juego-warning-text"></span>
-      </div>
-      <input type="hidden" id="del-juego-id">
-    </div>
-    <div class="modal-footer" style="justify-content: flex-end; gap: 10px;">
-      <button type="button" class="btn btn-ghost" onclick="cerrarModalEliminarJuego()">Cancelar</button>
-      <button type="button" class="btn" id="btn-confirm-del-juego" onclick="ejecutarEliminarJuego()" style="background: #ef4444; color: #fff; border: 1px solid #dc2626;">
-        <i class="fa-solid fa-trash-can" style="margin-right: 6px;"></i>Eliminar
-      </button>
-    </div>
-  </div>
-</div>
+<!-- Modales específicos de la vista Juegos (templates/modals/) -->
+{% include "modals/juego_personajes.html" %}
+{% include "modals/juego_editar.html" %}
+{% include "modals/juego_crear.html" %}
+{% include "modals/juego_eliminar.html" %}
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', path='js/juegos.js') }}?v=4"></script>
+<script src="{{ url_for('static', path='js/juegos.js') }}?v=20261117_3"></script>
 {% endblock %}
 

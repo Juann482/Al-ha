@@ -41,7 +41,8 @@ async def crear_juego_con_archivo_service(
     correo_id: int,
     vJugados: int,
     archivo: UploadFile,
-    estado: Optional[str] = "en proceso"
+    estado: Optional[str] = "en proceso",
+    calidad: Optional[int] = 80
 ) -> Dict[str, Any]:
     """
     Guarda físicamente la imagen del juego en 'imagenes/retratos/' y registra el juego en la BD.
@@ -58,6 +59,7 @@ async def crear_juego_con_archivo_service(
         "vJugados": vJugados,
         "imagen": nombre_imagen,
         "estado": estado or "en proceso",
+        "calidad": int(calidad if calidad is not None else 80),
     })
 
 
@@ -114,6 +116,7 @@ def obtener_todos_los_juegos_enriquecidos_service() -> List[Dict[str, Any]]:
             "vJugados": int(j.get("vJugados") or 0),
             "total_personajes": int(j.get("total_personajes") or 0),
             "estado": j.get("estado") or "en proceso",
+            "calidad": int(j.get("calidad") if j.get("calidad") is not None else 80),
             "fechaRegistro": j.get("fechaRegistro"),
         })
     return resultado
@@ -149,7 +152,34 @@ def actualizar_juego_service(juego_id: int, datos: Union[JuegoUpdate, Dict[str, 
                 detail=f"El nuevo correo con id {payload['correo_id']} no existe."
             )
 
-    return UPDATE_juego_db(juego_id, payload)
+    res = UPDATE_juego_db(juego_id, payload)
+
+    # Si se actualizó la calidad, propagar automáticamente a todos los personajes del juego
+    if "calidad" in payload and payload["calidad"] is not None:
+        nueva_calidad = int(payload["calidad"])
+        from database import GET_DB_CONNECTION
+        try:
+            with GET_DB_CONNECTION() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        UPDATE personaje
+                        SET valor1 = %s,
+                            total = ROUND((%s * 0.20) + (valor2 * 0.35) + (valor3 * 0.45), 2)
+                        WHERE juego_id = %s
+                        """,
+                        (nueva_calidad, nueva_calidad, juego_id),
+                    )
+                    conn.commit()
+
+            from src.loaders.personaje_loader import REORGANIZAR_PUESTOS_DB
+            REORGANIZAR_PUESTOS_DB()
+            recalcular_puntos_juego_service(juego_id)
+            return GET_juego_db(juego_id)
+        except Exception as e_prop:
+            print(f"⚠️ Error al propagar calidad a personajes del juego {juego_id}: {e_prop}")
+
+    return res
 
 
 async def actualizar_juego_con_archivo_service(
