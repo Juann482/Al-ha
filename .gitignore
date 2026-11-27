@@ -21,6 +21,18 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
+# Compilación y ejecutables (PyInstaller / Builds)
+build/
+dist/
+*.manifest
+
+# Accesos directos y ejecutables locales
+*.lnk
+Iniciar_Aléha.bat
+
+# Logs del sistema
+*.log
+
 # Base de datos local e instancias
 /instance/
 *.sqlite3
@@ -36,5 +48,6 @@ Desktop.ini
 .DS_Store
 
 # Carpetas de imágenes y multimedia
-imagenes/
 /imagenes/
+imagenes/
+!/imagenes/retratos/default.png
