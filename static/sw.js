@@ -1,11 +1,6 @@
-const CACHE_NAME = 'nimbus-shell-v1';
+const CACHE_NAME = 'nimbus-shell-v2';
 const STATIC_ASSETS = [
-  '/',
-  '/galeria',
   '/manifest.json',
-  '/static/css/styles.css',
-  '/static/js/app.js',
-  '/static/js/gallery.js',
   '/static/img/logo.png',
   '/static/img/icon-192.png',
   '/static/img/icon-512.png',
@@ -48,8 +43,11 @@ self.addEventListener('fetch', event => {
   // Ignorar métodos no GET
   if (req.method !== 'GET') return;
 
-  // No interceptar videos ni descargas en lote ZIP para streaming nativo y rendimiento óptimo
+  // No interceptar multimedia (/imagenes/), miniaturas, videos ni descargas ZIP:
+  // evita clonar cientos de MB en CacheStorage y ahorra mucha CPU/RAM.
   if (
+    url.pathname.startsWith('/imagenes/') ||
+    url.pathname.startsWith('/api/thumb/') ||
     url.pathname.endsWith('.mp4') ||
     url.pathname.endsWith('.webm') ||
     url.pathname.endsWith('.zip') ||
@@ -58,8 +56,13 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Rutas de API y Vistas HTML: Network-First (fresco con respaldo de caché)
-  if (url.pathname.startsWith('/api') || req.headers.get('accept')?.includes('text/html')) {
+  // Rutas de API, HTML, CSS y JS: Network-First (siempre toma las versiones nuevas optimizadas)
+  if (
+    url.pathname.startsWith('/api') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('.js') ||
+    req.headers.get('accept')?.includes('text/html')
+  ) {
     event.respondWith(
       fetch(req).catch(() => caches.match(req))
     );

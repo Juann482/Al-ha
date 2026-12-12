@@ -170,6 +170,8 @@ def eliminar_imagen_destacado(nombre_archivo: Optional[str]) -> bool:
     if ruta_archivo.exists() and ruta_archivo.is_file():
         try:
             ruta_archivo.unlink()
+            from src.utils.video_thumbs import eliminar_miniatura_video
+            eliminar_miniatura_video(nombre_seguro)
             return True
         except Exception as e:
             print(f"❌ Error al eliminar archivo {ruta_archivo}: {e}")

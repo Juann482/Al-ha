@@ -78,7 +78,7 @@ button.btn-primary{
   );
   background-size:200% 100%;
   background-position:0% 0%;
-  animation:btnFlowRight 3.5s linear infinite;
+  animation: none;
   font-weight:700;
   letter-spacing:0.015em;
   text-shadow:0 1px 0 rgba(255, 255, 255, 0.4);
@@ -99,7 +99,7 @@ a.btn-primary:hover,
 button.btn-primary:hover{
   transform:translateY(-2px);
   filter:brightness(1.06) saturate(1.1);
-  animation-duration:1.6s;
+  animation:btnFlowRight 1.8s linear infinite;
   box-shadow:
     0 0 24px rgba(249, 168, 212, 0.55),
     0 0 38px rgba(186, 230, 253, 0.5),
@@ -138,7 +138,7 @@ button.btn-primary:hover{
 .auth-card::before{
   content:''; position:absolute; inset:-1px; border-radius:inherit; padding:1px; z-index:-1;
   background:conic-gradient(from 0deg, transparent 0 65%, rgba(255,255,255,.35) 75%, transparent 85%);
-  animation:rotate 7s linear infinite;
+  animation: none;
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite:xor; mask-composite:exclude;
 }
@@ -175,7 +175,7 @@ button.btn-primary:hover{
   -webkit-text-fill-color:transparent;
   background-clip:text;
   color:transparent;
-  animation:btnFlowRight 6s linear infinite;
+  animation: none;
 }
 .auth-sub{font-size:13.5px;color:var(--text-2);margin:0 0 28px;line-height:1.5;}
 .field{margin-bottom:16px;}
@@ -201,7 +201,7 @@ button.btn-primary:hover{
 .navbar{
   position:sticky; top:0; z-index:50; height:60px;
   display:flex; align-items:center; gap:6px; padding:0 22px;
-  background:rgba(10,10,11,.82); backdrop-filter:blur(14px);
+  background:rgba(10,10,11,.95);
   border-bottom:1px solid var(--border-1);
 }
 .brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin-right:18px;text-decoration:none;color:var(--text-1);letter-spacing:-0.01em;}
@@ -233,7 +233,7 @@ button.btn-primary:hover{
   -webkit-text-fill-color:transparent;
   background-clip:text;
   color:transparent;
-  animation:btnFlowRight 6s linear infinite;
+  animation: none;
   transition:filter .2s ease;
 }
 .brand:hover span{
@@ -301,7 +301,7 @@ main{max-width:1320px;margin:0 auto;padding:34px 24px 80px;}
   -webkit-text-fill-color:transparent;
   background-clip:text;
   color:transparent;
-  animation:btnFlowRight 6s linear infinite;
+  animation: none;
 }
 .page-head p{margin:0;font-size:13.5px;color:var(--text-2);}
 .head-actions{display:flex;gap:9px;flex-wrap:wrap;}
@@ -514,7 +514,7 @@ tbody tr:last-child td{border-bottom:none;}
   );
   background-size:200% 100%;
   background-position:0% 0%;
-  animation:btnFlowRight 3.5s linear infinite;
+  animation: none;
   font-weight:700;
   box-shadow:0 2px 8px rgba(196, 181, 253, 0.4);
 }
@@ -761,7 +761,7 @@ tbody tr:hover .tbl-puesto-badge.puesto-bronce {
   -webkit-text-fill-color: transparent;
   background-clip: text;
   color: transparent;
-  animation: btnFlowRight 6s linear infinite;
+  animation: none;
 }
 .tbl-personaje-sub {
   display: inline-flex;
@@ -1062,7 +1062,7 @@ tbody tr:hover .tbl-puesto-badge.puesto-bronce {
   );
   background-size: 200% 100%;
   background-position: 0% 0%;
-  animation: btnFlowRight 3.5s linear infinite;
+  animation: none;
   box-shadow: 0 4px 16px rgba(196, 181, 253, 0.35), 0 2px 8px rgba(186, 230, 253, 0.25);
   font-weight: 700;
 }
@@ -1788,7 +1788,7 @@ table.table-centered .table-actions-group {
   );
   background-size: 200% 100%;
   background-position: 0% 0%;
-  animation: btnFlowRight 3.5s linear infinite;
+  animation: none;
   box-shadow: 0 2px 10px rgba(196, 181, 253, 0.35);
   font-weight: 700;
 }
@@ -1877,7 +1877,7 @@ table.table-centered .table-actions-group {
   ) !important;
   background-size: 200% 100% !important;
   background-position: 0% 0%;
-  animation: btnFlowRight 3.5s linear infinite;
+  animation: none;
   font-weight: 700;
   letter-spacing: 0.015em;
   box-shadow: 0 4px 18px rgba(196, 181, 253, 0.45), 0 2px 8px rgba(186, 230, 253, 0.35);
@@ -2036,7 +2036,7 @@ table.table-centered .table-actions-group {
   );
   background-size: 200% 100%;
   background-position: 0% 0%;
-  animation: btnFlowRight 3.5s linear infinite;
+  animation: none;
   box-shadow: 0 2px 10px rgba(196, 181, 253, 0.35);
   font-weight: 700;
 }
@@ -2989,7 +2989,7 @@ table.table-centered .table-actions-group {
   );
   background-size:200% 100%;
   background-position:0% 0%;
-  animation:btnFlowRight 3.5s linear infinite;
+  animation: none;
   box-shadow:0 2px 10px rgba(196, 181, 253, 0.35);
   font-weight:700;
 }
@@ -3386,7 +3386,7 @@ table.table-centered .table-actions-group {
 .g-item.top-3:hover .g-tag{
   box-shadow: 0 6px 22px rgba(234, 88, 12, 0.65);
 }
-.g-play{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none;transition:all 0.25s cubic-bezier(0.4, 0, 0.2, 1);box-shadow:0 4px 12px rgba(0,0,0,.35);}
+.g-play{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none;transition:opacity 0.2s ease, transform 0.2s ease;box-shadow:0 4px 12px rgba(0,0,0,.35);}
 .g-play svg{width:12px;height:12px;fill:#fff;}
 .g-item:hover .g-play{opacity:0;transform:scale(0.75);}
 
@@ -5293,7 +5293,7 @@ textarea.form-control{
   );
   background-size: 200% 100%;
   background-position: 0% 0%;
-  animation: btnFlowRight 3.5s linear infinite;
+  animation: none;
   box-shadow: 0 2px 10px rgba(196, 181, 253, 0.35), 0 1px 4px rgba(186, 230, 253, 0.25);
   font-weight: 700;
 }
@@ -5495,7 +5495,7 @@ textarea.form-control{
   background: rgba(52, 211, 153, 0.2);
   color: #34d399;
   border: 1px solid rgba(52, 211, 153, 0.4);
-  animation: pulseClimb 2s infinite ease-in-out;
+  animation: none;
 }
 
 @keyframes pulseClimb {
@@ -5846,7 +5846,7 @@ textarea.form-control{
   border-radius: 50%;
   background: #34d399;
   box-shadow: 0 0 8px #34d399;
-  animation: livePulse 2s infinite ease-in-out;
+  animation: none;
 }
 @keyframes livePulse{
   0%, 100%{ transform: scale(1); opacity: 1; }
@@ -5923,7 +5923,7 @@ textarea.form-control{
   -webkit-text-fill-color: transparent;
   background-clip: text;
   color: transparent;
-  animation: btnFlowRight 6s linear infinite;
+  animation: none;
 }
 .preview-char-desc{
   font-size: 12.5px;
@@ -6320,7 +6320,7 @@ textarea.form-control{
   border-radius: 50%;
   background: #10b981;
   box-shadow: 0 0 8px #10b981;
-  animation: livePulseAnim 1.8s infinite;
+  animation: none;
 }
 
 @keyframes livePulseAnim {
@@ -6384,7 +6384,7 @@ textarea.form-control{
   );
   background-size: 200% 100%;
   background-position: 0% 0%;
-  animation: btnFlowRight 3.5s linear infinite;
+  animation: none;
   box-shadow: 0 2px 10px rgba(196, 181, 253, 0.35);
   font-weight: 700;
 }
@@ -6554,7 +6554,7 @@ textarea.form-control{
   -webkit-text-fill-color: transparent;
   background-clip: text;
   color: transparent;
-  animation: btnFlowRight 6s linear infinite;
+  animation: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -7331,7 +7331,7 @@ textarea.form-control{
   -webkit-text-fill-color: transparent;
   background-clip: text;
   color: transparent;
-  animation: btnFlowRight 6s linear infinite;
+  animation: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -7413,7 +7413,7 @@ textarea.form-control{
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  animation: btnFlowRight 6s linear infinite;
+  animation: none;
 }
 
 .chip-weeks {
@@ -7623,7 +7623,7 @@ textarea.form-control{
   );
   background-size: 200% 100%;
   background-position: 0% 0%;
-  animation: btnFlowRight 3.5s linear infinite;
+  animation: none;
   box-shadow: 0 2px 10px rgba(196, 181, 253, 0.35);
   font-weight: 700;
 }
@@ -7849,7 +7849,7 @@ textarea.form-control{
   border: 1px solid rgba(245, 158, 11, 0.6);
   color: #fbbf24;
   box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
-  animation: pulse-glow 2.5s infinite alternate;
+  animation: none;
 }
 @keyframes pulse-glow {
   0% { box-shadow: 0 0 4px rgba(245, 158, 11, 0.2); }
@@ -7993,7 +7993,7 @@ textarea.form-control{
   );
   background-size: 200% 100%;
   background-position: 0% 0%;
-  animation: btnFlowRight 3.5s linear infinite;
+  animation: none;
   box-shadow: 0 2px 10px rgba(196, 181, 253, 0.35);
   font-weight: 700;
 }
@@ -8051,7 +8051,7 @@ textarea.form-control{
   );
   background-size: 200% 100%;
   background-position: 0% 0%;
-  animation: btnFlowRight 3.5s linear infinite;
+  animation: none;
   box-shadow: 0 2px 10px rgba(196, 181, 253, 0.35);
   font-weight: 700;
 }
@@ -8181,7 +8181,7 @@ textarea.form-control{
   -webkit-text-fill-color: transparent;
   background-clip: text;
   color: transparent;
-  animation: btnFlowRight 6s linear infinite;
+  animation: none;
 }
 .versus-badge-mid {
   width: 44px;
@@ -8207,7 +8207,7 @@ textarea.form-control{
   );
   background-size: 200% 100%;
   background-position: 0% 0%;
-  animation: btnFlowRight 3.5s linear infinite;
+  animation: none;
   color: #0f172a;
   border: 1px solid rgba(255, 255, 255, 0.35);
   font-weight: 900;
@@ -8377,7 +8377,7 @@ textarea.form-control{
   );
   background-size: 200% 100%;
   background-position: 0% 0%;
-  animation: btnFlowRight 3.5s linear infinite;
+  animation: none;
   color: #0f172a;
   border: 1px solid rgba(255, 255, 255, 0.35);
   box-shadow: 0 4px 14px rgba(196, 181, 253, 0.45);
@@ -8439,7 +8439,7 @@ textarea.form-control{
   color: #fef08a;
   filter: drop-shadow(0 2px 10px rgba(254, 240, 138, 0.85));
   z-index: 3;
-  animation: floatCrown 2.5s ease-in-out infinite;
+  animation: none;
 }
 @keyframes floatCrown {
   0%, 100% { transform: translateX(-50%) translateY(0); }
@@ -8476,7 +8476,7 @@ textarea.form-control{
   -webkit-text-fill-color: transparent;
   background-clip: text;
   color: transparent;
-  animation: btnFlowRight 6s linear infinite;
+  animation: none;
 }
 .versus-card-game {
   font-size: 12px;
@@ -8875,4 +8875,52 @@ textarea.form-control{
   .char-filters-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ============================================================================
+   Optimización de rendimiento (CPU / GPU / RAM)
+   ============================================================================ */
+.g-hover-video {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.16s ease !important;
+  pointer-events: none;
+}
+.g-hover-video.is-ready {
+  opacity: 1;
+}
+.g-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+  contain: layout style paint;
+}
+.modal-destacado-item,
+.lightbox-thumb-card {
+  contain: layout style paint;
+}
+/* Eliminar backdrop-filter en elementos repetitivos y overlays pesados para liberar la GPU */
+.g-item *,
+.modal-destacado-item *,
+.lightbox-thumb-card *,
+.modal-overlay,
+.lightbox,
+.gallery-char-filters-panel,
+.toast-item,
+.lightbox-action-pill {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.modal-overlay {
+  background: rgba(6, 7, 11, 0.86) !important;
+}
+.lightbox {
+  background: rgba(5, 6, 9, 0.94) !important;
+}
+.gallery-char-filters-panel {
+  background: rgba(16, 17, 22, 0.96) !important;
 }

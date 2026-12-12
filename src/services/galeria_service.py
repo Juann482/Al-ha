@@ -1,12 +1,22 @@
 import sys
+import time
 from typing import Dict, Any, List, Optional
 from database import GET_DB_CONNECTION
+from src.utils.video_thumbs import url_miniatura_video
+
+_CONTEOS_CACHE: Dict[str, Any] = {"data": None, "ts": 0.0}
+_CONTEOS_TTL_SECONDS = 15.0
 
 
-def obtener_conteos_galeria_db() -> Dict[str, int]:
+def obtener_conteos_galeria_db(force: bool = False) -> Dict[str, int]:
     """
     Retorna el total de elementos existentes para cada categoría de la galería.
+    Usa caché breve en memoria (15s) para evitar 3 COUNT(*) repetitivos al hacer scroll.
     """
+    now = time.monotonic()
+    if not force and _CONTEOS_CACHE["data"] is not None and (now - _CONTEOS_CACHE["ts"]) < _CONTEOS_TTL_SECONDS:
+        return dict(_CONTEOS_CACHE["data"])
+
     conteos = {"personajes": 0, "juegos": 0, "destacados": 0, "todos": 0}
     try:
         with GET_DB_CONNECTION() as conn:
@@ -21,6 +31,8 @@ def obtener_conteos_galeria_db() -> Dict[str, int]:
                 conteos["destacados"] = int(cur.fetchone()["c"] or 0)
 
                 conteos["todos"] = conteos["personajes"] + conteos["juegos"] + conteos["destacados"]
+        _CONTEOS_CACHE["data"] = dict(conteos)
+        _CONTEOS_CACHE["ts"] = now
     except Exception as e:
         print(f"[Error] Fallo al consultar conteos de galeria: {e}")
     return conteos
@@ -306,10 +318,11 @@ def obtener_media_galeria_service(
                         is_video = tipo_raw == "video" or img.lower().endswith((".webm", ".mp4", ".mov", ".mkv", ".ogv", ".ogg", ".avi", ".flv", ".wmv"))
                         p_nom = r.get("personaje_nombre")
                         cat_nom = r.get("categoria", "Destacado")
+                        video_thumb = url_miniatura_video(img) if is_video else f"/imagenes/destacados/{img}"
                         items.append({
                             "id": f"destacado-{r['id']}",
                             "type": "video" if is_video else "image",
-                            "thumbnail_url": f"/imagenes/destacados/{img}",
+                            "thumbnail_url": video_thumb or f"/imagenes/destacados/{img}",
                             "url": f"/imagenes/destacados/{img}",
                             "title": f"{p_nom} ({cat_nom})" if p_nom else f"Destacado #{r['id']} — {cat_nom}",
                             "subtitle": f"Categoría: {cat_nom}",
@@ -452,10 +465,11 @@ def obtener_media_galeria_service(
                         pts_str = f"{round(float(pts), 1)}" if pts is not None else "-"
                         top_pts = r.get("top_puntos")
                         top_pts_str = f"{round(float(top_pts), 1)}" if top_pts is not None else "-"
+                        thumb_url = (url_miniatura_video(img) or f"{ruta_base}{img}") if is_video else f"{ruta_base}{img}"
                         items.append({
                             "id": f"{r['origen']}-{r['id']}",
                             "type": "video" if is_video else "image",
-                            "thumbnail_url": f"{ruta_base}{img}",
+                            "thumbnail_url": thumb_url,
                             "url": f"{ruta_base}{img}",
                             "title": r.get("titulo") or f"Item #{r['id']}",
                             "subtitle": r.get("subtitulo") or "",

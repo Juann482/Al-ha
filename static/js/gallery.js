@@ -4,7 +4,24 @@
 */
 
 const API_URL = '/api/media';
-const PER_PAGE = 40;
+const PER_PAGE = 24;
+
+function resolveVideoThumbUrl(item) {
+  const thumb = (item && item.thumbnail_url) ? String(item.thumbnail_url) : '';
+  if (thumb && (thumb.includes('/api/thumb/video/') || thumb.includes('/imagenes/thumbs/') || /\.(webp|jpg|jpeg|png)(\?|$)/i.test(thumb))) {
+    return thumb;
+  }
+  const rawUrl = (item && (item.url || item.imagen_url || thumb)) ? String(item.url || item.imagen_url || thumb) : '';
+  const fname = rawUrl.split('/').pop().split('?')[0].split('#')[0];
+  return fname ? `/api/thumb/video/${encodeURIComponent(fname)}` : '/imagenes/retratos/default.png';
+}
+
+function destroyHoverVideo(vid) {
+  if (!vid) return;
+  try { vid.pause(); } catch (_) {}
+  try { vid.removeAttribute('src'); vid.load(); } catch (_) {}
+  try { vid.remove(); } catch (_) {}
+}
 
 let page = 1;
 const urlParams = new URLSearchParams(window.location.search);
@@ -297,16 +314,17 @@ function renderItem(item) {
   const audioBtnHtml = isVideo
     ? `<button class="g-audio-btn" type="button" title="Activar/Silenciar sonido" aria-label="Audio"><i class="fa-solid fa-volume-xmark"></i></button>`
     : '';
-  const videoSrc = item.thumbnail_url ? `${item.thumbnail_url}${item.thumbnail_url.includes('#') ? '' : '#t=0.001'}` : '';
+  const videoUrl = item.url || '';
+  const posterUrl = isVideo ? resolveVideoThumbUrl(item) : (item.thumbnail_url || '/imagenes/retratos/default.png');
   const mediaTag = isVideo
-    ? `<video src="${videoSrc}" muted preload="metadata" playsinline></video>
+    ? `<img class="g-video-poster" loading="lazy" decoding="async" src="${posterUrl}" alt="${item.title || ''}" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">
        <span class="g-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
        <div class="g-video-loader" aria-hidden="true">
          <span class="g-video-spinner"></span>
          <span class="g-video-loader-text">Cargando...</span>
        </div>
        ${audioBtnHtml}`
-    : `<img loading="lazy" decoding="async" src="${item.thumbnail_url}" alt="${item.title || ''}" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">`;
+    : `<img loading="lazy" decoding="async" src="${posterUrl}" alt="${item.title || ''}" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">`;
 
   // Puesto y clasificación según puntaje (>=80 oro, >=60 plata, >=40 bronce)
   const puestoNum = (item.puesto !== null && item.puesto !== undefined && item.puesto !== '') ? item.puesto : null;
@@ -469,86 +487,97 @@ function renderItem(item) {
     openLightbox(item.url, item.type, item);
   });
 
-  // Vista previa automática y control de audio al pasar el cursor (Hover Preview)
-  if (isVideo) {
-    const vid = div.querySelector('video');
+  // Vista previa bajo demanda: crea el <video> SOLO en hover y lo destruye al salir para liberar RAM/VRAM
+  if (isVideo && videoUrl) {
     const audioBtn = div.querySelector('.g-audio-btn');
     const loader = div.querySelector('.g-video-loader');
-    if (vid) {
-      if (audioBtn) {
-        audioBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          vid.muted = !vid.muted;
-          if (!vid.muted) {
-            audioBtn.classList.add('is-unmuted');
-            audioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
-          } else {
-            audioBtn.classList.remove('is-unmuted');
-            audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
-          }
-        });
+    let activeVid = null;
+    let hoverTimer = null;
+    let isHovered = false;
+    let wantUnmuted = false;
+
+    const showLoader = () => {
+      if (loader && isHovered) loader.classList.add('is-visible');
+    };
+    const hideLoader = () => {
+      if (loader) loader.classList.remove('is-visible');
+    };
+
+    const cleanupVideo = () => {
+      hideLoader();
+      if (activeVid) {
+        destroyHoverVideo(activeVid);
+        activeVid = null;
       }
+      wantUnmuted = false;
+      if (audioBtn) {
+        audioBtn.classList.remove('is-unmuted');
+        audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+      }
+    };
 
-      let hoverTimer = null;
-      let isHovered = false;
-      let hasLoaded = false;
-
-      const showLoader = () => {
-        if (!hasLoaded && loader && isHovered) loader.classList.add('is-visible');
-      };
-      const hideLoader = () => {
-        if (loader) loader.classList.remove('is-visible');
-      };
-
-      // Capturar primer fotograma para que nunca se vea una tarjeta negra vacía
-      vid.addEventListener('loadedmetadata', () => {
-        if (vid.currentTime === 0) {
-          try { vid.currentTime = 0.001; } catch (_) {}
-        }
-      }, { once: true });
-
-      // SOLO se muestra una sola vez hasta que el video empiece a correr correctamente
-      vid.addEventListener('timeupdate', () => {
-        if (!hasLoaded && !vid.paused && vid.currentTime > 0.02) {
-          hasLoaded = true;
-          hideLoader();
-        }
-      });
-
-      div.addEventListener('mouseenter', () => {
-        isHovered = true;
-        clearTimeout(hoverTimer);
-        // Pequeño debounce de 80ms para no disparar peticiones al pasar el cursor de paso rápido
-        hoverTimer = setTimeout(() => {
-          if (!isHovered) return;
-          vid.loop = true;
-          // Solo mostrar cargando si todavía no se ha cargado por primera vez
-          if (!hasLoaded) {
-            showLoader();
-          }
-          const p = vid.play();
-          if (p !== undefined) {
-            p.catch(() => {});
-          }
-        }, 80);
-      });
-
-      div.addEventListener('mouseleave', () => {
-        isHovered = false;
-        clearTimeout(hoverTimer);
-        hideLoader();
-        vid.pause();
-        vid.muted = true;
-        if (audioBtn) {
+    if (audioBtn) {
+      audioBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        wantUnmuted = !wantUnmuted;
+        if (activeVid) activeVid.muted = !wantUnmuted;
+        if (wantUnmuted) {
+          audioBtn.classList.add('is-unmuted');
+          audioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
+        } else {
           audioBtn.classList.remove('is-unmuted');
           audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
         }
-        // Reseteo suave solo si el video ya avanzó para no bloquear el decodificador
-        if (vid.currentTime > 0.4) {
-          try { vid.currentTime = 0; } catch (_) {}
-        }
       });
     }
+
+    div.addEventListener('mouseenter', () => {
+      isHovered = true;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => {
+        if (!isHovered) return;
+        cleanupVideo();
+        showLoader();
+
+        const vid = document.createElement('video');
+        vid.className = 'g-hover-video';
+        vid.src = videoUrl;
+        vid.muted = !wantUnmuted;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.preload = 'auto';
+
+        const reveal = () => {
+          if (!isHovered || activeVid !== vid) return;
+          hideLoader();
+          vid.classList.add('is-ready');
+        };
+        vid.addEventListener('playing', reveal, { once: true });
+        vid.addEventListener('timeupdate', () => {
+          if (vid.currentTime > 0.02) reveal();
+        }, { once: true });
+        vid.addEventListener('error', () => {
+          hideLoader();
+        }, { once: true });
+
+        div.insertBefore(vid, div.firstChild ? div.firstChild.nextSibling : null);
+        activeVid = vid;
+        const p = vid.play();
+        if (p !== undefined) p.catch(() => {});
+      }, 150);
+    });
+
+    div.addEventListener('mouseleave', () => {
+      isHovered = false;
+      clearTimeout(hoverTimer);
+      cleanupVideo();
+    });
+
+    div.addEventListener('click', () => {
+      isHovered = false;
+      clearTimeout(hoverTimer);
+      cleanupVideo();
+    });
   }
 
   return div;
@@ -1762,10 +1791,14 @@ async function openLightbox(url, type, context = null) {
         card.dataset.personajeId = personajeId;
         card.dataset.destacadoId = d.id;
 
+        const thumbUrl = isVid
+          ? resolveVideoThumbUrl({ thumbnail_url: d.thumbnail_url, url: mediaUrl })
+          : mediaUrl;
+
         card.innerHTML = `
-          ${isVid 
-            ? `<video src="${mediaUrl}" muted preload="metadata"></video><span class="lightbox-thumb-video-icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>` 
-            : `<img src="${mediaUrl}" loading="lazy" alt="">`}
+          ${isVid
+            ? `<img src="${thumbUrl}" loading="lazy" decoding="async" alt="" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';"><span class="lightbox-thumb-video-icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>`
+            : `<img src="${mediaUrl}" loading="lazy" decoding="async" alt="">`}
           <span class="lightbox-thumb-tag">${escapeHtml(catLabel)}</span>
         `;
 
@@ -1780,25 +1813,51 @@ async function openLightbox(url, type, context = null) {
         });
 
         if (isVid) {
-          const sideVid = card.querySelector('video');
-          if (sideVid) {
-            let sideHoverTimer = null;
-            card.addEventListener('mouseenter', () => {
-              clearTimeout(sideHoverTimer);
-              sideHoverTimer = setTimeout(() => {
-                sideVid.loop = true;
-                const p = sideVid.play();
-                if (p !== undefined) p.catch(() => {});
-              }, 120);
-            });
-            card.addEventListener('mouseleave', () => {
-              clearTimeout(sideHoverTimer);
-              sideVid.pause();
-              if (sideVid.currentTime > 0.4) {
-                try { sideVid.currentTime = 0; } catch (_) {}
-              }
-            });
-          }
+          let sideHoverTimer = null;
+          let sideVid = null;
+          let sideHovered = false;
+
+          const stopSideVid = () => {
+            if (sideVid) {
+              destroyHoverVideo(sideVid);
+              sideVid = null;
+            }
+          };
+
+          card.addEventListener('mouseenter', () => {
+            sideHovered = true;
+            clearTimeout(sideHoverTimer);
+            sideHoverTimer = setTimeout(() => {
+              if (!sideHovered) return;
+              stopSideVid();
+              const v = document.createElement('video');
+              v.className = 'g-hover-video';
+              v.src = mediaUrl;
+              v.muted = true;
+              v.loop = true;
+              v.playsInline = true;
+              v.preload = 'auto';
+              v.addEventListener('playing', () => {
+                if (sideHovered && sideVid === v) v.classList.add('is-ready');
+              }, { once: true });
+              card.insertBefore(v, card.firstChild ? card.firstChild.nextSibling : null);
+              sideVid = v;
+              const p = v.play();
+              if (p !== undefined) p.catch(() => {});
+            }, 180);
+          });
+
+          card.addEventListener('mouseleave', () => {
+            sideHovered = false;
+            clearTimeout(sideHoverTimer);
+            stopSideVid();
+          });
+
+          card.addEventListener('click', () => {
+            sideHovered = false;
+            clearTimeout(sideHoverTimer);
+            stopSideVid();
+          });
         }
 
         // Si la URL principal coincide con este destacado, seleccionarlo como activo

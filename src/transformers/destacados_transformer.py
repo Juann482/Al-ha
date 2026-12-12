@@ -1,5 +1,6 @@
 from typing import Dict, Any, List, Optional
 from src.utils.normalizer import limpiar_texto, generar_nombre_unico_archivo, normalizar_nombre_archivo
+from src.utils.video_thumbs import es_archivo_video, url_miniatura_video
 
 
 def generar_nombre_imagen_destacado(nombre_archivo: str) -> str:
@@ -51,13 +52,17 @@ def transform_destacado(
 
     nombre_imagen = str(destacado.get("imagen", "")).strip()
     url_imagen = f"{ruta_base.rstrip('/')}/{nombre_imagen}" if nombre_imagen else None
+    tipo_limpio = limpiar_texto(destacado.get("tipo"))
+    is_vid = es_archivo_video(nombre_imagen, tipo_limpio)
+    thumb_url = (url_miniatura_video(nombre_imagen) or url_imagen) if (is_vid and nombre_imagen) else url_imagen
 
     return {
         "id": int(destacado["id"]) if destacado.get("id") is not None else None,
         "categoria": limpiar_texto(destacado.get("categoria")),
         "imagen": nombre_imagen,
         "imagen_url": url_imagen,
-        "tipo": limpiar_texto(destacado.get("tipo")),
+        "thumbnail_url": thumb_url,
+        "tipo": tipo_limpio,
         "personaje_id": int(destacado["personaje_id"]) if destacado.get("personaje_id") is not None else None,
     }
 

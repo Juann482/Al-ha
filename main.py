@@ -74,6 +74,7 @@ IMAGENES_DIR = BASE_DIR / "imagenes"
 IMAGENES_DIR.mkdir(parents=True, exist_ok=True)
 (IMAGENES_DIR / "destacados").mkdir(parents=True, exist_ok=True)
 (IMAGENES_DIR / "retratos").mkdir(parents=True, exist_ok=True)
+(IMAGENES_DIR / "thumbs").mkdir(parents=True, exist_ok=True)
 
 # ------------------------------------------------------------------------------
 # 2. Inicialización de la Aplicación FastAPI
@@ -216,7 +217,10 @@ async def pwa_service_worker():
         return FileResponse(
             sw_path,
             media_type="application/javascript",
-            headers={"Service-Worker-Allowed": "/"}
+            headers={
+                "Service-Worker-Allowed": "/",
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+            }
         )
     return Response(status_code=404)
 
@@ -587,6 +591,27 @@ async def view_galeria(request: Request):
     return HTMLResponse("<h1>Galería</h1><p>Motor de plantillas no disponible.</p>")
 
 
+@app.get("/api/thumb/video/{filename:path}", include_in_schema=False)
+def get_video_thumbnail(filename: str):
+    """
+    Sirve o genera bajo demanda una miniatura WebP ligera (cacheada en imagenes/thumbs)
+    para evitar abrir múltiples decodificadores de video en la galería y modales.
+    """
+    from src.utils.video_thumbs import obtener_o_generar_miniatura_video
+    nombre_seguro = os.path.basename(filename or "")
+    thumb_path = obtener_o_generar_miniatura_video(nombre_seguro)
+    if thumb_path and thumb_path.exists():
+        return FileResponse(
+            thumb_path,
+            media_type="image/webp",
+            headers={"Cache-Control": "public, max-age=2592000, immutable"},
+        )
+    fallback = IMAGENES_DIR / "retratos" / "default.png"
+    if fallback.exists():
+        return FileResponse(fallback, media_type="image/png")
+    return Response(status_code=404)
+
+
 # ------------------------------------------------------------------------------
 # 5.1 Endpoint API: Galería Multimedia (Personajes, Juegos, Destacados)
 # ------------------------------------------------------------------------------
@@ -831,8 +856,30 @@ if __name__ == "__main__":
 
     host = os.getenv("HOST", "0.0.0.0")
     port = int(os.getenv("PORT", 8003))
-    reload_mode = os.getenv("RELOAD", "True").lower() in ("true", "1", "yes")
+    reload_mode = os.getenv("RELOAD", "False").lower() in ("true", "1", "yes")
+    access_log = os.getenv("ACCESS_LOG", "False").lower() in ("true", "1", "yes")
 
-    print(f"[ALEHA] Iniciando servidor en http://0.0.0.0:{port} (Red Local / Móvil)")
-    uvicorn.run("main:app", host=host, port=port, reload=reload_mode)
+    print(f"[ALEHA] Iniciando servidor en http://0.0.0.0:{port} (reload={reload_mode})")
+    if reload_mode:
+        uvicorn.run(
+            "main:app",
+            host=host,
+            port=port,
+            reload=True,
+            reload_dirs=[
+                str(BASE_DIR / "src"),
+                str(BASE_DIR / "templates"),
+                str(BASE_DIR / "static"),
+            ],
+            reload_excludes=["imagenes", ".venv", "build", "dist", ".git", "__pycache__"],
+            access_log=access_log,
+        )
+    else:
+        uvicorn.run(
+            app,
+            host=host,
+            port=port,
+            reload=False,
+            access_log=access_log,
+        )
 

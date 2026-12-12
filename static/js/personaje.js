@@ -765,11 +765,16 @@
     filtrados.forEach(item => {
       const imgUrl = item.imagen_url || `/imagenes/destacados/${item.imagen}`;
       const isVideo = isItemVideo(item);
+      const fname = (item.imagen || imgUrl.split('/').pop() || '').split('?')[0].split('#')[0];
+      const thumbUrl = isVideo
+        ? (item.thumbnail_url || (fname ? `/api/thumb/video/${encodeURIComponent(fname)}` : '/imagenes/retratos/default.png'))
+        : imgUrl;
       const meta = getCategoriaMeta(item.categoria);
 
       gridHtml += `
         <div 
           class="modal-destacado-item" 
+          data-video-url="${isVideo ? imgUrl : ''}"
           onclick="openLightbox('${imgUrl}', '${isVideo ? 'video' : 'image'}')" 
           data-tooltip="${isVideo ? 'Reproducir video destacado' : 'Ampliar imagen destacada'}"
         >
@@ -785,7 +790,7 @@
             <i class="fa-solid fa-trash"></i>
           </button>
           ${isVideo ? `
-            <video src="${imgUrl}" muted preload="metadata" loop playsinline></video>
+            <img class="modal-video-poster" src="${thumbUrl}" alt="Destacado" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/imagenes/retratos/default.png';">
             <div class="modal-destacado-play"><i class="fa-solid fa-play"></i></div>
             <div class="modal-video-loader" aria-hidden="true">
               <span class="modal-video-spinner"></span>
@@ -795,7 +800,7 @@
               <i class="fa-solid fa-volume-xmark"></i>
             </button>
           ` : `
-            <img src="${imgUrl}" alt="Destacado" loading="lazy">
+            <img src="${imgUrl}" alt="Destacado" loading="lazy" decoding="async">
           `}
         </div>
       `;
@@ -803,17 +808,44 @@
     gridHtml += '</div>';
     bodyEl.innerHTML = gridHtml;
 
-    // Vista previa automática y control de audio al pasar el cursor sobre videos destacados
+    // Vista previa bajo demanda: crea <video> SOLO en hover y lo destruye al salir para liberar memoria
     bodyEl.querySelectorAll('.modal-destacado-item').forEach(card => {
-      const vid = card.querySelector('video');
+      const videoUrl = card.dataset.videoUrl;
       const audioBtn = card.querySelector('.modal-destacado-audio-btn');
       const loader = card.querySelector('.modal-video-loader');
-      if (vid) {
+      if (videoUrl) {
+        let activeVid = null;
+        let modalHoverTimer = null;
+        let isHovered = false;
+        let wantUnmuted = false;
+
+        const showLoader = () => {
+          if (loader && isHovered) loader.classList.add('is-visible');
+        };
+        const hideLoader = () => {
+          if (loader) loader.classList.remove('is-visible');
+        };
+        const destroyVid = () => {
+          hideLoader();
+          if (activeVid) {
+            try { activeVid.pause(); } catch (_) {}
+            try { activeVid.removeAttribute('src'); activeVid.load(); } catch (_) {}
+            try { activeVid.remove(); } catch (_) {}
+            activeVid = null;
+          }
+          wantUnmuted = false;
+          if (audioBtn) {
+            audioBtn.classList.remove('is-unmuted');
+            audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
+          }
+        };
+
         if (audioBtn) {
           audioBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            vid.muted = !vid.muted;
-            if (!vid.muted) {
+            wantUnmuted = !wantUnmuted;
+            if (activeVid) activeVid.muted = !wantUnmuted;
+            if (wantUnmuted) {
               audioBtn.classList.add('is-unmuted');
               audioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i>';
             } else {
@@ -822,54 +854,50 @@
             }
           });
         }
-        let modalHoverTimer = null;
-        let isHovered = false;
-        let hasLoaded = false;
-
-        const showLoader = () => {
-          if (!hasLoaded && loader && isHovered) loader.classList.add('is-visible');
-        };
-        const hideLoader = () => {
-          if (loader) loader.classList.remove('is-visible');
-        };
-
-        // SOLO se muestra una sola vez hasta que el video empiece a correr correctamente
-        vid.addEventListener('timeupdate', () => {
-          if (!hasLoaded && isHovered && !vid.paused && vid.currentTime > 0.02) {
-            hasLoaded = true;
-            hideLoader();
-          }
-        });
 
         card.addEventListener('mouseenter', () => {
           isHovered = true;
           clearTimeout(modalHoverTimer);
           modalHoverTimer = setTimeout(() => {
             if (!isHovered) return;
+            destroyVid();
+            showLoader();
+            const vid = document.createElement('video');
+            vid.className = 'g-hover-video';
+            vid.src = videoUrl;
+            vid.muted = !wantUnmuted;
             vid.loop = true;
-            if (!hasLoaded) {
-              showLoader();
-            }
+            vid.playsInline = true;
+            vid.preload = 'auto';
+
+            const reveal = () => {
+              if (!isHovered || activeVid !== vid) return;
+              hideLoader();
+              vid.classList.add('is-ready');
+            };
+            vid.addEventListener('playing', reveal, { once: true });
+            vid.addEventListener('timeupdate', () => {
+              if (vid.currentTime > 0.02) reveal();
+            }, { once: true });
+            vid.addEventListener('error', hideLoader, { once: true });
+
+            card.appendChild(vid);
+            activeVid = vid;
             const p = vid.play();
-            if (p !== undefined) {
-              p.catch(() => {});
-            }
-          }, 80);
+            if (p !== undefined) p.catch(() => {});
+          }, 150);
         });
 
         card.addEventListener('mouseleave', () => {
           isHovered = false;
           clearTimeout(modalHoverTimer);
-          hideLoader();
-          vid.pause();
-          vid.muted = true;
-          if (audioBtn) {
-            audioBtn.classList.remove('is-unmuted');
-            audioBtn.innerHTML = '<i class="fa-solid fa-volume-xmark"></i>';
-          }
-          if (vid.currentTime > 0.4) {
-            try { vid.currentTime = 0; } catch (_) {}
-          }
+          destroyVid();
+        });
+
+        card.addEventListener('click', () => {
+          isHovered = false;
+          clearTimeout(modalHoverTimer);
+          destroyVid();
         });
       }
     });

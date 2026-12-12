@@ -41,6 +41,8 @@ echo   Para detener el servidor en cualquier momento, presiona: Ctrl + C
 echo  ----------------------------------------------------------------------
 echo.
 
+set "RELOAD=False"
+set "ACCESS_LOG=False"
 "%PY_EXE%" main.py
 
 :menu_opciones
