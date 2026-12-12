@@ -688,18 +688,23 @@ window.cerrarModalExportarBD = cerrarModalExportarBD;
 function cambiarTabModalBD(tab) {
   const btnExport = document.getElementById('btn-tab-export');
   const btnImport = document.getElementById('btn-tab-import');
+  const btnSync = document.getElementById('btn-tab-sync');
   const paneExport = document.getElementById('pane-export-bd');
   const paneImport = document.getElementById('pane-import-bd');
+  const paneSync = document.getElementById('pane-sync-bd');
+
+  [btnExport, btnImport, btnSync].forEach(b => b && b.classList.remove('active'));
+  [paneExport, paneImport, paneSync].forEach(p => { if (p) p.style.display = 'none'; });
 
   if (tab === 'import') {
-    if (btnExport) btnExport.classList.remove('active');
     if (btnImport) btnImport.classList.add('active');
-    if (paneExport) paneExport.style.display = 'none';
     if (paneImport) paneImport.style.display = 'block';
+  } else if (tab === 'sync') {
+    if (btnSync) btnSync.classList.add('active');
+    if (paneSync) paneSync.style.display = 'block';
+    cargarEstadoCarpetaDatabase();
   } else {
-    if (btnImport) btnImport.classList.remove('active');
     if (btnExport) btnExport.classList.add('active');
-    if (paneImport) paneImport.style.display = 'none';
     if (paneExport) paneExport.style.display = 'block';
   }
 }
@@ -892,6 +897,177 @@ async function ejecutarImportacionBD() {
   }
 }
 window.ejecutarImportacionBD = ejecutarImportacionBD;
+
+async function cargarEstadoCarpetaDatabase() {
+  const listEl = document.getElementById('sync-database-status-list');
+  if (!listEl) return;
+
+  listEl.innerHTML = '<span style="color:var(--text-3);"><i class="fa-solid fa-circle-notch fa-spin"></i> Leyendo carpeta database/...</span>';
+
+  try {
+    const resp = await fetch('/exportar/sync/estado', { cache: 'no-store' });
+    const data = await resp.json();
+
+    if (!resp.ok || !data.success) {
+      throw new Error(data.detail || 'No se pudo consultar la carpeta database/');
+    }
+
+    if (!data.archivos || data.archivos.length === 0) {
+      listEl.innerHTML = '<span style="color:var(--text-3);">La carpeta <code>database/</code> está vacía actualmente. Presiona <strong>Sincronizar Base de Datos</strong> para respaldar todas tus tablas.</span>';
+      return;
+    }
+
+    listEl.innerHTML = `
+      <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap:6px;">
+        ${data.archivos.map(a => `
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-1); border-radius:7px; padding:6px 8px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <div style="min-width:0;">
+              <div style="font-weight:600; color:var(--text-1); font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${a.archivo}">
+                <i class="fa-solid fa-file-csv" style="color:#34d399; margin-right:4px;"></i>${a.tabla}
+              </div>
+              <div style="font-size:10.5px; color:var(--text-3);">${a.registros} reg. · ${a.tamano_kb} KB</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } catch (err) {
+    listEl.innerHTML = `<span style="color:#ef4444;">Error: ${err.message}</span>`;
+  }
+}
+window.cargarEstadoCarpetaDatabase = cargarEstadoCarpetaDatabase;
+
+function renderSyncResultado(ok, titulo, subtitulo, detallesHtml = '', incluirRecarga = false) {
+  const resultadoEl = document.getElementById('sync-resultado-container');
+  if (!resultadoEl) return;
+
+  const iconBg = ok ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)';
+  const iconColor = ok ? '#34d399' : '#ef4444';
+  const iconCls = ok ? 'fa-check' : 'fa-triangle-exclamation';
+
+  resultadoEl.innerHTML = `
+    <div style="display:flex; align-items:flex-start; gap:10px;">
+      <div style="background:${iconBg}; color:${iconColor}; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <i class="fa-solid ${iconCls}"></i>
+      </div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-weight:700; color:${ok ? 'var(--text-1)' : '#ef4444'}; font-size:13.5px;">${titulo}</div>
+        <div style="font-size:12.5px; color:var(--text-3); margin-top:3px;">${subtitulo}</div>
+        ${detallesHtml}
+        ${incluirRecarga ? `
+          <div style="margin-top:10px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.location.reload()">
+              <i class="fa-solid fa-rotate"></i> Recargar página para ver cambios
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+  resultadoEl.style.display = 'block';
+}
+
+async function sincronizarBDACarpeta() {
+  const btn = document.getElementById('btn-sync-guardar-bd');
+  const textoOriginal = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Guardando CSVs...';
+  }
+
+  try {
+    const resp = await fetch('/exportar/sync/guardar', { method: 'POST' });
+    const data = await resp.json();
+
+    if (!resp.ok || !data.success) {
+      throw new Error(data.detail || data.mensaje || 'Error al sincronizar tablas hacia database/');
+    }
+
+    const detalles = data.detalles || [];
+    const detallesHtml = detalles.length ? `
+      <div style="margin-top:8px; font-size:12px; border-top:1px solid var(--border-1); padding-top:6px; max-height:140px; overflow-y:auto;">
+        <ul style="padding-left:16px; margin:0; color:var(--text-2);">
+          ${detalles.map(d => `<li><strong>${d.tabla}:</strong> ${d.registros} registros guardados en <code>${d.archivo}</code></li>`).join('')}
+        </ul>
+      </div>
+    ` : '';
+
+    renderSyncResultado(
+      true,
+      data.mensaje,
+      `Archivos CSV actualizados en <code>database/</code> (${data.total_tablas} tablas, ${data.total_registros} registros totales).`,
+      detallesHtml,
+      false
+    );
+    mostrarToast('Base de datos respaldada en database/', 'success');
+    cargarEstadoCarpetaDatabase();
+  } catch (err) {
+    renderSyncResultado(false, 'Error al sincronizar', err.message);
+    mostrarToast('Error al sincronizar BD: ' + err.message, 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = textoOriginal;
+    }
+  }
+}
+window.sincronizarBDACarpeta = sincronizarBDACarpeta;
+
+async function aplicarCarpetaABaseDatos() {
+  const confirmar = typeof confirmarAccion === 'function'
+    ? await confirmarAccion({
+        titulo: '¿Aplicar datos de database/ a MySQL local?',
+        mensaje: 'Se leerán todos los archivos CSV de la carpeta database/ y se insertarán o actualizarán los registros en tu base de datos local.',
+        textoConfirmar: 'Sí, aplicar datos',
+        tipo: 'info',
+      })
+    : window.confirm('¿Aplicar todos los archivos CSV de la carpeta database/ a tu base de datos local?');
+
+  if (!confirmar) return;
+
+  const btn = document.getElementById('btn-sync-aplicar-bd');
+  const textoOriginal = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Aplicando a MySQL...';
+  }
+
+  try {
+    const resp = await fetch('/exportar/sync/aplicar', { method: 'POST' });
+    const data = await resp.json();
+
+    if (!resp.ok || !data.success) {
+      throw new Error(data.detail || data.mensaje || 'Error al aplicar los archivos de database/');
+    }
+
+    const detalles = data.detalles || [];
+    const detallesHtml = detalles.length ? `
+      <div style="margin-top:8px; font-size:12px; border-top:1px solid var(--border-1); padding-top:6px; max-height:140px; overflow-y:auto;">
+        <ul style="padding-left:16px; margin:0; color:var(--text-2);">
+          ${detalles.map(d => `<li><strong>${d.tabla}:</strong> ${d.insertados} insertados, ${d.actualizados} actualizados, ${d.sin_cambios} sin cambios</li>`).join('')}
+        </ul>
+      </div>
+    ` : '';
+
+    renderSyncResultado(
+      true,
+      'Base de datos local actualizada',
+      data.mensaje,
+      detallesHtml,
+      true
+    );
+    mostrarToast('Datos aplicados a MySQL local correctamente', 'success');
+  } catch (err) {
+    renderSyncResultado(false, 'Error al aplicar datos', err.message);
+    mostrarToast('Error al aplicar datos: ' + err.message, 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = textoOriginal;
+    }
+  }
+}
+window.aplicarCarpetaABaseDatos = aplicarCarpetaABaseDatos;
 
 // =============================================================================
 // 2. Paleta de Búsqueda Global Rápida (Ctrl + K / Cmd + K)

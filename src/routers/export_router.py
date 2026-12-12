@@ -11,6 +11,11 @@ from src.services.export_service import (
     exportar_zip_completo,
 )
 from src.services.import_service import procesar_importacion_archivo
+from src.services.db_sync_service import (
+    obtener_estado_carpeta_database,
+    sincronizar_bd_a_carpeta,
+    aplicar_carpeta_a_bd,
+)
 
 router = APIRouter(prefix="/exportar", tags=["Exportación"])
 
@@ -94,4 +99,34 @@ async def importar_base_datos(archivo: UploadFile = File(...)):
     if not resultado.get("success"):
         raise HTTPException(status_code=400, detail=resultado.get("mensaje", "Error en la importación."))
 
+    return resultado
+
+
+@router.get("/sync/estado", status_code=status.HTTP_200_OK)
+def estado_sincronizacion_carpeta():
+    """
+    Retorna el listado de archivos CSV actualmente guardados en la carpeta /database.
+    """
+    return obtener_estado_carpeta_database()
+
+
+@router.post("/sync/guardar", status_code=status.HTTP_200_OK)
+def guardar_bd_en_carpeta():
+    """
+    Exporta todas las tablas de la base de datos local en archivos CSV dentro de /database.
+    """
+    resultado = sincronizar_bd_a_carpeta()
+    if not resultado.get("success"):
+        raise HTTPException(status_code=500, detail=resultado.get("mensaje", "Error al sincronizar base de datos."))
+    return resultado
+
+
+@router.post("/sync/aplicar", status_code=status.HTTP_200_OK)
+def aplicar_carpeta_a_bd_local():
+    """
+    Aplica todos los archivos CSV de la carpeta /database en la base de datos MySQL local.
+    """
+    resultado = aplicar_carpeta_a_bd()
+    if not resultado.get("success"):
+        raise HTTPException(status_code=400, detail=resultado.get("mensaje", "Error al aplicar datos a la base de datos."))
     return resultado

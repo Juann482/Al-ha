@@ -17,7 +17,10 @@
       <a href="/juegos" class="btn btn-ghost">
         <i class="fa-solid fa-gamepad" style="margin-right: 6px;"></i>Videojuegos
       </a>
-      <button type="button" class="btn btn-ghost" onclick="abrirModalExportarBD()" data-tooltip="Gestionar base de datos (Exportar / Importar CSV o ZIP)">
+      <button type="button" class="btn btn-ghost" onclick="abrirModalExportarBD('sync')" data-tooltip="Sincronizar todas las tablas con la carpeta database/">
+        <i class="fa-solid fa-arrows-rotate" style="margin-right: 6px; color:#34d399;"></i>Sincronizar BD
+      </button>
+      <button type="button" class="btn btn-ghost" onclick="abrirModalExportarBD('export')" data-tooltip="Gestionar base de datos (Exportar / Importar CSV o ZIP)">
         <i class="fa-solid fa-database" style="margin-right: 6px; color:var(--accent-1);"></i>Base de Datos
       </button>
       <a href="/formularios" class="btn btn-primary">

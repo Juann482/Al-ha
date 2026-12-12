@@ -11,13 +11,16 @@
       </button>
     </div>
     <div class="modal-body">
-      <!-- Pestañas Exportar / Importar -->
+      <!-- Pestañas Exportar / Importar / Sincronizar -->
       <div class="db-tabs">
         <button type="button" class="db-tab-btn active" id="btn-tab-export" onclick="cambiarTabModalBD('export')">
           <i class="fa-solid fa-cloud-arrow-down"></i> Exportar (CSV / ZIP)
         </button>
         <button type="button" class="db-tab-btn" id="btn-tab-import" onclick="cambiarTabModalBD('import')">
           <i class="fa-solid fa-cloud-arrow-up"></i> Importar / Restaurar BD
+        </button>
+        <button type="button" class="db-tab-btn" id="btn-tab-sync" onclick="cambiarTabModalBD('sync')">
+          <i class="fa-solid fa-arrows-rotate"></i> Sincronizar (database/)
         </button>
       </div>
 
@@ -127,6 +130,64 @@
         </div>
 
         <div id="import-resultado-container" style="display:none;" class="import-result-box"></div>
+      </div>
+
+      <!-- Panel 3: Sincronizar con carpeta local database/ -->
+      <div id="pane-sync-bd" style="display:none;">
+        <p style="font-size:13px; color:var(--text-2); margin-bottom:14px;">
+          Mantén sincronizada tu base de datos entre distintas PCs usando archivos <strong>.CSV</strong> en la carpeta <code>database/</code> del proyecto.
+        </p>
+
+        <div class="sync-cards-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:16px;">
+          <!-- Acción 1: Guardar BD -> database/ -->
+          <div class="export-item-card" style="flex-direction:column; align-items:stretch; gap:10px; padding:14px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div class="export-icon-wrap" style="background:rgba(16, 185, 129, 0.15); color:#34d399; flex-shrink:0;">
+                <i class="fa-solid fa-floppy-disk"></i>
+              </div>
+              <div class="export-info">
+                <strong>Respaldar BD en carpeta</strong>
+                <span>Exporta todas las tablas de MySQL a CSVs dentro de <code>database/</code>.</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-sync-guardar-bd" onclick="sincronizarBDACarpeta()" style="width:100%; justify-content:center;">
+              <i class="fa-solid fa-arrows-rotate"></i> Sincronizar Base de Datos
+            </button>
+          </div>
+
+          <!-- Acción 2: Aplicar database/ -> BD local -->
+          <div class="export-item-card" style="flex-direction:column; align-items:stretch; gap:10px; padding:14px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div class="export-icon-wrap" style="background:rgba(99, 102, 241, 0.15); color:#818cf8; flex-shrink:0;">
+                <i class="fa-solid fa-database"></i>
+              </div>
+              <div class="export-info">
+                <strong>Restaurar desde carpeta</strong>
+                <span>Aplica los archivos CSV de <code>database/</code> en tu MySQL local (UPSERT).</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-sync-aplicar-bd" onclick="aplicarCarpetaABaseDatos()" style="width:100%; justify-content:center; border-color:rgba(129, 140, 248, 0.35);">
+              <i class="fa-solid fa-file-import"></i> Aplicar datos a BD local
+            </button>
+          </div>
+        </div>
+
+        <!-- Estado actual de archivos en database/ -->
+        <div style="background:var(--surface-2); border:1px solid var(--border-1); border-radius:10px; padding:12px 14px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:12px; font-weight:700; color:var(--text-1); display:flex; align-items:center; gap:6px;">
+              <i class="fa-solid fa-folder-open" style="color:#fbbf24;"></i> Archivos actuales en <code>database/</code>
+            </span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="cargarEstadoCarpetaDatabase()" style="padding:3px 8px; font-size:11.5px;">
+              <i class="fa-solid fa-rotate"></i> Actualizar
+            </button>
+          </div>
+          <div id="sync-database-status-list" style="font-size:12px; color:var(--text-3); max-height:150px; overflow-y:auto;">
+            Cargando estado de la carpeta...
+          </div>
+        </div>
+
+        <div id="sync-resultado-container" style="display:none;" class="import-result-box"></div>
       </div>
     </div>
   </div>

@@ -1,0 +1,373 @@
+﻿id,cabello,caracteristica,cuerpo,imagen,nombre,piel,puesto,sex,tamCulo,tamTetas,tamano,total,valor1,valor2,valor3,juego_id
+12,Pelirrojo,Posible Novia,Estandar,Nami_x-ad1930.jpg,Nami,Palida,271,NO,Grande,PequeÃƒÂ±as,Mediana,78.5,100,90,60,23
+14,Rubio,Posible novia,Estandar,Bella_x-sa125~2.jpg,Bella,Clara / Trigueña,257,NO,Estandar,Grande,Mediana,79.5,100,80,70,23
+15,Negro,Sin descripción.,Estandar,Zara_x-ad1068~2.jpg,Zara,Palida,250,NO,Grande,Grande,Alta,79.75,100,100,55,23
+16,Negro,Sin descripción.,Semi-grueso,Sonya_x-ad1635~2.jpg,Sonya,Clara / Trigueña,337,NO,Muy grande,Muy grande,Mediana,68.5,100,100,30,23
+17,Rubio,Hermana de Victoria,Estandar,Miya_x-ae1315~2.jpg,Maja,TrigueÃƒÂ±a,370,NO,Estandar,Estandar,Mediana,53.5,100,70,20,23
+18,Rubio,Posible novia,Grueso,Victoria_x-ad1802~2.jpg,Victoria,TrigueÃƒÂ±a,225,NO,Muy grande,Muy grande,Baja,82.0,100,100,60,23
+19,Pelirrojo,Sin descripción.,Estandar,Nia_x-sb184a~2.jpg,Nia,Palida,371,NO,Grande,Estandar,Baja,51.75,100,65,20,23
+20,Negro,Sin descripción.,Estandar,Vannesa_x-ad730~2.jpg,Vannesa,TrigueÃƒÂ±a,343,NO,Estandar,Estandar,Alta,65.5,100,85,35,23
+21,Rubio,Sin descripción.,Grueso,Mila_x-ae735~2.jpg,Mila,TrigueÃƒÂ±a,245,NO,Muy grande,Muy grande,Alta,80.75,100,90,65,23
+22,CastaÃƒÂ±o,Sin descripción.,Grueso,Nadia_x-ad1399~2.jpg,Nadia,Morena,367,NO,Muy grande,Muy grande,Alta,57.0,100,80,20,23
+23,Rubio,Sin descripción.,Estandar,Amber_x-sd22~3.jpg,Amber,TrigueÃƒÂ±a,349,NO,Muy grande,Grande,Alta,64.0,100,100,20,23
+24,Negro,Sin descripción.,Estandar,Naomi_x-e4_195_nc~2.jpg,Naomi,TrigueÃƒÂ±a,202,NO,Grande,Estandar,Alta,83.45,96,100,65,26
+25,Negro,Sin descripción.,Grueso,Victoria_x-e5_2616~2.jpg,Victoria,Clara / Trigueña,258,NO,Muy grande,Grande,Alta,79.45,96,95,60,26
+26,Rubio,Sin descripción.,Semi-grueso,nn.jpg,Lilith,Palida,183,SI,Grande,Grande,Mediana,84.45,96,90,75,26
+27,Castaño,Sin descripción.,Semi-grueso,Madison_Madison.jpg,Madison,Clara / Trigueña,170,SI,Grande,Estandar,Mediana,85.65,96,87,80,26
+28,CastaÃƒÂ±o,Sin descripción.,Estandar,Julie_julie.jpg,Julie,TrigueÃƒÂ±a,317,SI,Estandar,Estandar,Mediana,72.95,96,70,65,26
+29,Rubio,Sin descripción.,Estandar,Evelyn_Monitajsjs.jpg,Evelyn,TrigueÃƒÂ±a,151,SI,Grande,Estandar,Mediana,86.7,96,90,80,26
+30,Castaño,Sin descripción.,Semi-grueso,Anastasia_anastasia.jpg,Anastasia,Palida,359,NO,Muy grande,Grande,Mediana,59.5,96,83,25,26
+31,Rubio,Sin descripción.,Semi-grueso,Haley_Haley.jpg,Haley,TrigueÃƒÂ±a,222,NO,Grande,Grande,Baja,82.2,96,90,70,26
+32,Negro,Sin descripción.,Delgado,Hyuna_x-e5_415~2.jpg,Hyuna,Clara / Trigueña,240,NO,Grande,Estandar,Mediana,81.0,96,93,65,26
+33,Negro,,Estandar,Nora_nora.jpg,Nora,Clara / Trigueña,52,SI,Grande,Estandar,Mediana,93.15,97,95,90,25
+34,Castaño,,Semi-grueso,Martha_nosefelitarl.jpg,Paris,Clara / Trigueña,159,SI,Muy grande,Muy grande,Mediana,86.4,97,95,75,25
+35,Negro,Sin descripción.,Semi-grueso,Lily_x-18lily (50)~2.jpg,Lily,Palida,57,SI,Muy grande,Grande,Alta,92.65,78,98,95,22
+36,CastaÃƒÂ±o,Sin descripción.,Semi-grueso,Sophia_x-27sop (27)~2.jpg,Sophia,TrigueÃƒÂ±a,213,SI,Muy grande,Muy grande,Mediana,82.8,78,84,84,22
+37,Castaño,Sin descripción.,Grueso,Nora_x-24eva (70)~2.jpg,Nora,Clara / Trigueña,40,SI,Muy grande,Muy grande,Alta,93.35,78,100,95,22
+38,Castaño,Sin descripción.,Semi-grueso,Samantha_x-1smt (18)~2.jpg,Samantha,Clara / Trigueña,241,SI,Muy grande,Grande,Alta,80.85,78,90,75,22
+39,Castaño,Sin descripción.,Grueso,Susan_x-28sr (23)~2.jpg,Susan,Clara / Trigueña,149,SI,Muy grande,Grande,Mediana,86.9,78,88,90,22
+40,Castaño,Sin descripción.,Grueso,Eva_x-28en (5)~2.jpg,Eva,Clara / Trigueña,104,SI,Muy grande,Muy grande,Alta,89.35,78,95,90,22
+41,Castaño,Sin descripción.,Semi-grueso,Rebbeca_x-24rebs (90)~2.jpg,Haily,Palida,80,SI,Muy grande,Grande,Mediana,91.1,78,100,90,22
+42,Otros,Sin descripción.,Semi-grueso,Rebbeca_x-19reb (147)~2.jpg,Rebbeca,Clara / Trigueña,167,SI,Muy grande,Grande,Alta,85.8,78,90,86,22
+43,Pelirrojo,Sin descripción.,Semi-grueso,Jasmine_Jasmine.jpg,Janet,Palida,196,SI,Muy grande,Grande,Alta,83.6,78,85,85,22
+44,Otros,Sin descripción.,Semi-grueso,Karen_Karen.jpg,Karen,Palida,296,SI,Grande,Grande,Mediana,75.8,78,82,70,22
+45,Castaño,Sin descripción.,Semi-grueso,Lydia_x-28sus (11)~2.jpg,Lydia,Clara / Trigueña,255,SI,Grande,Estandar,Mediana,79.6,78,80,80,22
+46,Pelirrojo,Sin descripción.,Estandar,P_x-1290~2.jpg,Sonia,Palida,235,SI,Grande,Grande,Alta,81.35,78,85,80,22
+47,Pelirrojo,Hermana de Helen,Semi-grueso,haileyy.jpg,Haley,Palida,1,SI,Grande,Grande,Mediana,100.0,100,100,100,19
+48,CastaÃƒÂ±o,Hermana de Haley,Semi-grueso,Helen_Helenn.png,Helen,Morena,3,SI,Grande,PequeÃƒÂ±as,Mediana,98.65,100,100,97,19
+49,Rubio,Sin descripción.,Semi-grueso,Anna_x-Bar25.jpg,Anna,Palida,2,SI,Grande,PequeÃƒÂ±as,Mediana,100.0,100,100,100,19
+50,Rubio,Sin descripción.,Estandar,Kelly_x-Ofc20.jpg,Kelly,TrigueÃƒÂ±a,12,SI,Grande,Grande,Alta,97.75,100,100,95,19
+51,Pelirrojo,Sin descripción.,Grueso,P_x-Gypvm2~3.jpg,Lana,TrigueÃƒÂ±a,42,SI,Muy grande,Grande,Mediana,93.25,100,100,85,19
+52,Rubio,Sin descripción.,Semi-grueso,P_x-Msl3~2.jpg,Lisa,TrigueÃƒÂ±a,303,NO,Grande,Estandar,Alta,75.05,100,84,57,19
+53,Negro,Sin descripción.,Estandar,S3_8de3673c.webp,Martha,Palida,362,NO,Grande,Estandar,Baja,58.75,100,85,20,19
+54,Negro,Sin descripción.,Semi-grueso,P_x-CfGcHz11~2.jpg,Lily,TrigueÃƒÂ±a,353,NO,Grande,Grande,Alta,61.5,100,80,30,19
+55,Negro,Sin descripción.,Semi-grueso,P_x-NcT3~2.jpg,Juna,TrigueÃƒÂ±a,148,SI,Muy grande,Estandar,Mediana,87.0,100,95,75,19
+56,CastaÃƒÂ±o,Sin descripción.,Semi-grueso,P_x-SbHs31~2.jpg,Jenny,Morena,142,SI,Grande,Grande,Mediana,87.5,100,90,80,19
+57,Negro,Sin descripción.,Estandar,aisha_984f81ff.jpg,Alyssa,Palida,16,SI,Grande,Grande,Baja,96.85,100,100,93,20
+58,Negro,Sin descripción.,Estandar,Paige_71b0cd02.jpg,Paige,Clara / Trigueña,23,SI,Grande,Estandar,Baja,94.8,100,98,90,20
+59,Rubio,Sin descripción.,Estandar,ch8sm4-192_6a9a3577.jpg,Brooke,Palida,43,SI,Grande,Estandar,Mediana,93.25,100,100,85,20
+62,CastaÃƒÂ±o,Sin descripción.,Grueso,Chloe_x-pic_7_130~2.jpg,Chloe,Morena,59,SI,Grande,Muy grande,Baja,92.4,80,100,92,3
+63,Negro,Sin descripción.,Estandar,Emily_x-pic_7_844~2.jpg,Emily,Clara / Trigueña,71,SI,Grande,Estandar,Mediana,92.0,80,95,95,3
+64,Castaño,Sin descripción.,Semi-grueso,Margarie_x-pic1791~2.jpg,Margarie,Clara / Trigueña,89,SI,Grande,Muy grande,Mediana,90.25,80,90,95,3
+65,Negro,Sin descripción.,Semi-grueso,Gabriella_x-ep14 picture272~2.jpg,Gabriella,TrigueÃƒÂ±a,237,SI,Grande,Grande,Alta,81.25,80,90,75,3
+66,Negro,Sin descripción.,Estandar,Megan_x-pic1767~2.jpg,Megan,Palida,249,SI,Grande,Muy grande,Alta,80.05,80,84,77,3
+67,Rubio,Sin descripción.,Semi-grueso,Liza_x-pic_7_869~2.jpg,Liza,Palida,230,SI,Grande,Muy grande,Mediana,81.75,80,85,80,3
+68,CastaÃƒÂ±o,Sin descripción.,Semi-grueso,judy.jpg,Judy,Palida,355,NO,Grande,Grande,Mediana,60.95,100,90,21,19
+69,Castaño,Sin descripción.,Semi-grueso,beth.jpg,Beth,Clara / Trigueña,251,NO,Grande,Grande,Mediana,79.75,100,100,55,19
+72,Castaño,Sin descripción.,Grueso,jordaniaS2_895f2cf1.jpg,Jordana,Clara / Trigueña,13,SI,Muy grande,Muy grande,Alta,97.75,100,100,95,20
+73,Rubio,Sin descripción.,Estandar,Yana_x-ch7yanab-54~2.jpg,Yana,Palida,150,SI,Grande,Estandar,Mediana,86.8,100,88,80,20
+74,Pelirrojo,Sin descripción.,Estandar,Thania_x-ch7tha-26~2.jpg,Thania,Palida,163,SI,Grande,Estandar,Mediana,86.0,100,87,79,20
+75,Castaño,Sin descripción.,Estandar,Kiara_x-ch7june-63~2.jpg,Kiara,Clara / Trigueña,122,SI,Grande,Grande,Mediana,88.75,100,100,75,20
+76,Rubio,Sin descripción.,Semi-grueso,Katarina_x-ch7kat-74~2.jpg,Katarina,Clara / Trigueña,44,SI,Muy grande,Muy grande,Mediana,93.25,100,100,85,20
+77,Pelirrojo,Sin descripción.,Estandar,ch8s1-41_c7d65ae1.jpg,Leslie,Palida,128,SI,Grande,Estandar,Mediana,88.35,100,95,78,20
+78,Castaño,Sin descripción.,Estandar,ch8s1-150a_df8f0a06.jpg,Mary,Clara / Trigueña,360,NO,Grande,Estandar,Alta,59.45,100,87,20,20
+79,Rubio,Sin descripción.,Estandar,Alora_x-ch7kat-130~2.jpg,Alora,Clara / Trigueña,161,SI,Grande,Estandar,Mediana,86.15,100,90,77,20
+80,Pelirrojo,Sin descripción.,Estandar,Rosa_x-start_27.png,Rosa,Morena,372,NO,Grande,PequeÃƒÂ±as,Baja,50.25,95,70,15,6
+81,CastaÃƒÂ±o,Sin descripción.,Estandar,Jueza_x-mc_new_depart_35~2.jpg,Jueza,TrigueÃƒÂ±a,350,SI,Estandar,Estandar,Mediana,63.3,95,70,44,6
+82,Rubio,Sin descripción.,Estandar,Maggie_x-v2s6_11b_maggie_talk~2.jpg,Maggie,TrigueÃƒÂ±a,45,SI,Grande,Estandar,Alta,93.25,100,100,85,31
+83,Negro,Sin descripción.,Semi-grueso,Veronica_x-v2s8v_44b~2.jpg,Veronica,Morena,4,SI,Grande,Grande,Mediana,98.65,100,100,97,31
+84,Pelirrojo,Sin descripción.,Estandar,Jasmine_x-v3s10b_pool_AJN_23b_jasmine~2.jpg,Jasmine,Clara / Trigueña,25,SI,Estandar,Estandar,Mediana,94.25,100,90,95,31
+85,Rubio,Sin descripción.,Estandar,Natalya_x-v1bonus_7_natalya_talk~2.jpg,Natalya,TrigueÃƒÂ±a,84,SI,Grande,Estandar,Baja,90.95,100,87,90,31
+86,Rubio,Sin descripción.,Delgado,Allison_x-v3s10c_allison_4a~2.jpg,Allison,Palida,38,SI,Estandar,Estandar,Baja,93.75,100,95,90,31
+87,CastaÃƒÂ±o,Sin descripción.,Estandar,Riley_ch03rebels-shack005.jpg,Riley,Morena,312,NO,Estandar,Estandar,Alta,73.85,89,83,60,17
+88,CastaÃƒÂ±o,Sin descripción.,Estandar,Zoe_Screenshot_2025-09-18-09-58-40-157_dominobeach.hotzone18.com~2.jpg,Zoe,TrigueÃƒÂ±a,168,SI,Estandar,Estandar,Mediana,85.8,89,85,85,17
+89,Negro,Sin descripción.,Estandar,Fiona_ch03party036.jpg,Fiona,TrigueÃƒÂ±a,269,NO,Grande,Grande,Mediana,78.9,89,91,65,17
+90,CastaÃƒÂ±o,Sin descripción.,Grueso,Emily_Screenshot_2025-09-18-10-23-56-766_dominobeach.hotzone18.com~2.jpg,Emily,Morena,278,NO,Grande,Grande,Alta,77.85,89,88,65,17
+91,CastaÃƒÂ±o,Sin descripción.,Grueso,Carla_x-ch01m038.jpg,Carla,Morena,342,NO,Muy grande,Grande,Alta,65.55,89,85,40,17
+92,Pelirrojo,Sin descripción.,Grueso,Deana_x-43~2.png,Deana,Palida,229,SI,Muy grande,Grande,Alta,81.8,80,80,84,18
+93,Negro,Sin descripción.,Grueso,Catherine_x-fin2_78~2.png,Catherine,Palida,280,SI,Muy grande,Grande,Mediana,77.55,80,82,73,18
+94,Negro,Sin descripción.,Grueso,Kaylee_x-pk2_98~2.png,Kaylee,TrigueÃƒÂ±a,339,SI,Muy grande,Grande,Mediana,67.15,80,60,67,18
+95,Otros,Sin descripción.,Grueso,Dahlia_x-pdah1_33~2.png,Dahlia,Palida,306,SI,Grande,Muy grande,Mediana,74.45,80,77,70,18
+96,Castaño,Sin descripción.,Estandar,Nikki_nikki.jpg,Nikki,Clara / Trigueña,307,NO,Estandar,Estandar,Mediana,74.3,89,65,75,17
+97,Negro,Sin descripción.,Estandar,Olivia_x-c1_e1_d2_roam_220~2.jpg,Olivia,TrigueÃƒÂ±a,318,NO,Grande,Estandar,Baja,72.95,95,77,60,6
+98,Rubio,Sin descripción.,Estandar,Lana_x-c1_e1_d2_lunch_99~2.jpg,Lana,TrigueÃƒÂ±a,293,SI,Grande,Grande,Mediana,76.05,95,73,70,6
+99,Negro,Sin descripción.,Estandar,Miranda_x-c1_e3_d2_miranda_9~2.jpg,Miranda,TrigueÃƒÂ±a,129,SI,Grande,Grande,Mediana,88.2,95,100,76,6
+100,CastaÃƒÂ±o,Sin descripción.,Estandar,Taylor_x-c1_e2_d5_hangout_taylor_37~2.jpg,Taylor,Palida,260,NO,Grande,Estandar,Mediana,79.35,95,85,68,6
+101,CastaÃƒÂ±o,Sin descripción.,Estandar,Elsa_x-c1_e3_d6_bar_37~2.jpg,Elsa,Morena,75,SI,Grande,Grande,Alta,91.8,95,100,84,6
+102,Negro,Sin descripción.,Semi-grueso,Samara_x-c1_e3_d4_expo_96~2.jpg,Samara,Morena,365,NO,Grande,Estandar,Mediana,58.45,95,87,20,6
+103,CastaÃƒÂ±o,Sin descripción.,Estandar,Aurora_x-c1_e1_d3_insomnia_outside_7~2.jpg,Aurora,TrigueÃƒÂ±a,179,SI,Grande,Estandar,Baja,84.75,95,85,80,6
+105,Rubio,Sin descripción.,Estandar,Alexandra_x-0_story_alexandra_354_2~2.jpg,Alexandra,TrigueÃƒÂ±a,287,NO,Grande,Grande,Alta,76.9,93,83,65,15
+106,Castaño,Sin descripción.,Semi-grueso,Kate_x-13_story_kate_800~2.jpg,Kate,Clara / Trigueña,203,NO,Grande,Muy grande,Alta,83.35,93,95,70,15
+107,Rubio,Sin descripción.,Estandar,Elena_x-5_story_elena_36_uhd.jpg,Elena,Morena,292,NO,Estandar,Estandar,Baja,76.35,93,75,70,15
+110,Negro,Hermana - Puntaje de sexo alto debido a la probabilidad de suceso,Estandar,Olivia_x-a562-EDIT.jpg,Olivia,Clara / Trigueña,74,NO,Grande,Grande,Alta,91.85,100,96,85,24
+111,Castaño,Posible novia,Estandar,Samantha_x-a20-EDIT.jpg,Samantha,Clara / Trigueña,216,NO,Estandar,Estandar,Mediana,82.5,100,95,65,24
+112,Rubio,MamÃƒÆ’Ã‚Â¡ de Sara,Semi-grueso,Casey_x-a844-EDIT.jpg,Casey,TrigueÃƒÂ±a,301,NO,Grande,Grande,Alta,75.25,100,100,45,24
+113,Otros,Sin descripción.,Estandar,Jasmine_x-ch3_reward_jasmine_1_4K-EDIT.jpg,Jasmine,TrigueÃƒÂ±a,364,NO,Estandar,Estandar,Mediana,58.55,100,78,25,24
+114,Pelirrojo,Sin descripción.,Estandar,Sara_x-a772-EDIT.jpg,Sara,TrigueÃƒÂ±a,345,NO,Grande,Estandar,Alta,64.65,100,80,37,24
+115,Rubio,Sin descripción.,Grueso,Susan_x-r1180-EDIT.jpg,Susan,TrigueÃƒÂ±a,316,NO,Grande,Muy grande,Mediana,73.0,100,100,40,24
+116,Negro,Sin descripción.,Estandar,Kimi_x-ch3_reward_kimi_1_4K-EDIT.jpg,Kimi,Palida,366,NO,Estandar,Estandar,Baja,58.0,100,70,30,24
+117,Otros,Sin descripción.,Estandar,Chloe_x-r2185-EDIT.jpg,Chloe,TrigueÃƒÂ±a,189,NO,Estandar,Grande,Mediana,84.0,100,80,80,24
+118,Rubio,MamÃƒÆ’Ã‚Â¡ de Samantha,Semi-grueso,PP_x-r610-EDIT.jpg,Valeria,Clara / Trigueña,325,NO,Grande,Muy grande,Mediana,71.25,100,95,40,24
+119,Otros,Sin descripción.,Estandar,Kate_x-ag902~2.jpg,Kate,Morena,310,NO,Grande,Grande,Mediana,74.05,100,76,61,30
+120,Otros,Sin descripción.,Semi-grueso,Zoey_x-ag2518~2.jpg,Zoey,TrigueÃƒÂ±a,261,NO,Estandar,Grande,Mediana,79.35,100,86,65,30
+121,Negro,Sin descripción.,Grueso,Dana_x-ag2410~2.jpg,Dana,TrigueÃƒÂ±a,288,NO,Muy grande,Muy grande,Mediana,76.8,100,89,57,30
+122,Negro,Sin descripción.,Grueso,Leia_x-z263~2.jpg,Leia,Palida,248,NO,Muy grande,Muy grande,Alta,80.25,100,95,60,30
+123,Negro,Sin descripción.,Grueso,Helen_x-ag489x~3.jpg,Helen,TrigueÃƒÂ±a,321,NO,Muy grande,Muy grande,Mediana,72.2,100,72,60,30
+124,Rubio,Sin descripción.,Semi-grueso,Katarina_x-ag993~2.jpg,Katarina,TrigueÃƒÂ±a,272,NO,Grande,Grande,Mediana,78.5,100,90,60,30
+125,Otros,Sin descripción.,Semi-grueso,Daphne_x-ac252~2.jpg,Daphne,Palida,338,NO,Grande,Grande,Alta,68.5,100,100,30,30
+126,Rubio,Sin descripción.,Delgado,Celine_x-extra celine exercise feet end 2~2.jpg,Celine,Palida,90,SI,Estandar,Estandar,Alta,90.25,87,95,88,35
+127,Negro,madre,Semi-grueso,Joyce_x-holiday joyce 3 nsfw nude~2.jpg,Joyce,Trigueña,26,SI,Grande,Grande,Mediana,94.25,87,100,93,35
+128,Pelirrojo,Sin descripción.,Semi-grueso,Sra. Jane_x-tutoring 53~2.jpg,Sra. Jane,Clara / Trigueña,27,SI,Grande,Muy grande,Mediana,94.25,87,100,93,35
+129,Rubio,Tia,Delgado,Sofia_x-extra aunt ass 4~2.jpg,Sofia,Clara / Trigueña,28,SI,Estandar,Muy grande,Baja,94.25,87,100,93,35
+130,Rubio,Sin descripción.,Delgado,Ruby_x-dressing room ruby work 2~2.jpg,Ruby,Palida,133,SI,Estandar,PequeÃƒÂ±as,Baja,88.05,87,90,87,35
+131,Negro,Sin descripción.,Estandar,Isabel_x-isa lust office 5~2.jpg,Isabel,Morena,29,SI,Muy grande,Muy grande,Alta,94.25,87,100,93,35
+132,Negro,Sin descripción.,Delgado,Natsuko_x-finale tower 4~2.jpg,Natsuko,Palida,283,SI,Estandar,PequeÃƒÂ±as,Alta,77.4,87,75,75,35
+133,Negro,Sin descripción.,Semi-grueso,Lorena_x-lorena_secret_02~3.jpg,Lorena,Negra,300,NO,Grande,Grande,Mediana,75.25,80,87,64,11
+135,Negro,Sin descripción.,Estandar,Alyssa_x-ch6alyP-09~2.jpg,Alyssa,Palida,120,SI,Grande,Estandar,Baja,88.85,100,90,83,14
+136,Castaño,Sin descripción.,Estandar,June_Screenshot_2025-11-22-11-54-29-767_com.google.android.apps.photos~2.jpg,June,Palida,85,SI,Grande,Grande,Alta,90.8,100,93,85,14
+137,Rubio,Sin descripción.,Semi-grueso,Brooke_x-ch5bkb-01~2.jpg,Brooke,TrigueÃƒÂ±a,180,NO,Grande,Grande,Mediana,84.75,100,95,70,14
+139,Negro,Sin descripción.,Estandar,Paige_x-ch5pg-134~2.jpg,Paige,Palida,101,SI,Grande,Estandar,Baja,89.6,100,87,87,14
+142,CastaÃƒÂ±o,Sin descripción.,Grueso,Amelia_x-amelia_secret_03~2.jpg,Amelia,Negra,346,NO,Muy grande,Muy grande,Mediana,64.5,80,100,30,11
+143,Negro,Sin descripción.,Semi-grueso,Norah_x-003~2.jpg,Norah,Palida,357,NO,Grande,Muy grande,Alta,59.95,80,87,30,11
+144,Negro,Sin descripción.,Semi-grueso,Marta_x-marta_secret_03~2.jpg,Marta,Negra,147,SI,Grande,Grande,Mediana,87.0,80,100,80,11
+145,Rubio,Sin descripción.,Estandar,Mia_Screenshot_2025-09-02-07-54-55-634_returningtomia.hotzone18.com~2.jpg,Mia,TrigueÃƒÂ±a,143,SI,Grande,Estandar,Mediana,87.45,86,85,90,12
+147,Rubio,Sin descripción.,Semi-grueso,Samantha_x-029~2.jpg,Samantha,Palida,368,NO,Grande,Grande,Mediana,55.45,80,87,20,11
+148,CastaÃƒÂ±o,Sin descripción.,Semi-grueso,Matilda_x-152~2.jpg,Matilda,Palida,191,NO,Grande,Estandar,Mediana,83.85,80,100,73,11
+149,CastaÃƒÂ±o,Sin descripción.,Estandar,Emily_x-036~2.jpg,Emily,Morena,351,NO,Grande,Estandar,Mediana,63.05,80,83,40,11
+150,Rubio,Sin descripción.,Grueso,Lana_x-093~2.jpg,Lana,Palida,369,NO,Grande,Grande,Mediana,55.1,80,86,20,11
+151,Rubio,Sin descripción.,Estandar,Yana_x-ch3s2m-114~2.jpg,Yana,TrigueÃƒÂ±a,188,SI,Grande,Estandar,Mediana,84.05,100,93,70,14
+152,Rubio,Sin descripción.,Semi-grueso,Katarina_x-ch6kat-18~2.jpg,Katarina,TrigueÃƒÂ±a,361,NO,Grande,Grande,Mediana,59.3,100,93,15,14
+153,Otros,Sin descripción.,Estandar,Sandie_x-gal_p7_img_2.png,Sadie,TrigueÃƒÂ±a,134,SI,Grande,Estandar,Mediana,88.0,86,93,85,12
+154,Pelirrojo,Sin descripción.,Estandar,Fairy_x-d12a-11~2.png,Fairy,Clara / Trigueña,95,SI,Grande,Grande,Baja,90.0,90,90,90,1
+155,Castaño,Reina,Delgado,Neith_x-d19d-85~2.png,Neith,Morena,79,SI,Estandar,Estandar,Alta,91.25,90,100,85,1
+156,Negro,Sin descripción.,Estandar,Joy_x-d11a-36~2.png,Ivy,Palida,17,SI,Grande,Estandar,Mediana,96.65,90,100,97,1
+157,Negro,Sin descripción.,Semi-grueso,Asani_x-d14b-92-95-anim uf~2.png,Asani,Negra,173,SI,Grande,Grande,Alta,85.5,90,90,80,1
+158,Castaño,Sin descripción.,Delgado,Nadia_x-d15a-77x-3~2.png,Nadia,Morena,76,SI,Estandar,Estandar,Mediana,91.75,90,95,90,1
+159,CastaÃƒÂ±o,Sin descripción.,Estandar,Kateryna_x-d14a-283~2.png,Kateryna,Palida,34,SI,Grande,Estandar,Baja,94.0,90,95,95,1
+160,CastaÃƒÂ±o,Sin descripción.,Delgado,Lirah_x-d16a-442~2.png,Lirah,TrigueÃƒÂ±a,247,SI,Estandar,PequeÃƒÂ±as,Baja,80.4,90,78,78,1
+161,Negro,Sin descripción.,Delgado,Pepper_x-d17a-51~2.png,Pepper,Palida,114,SI,Estandar,Estandar,Alta,89.0,90,100,80,1
+162,Negro,Ximena - esposa,Grueso,Zahra_x-d16c-197~2.png,Zahra,Morena,10,SI,Grande,Muy grande,Mediana,98.0,90,100,100,1
+163,Negro,Sasha - protegida,Semi-grueso,Ain_x-d14a-295~2.png,Ain,TrigueÃƒÂ±a,96,SI,Grande,Muy grande,Baja,90.0,90,90,90,1
+164,CastaÃƒÂ±o,Sin descripción.,Estandar,Athena_x-ath2~2.png,Athena,Morena,108,SI,Grande,Estandar,Mediana,89.25,100,95,80,14
+165,Rubio,Sin descripción.,Estandar,Emilia_x-d18d-156~2.png,Emilia,Palida,86,SI,Estandar,Estandar,Mediana,90.75,90,87,94,1
+166,Negro,Lina - hermana de Ain,Estandar,P_x-d5d-14~2.png,Shani,Morena,11,SI,Grande,Grande,Baja,98.0,90,100,100,1
+167,Pelirrojo,Sin descripción.,Grueso,Lilie_x-c3_133~2.jpg,Lilie,Palida,46,SI,Muy grande,Grande,Mediana,93.25,100,100,85,7
+168,CastaÃƒÂ±o,Sin descripción.,Grueso,Ashley_x-c3_91~2.jpg,Ashley,TrigueÃƒÂ±a,81,SI,Muy grande,Muy grande,Alta,91.0,100,100,80,7
+169,Negro,Sin descripción.,Grueso,c8_7_67_b9f1654b.webp,Rosa,Morena,109,SI,Muy grande,Muy grande,Mediana,89.25,100,95,80,7
+170,Rubio,Sin descripción.,Grueso,Jane_x-c1_311~2.jpg,Jane,Palida,47,SI,Grande,Muy grande,Mediana,93.25,100,100,85,7
+171,Negro,Sin descripción.,Estandar,Kelly_x-c3_341~2.jpg,Kelly,Morena,236,SI,Estandar,Estandar,Mediana,81.3,100,80,74,7
+172,Pelirrojo,Sin descripción.,Grueso,Olivia_x-c1_249~2.jpg,Olivia,TrigueÃƒÂ±a,172,NO,Muy grande,Muy grande,Mediana,85.55,100,87,78,7
+173,Castaño,Sin descripción.,Semi-grueso,Linda_x-c4_135~2.jpg,Linda,Negra,100,SI,Grande,Muy grande,Mediana,89.65,100,100,77,7
+174,Negro,Sin descripción.,Grueso,Maria_x-c2_129~2.jpg,Maria,Palida,110,SI,Muy grande,Muy grande,Alta,89.25,100,95,80,7
+175,Otros,Sin descripción.,Estandar,Trixie_x-c6_105~2.jpg,Trixie,Palida,352,NO,Grande,Estandar,Alta,62.25,100,95,20,7
+176,Negro,Sin descripción.,Semi-grueso,Deborah_x-arrival (3)~2.jpg,Deborah,Palida,70,SI,Grande,Grande,Mediana,92.05,94,100,85,2
+177,Negro,Sin descripción.,Semi-grueso,Sarah_x-day4 (61)~2.jpg,Sarah,Palida,116,SI,Grande,Grande,Mediana,88.9,94,100,78,2
+178,Rubio,Sin descripción.,Estandar,Selene_x-i184a~2.jpg,Selene,Palida,341,SI,Estandar,Estandar,Baja,65.75,80,65,60,9
+179,Negro,Sin descripción.,Grueso,Molly_x-i90~2.jpg,Molly,Palida,204,SI,Muy grande,Grande,Alta,83.3,80,83,85,9
+180,Rubio,Sin descripción.,Delgado,Annie_x-i4321~3.jpg,Annie,Palida,279,SI,Estandar,Estandar,Baja,77.75,80,80,75,9
+181,Rubio,Sin descripción.,Semi-grueso,Sra. Collins_x-i720~2.jpg,Sra. Collins,Morena,105,SI,Grande,Muy grande,Alta,89.25,80,100,85,9
+182,Negro,Sin descripción.,Grueso,Pandia_x-i3959~2.jpg,Pandia,Morena,315,SI,Estandar,PequeÃƒÂ±as,Alta,73.1,80,68,74,9
+183,CastaÃƒÂ±o,Sin descripción.,Semi-grueso,Esmeralda_x-day4 (325)~2.jpg,Esmeralda,Negra,140,SI,Grande,Estandar,Alta,87.55,94,100,75,2
+184,Pelirrojo,Sin descripción.,Estandar,Sia_x-ch5s3m-85~2.jpg,Sia,TrigueÃƒÂ±a,207,SI,Grande,Estandar,Mediana,83.1,100,80,78,14
+185,Otros,Sin descripción.,Semi-grueso,Giselle_Screenshot_2025-09-03-10-10-20-791_returningtomia.hotzone18.com~2.jpg,Giselle,Morena,15,SI,Muy grande,Muy grande,Mediana,97.2,86,100,100,12
+186,Negro,Sin descripción.,Semi-grueso,Grace_Screenshot_2025-09-02-07-40-06-343_returningtomia.hotzone18.com~2.jpg,Grace,TrigueÃƒÂ±a,94,SI,Grande,Grande,Mediana,90.05,86,95,88,12
+187,Castaño,Sin descripción.,Semi-grueso,Isla_Screenshot_2025-09-03-21-40-22-109_returningtomia.hotzone18.com~2.jpg,Isla,Clara / Trigueña,53,SI,Grande,Muy grande,Mediana,92.7,86,100,90,12
+188,Otros,Sin descripción.,Estandar,Aurora_Screenshot_2025-08-10-17-34-06-587_heavensdoor.hotzone18.com~2.jpg,Aurora,Morena,304,NO,Grande,Estandar,Mediana,74.5,80,90,60,5
+189,Negro,Sin descripción.,Semi-grueso,Patricia_x-ch4c11.jpg,Patricia,Negra,238,SI,Grande,Estandar,Mediana,81.25,80,90,75,5
+190,Rubio,Sin descripción.,Estandar,Sky_Screenshot_2025-08-10-16-21-51-708_heavensdoor.hotzone18.com~2.jpg,Nikki,Morena,197,SI,Grande,Estandar,Baja,83.5,80,90,80,5
+191,CastaÃƒÂ±o,Sin descripción.,Estandar,Fawn.jpg,Fawn,Morena,262,SI,Grande,Estandar,Alta,79.3,80,78,80,5
+192,Negro,Sin descripción.,Semi-grueso,Jasmine_x-ch5bb-205~2.jpg,Jasmine,TrigueÃƒÂ±a,239,NO,Grande,Grande,Mediana,81.25,100,85,70,14
+193,Otros,Sin descripción.,Estandar,Charlie_x-ch6katFT-02~2.jpg,Charlie,Palida,212,SI,Grande,Grande,Alta,82.85,100,87,72,14
+194,CastaÃƒÂ±o,Sin descripción.,Grueso,Martha_x-ep6march_true_08~2.png,Martha,Trigueña,169,SI,Grande,Muy grande,Alta,85.7,98,86,80,38
+195,Negro,Sin descripción.,Semi-grueso,Mamá_x-ep3_br124~2.jpg,Mama,Palida,206,NO,Grande,Grande,Baja,83.15,98,98,65,38
+196,Negro,Sin descripción.,Semi-grueso,Ayame_x-ep8_mo50~2.png,Ayame,Palida,319,NO,Grande,Estandar,Baja,72.35,98,80,55,38
+197,Rubio,Sin descripción.,Estandar,Alice_x-ep6_h135~2.jpg,Alice,Palida,334,SI,Estandar,Estandar,Baja,69.85,98,60,65,38
+198,Pelirrojo,Sin descripción.,Estandar,Bree_x-ch5mo86_pr~2.jpg,Bree,Palida,328,NO,Estandar,Estandar,Alta,71.0,94,72,60,39
+199,Rubio,Sin descripción.,Semi-grueso,Jenni_x-ch5f149_sure~2.jpg,Jenni,TrigueÃƒÂ±a,220,SI,Grande,Grande,Mediana,82.25,94,81,78,39
+200,CastaÃƒÂ±o,Sin descripción.,Estandar,Mia_x-ch5bc201_whatshebesayin~2.jpg,Mia,Morena,284,NO,Estandar,Estandar,Mediana,77.4,94,80,68,39
+201,Negro,Sin descripción.,Estandar,Sophie_x-lr20a_dressed~2.jpg,Sophie,Palida,305,NO,Estandar,Estandar,Mediana,74.5,94,82,60,39
+202,CastaÃƒÂ±o,Sin descripción.,Semi-grueso,Cassie_x-af13_cassie~2.jpg,Cassandra,TrigueÃƒÂ±a,219,SI,Grande,Muy grande,Mediana,82.4,94,75,83,39
+203,Negro,Sin descripción.,Estandar,Evelyn_x-ch5br225_ru~2.jpg,Eva,Palida,330,NO,Estandar,Estandar,Mediana,70.3,94,70,60,39
+204,CastaÃƒÂ±o,Sin descripción.,Grueso,Arcoiris_x-ch5f375_pr~2.jpg,Arcoiris,TrigueÃƒÂ±a,266,NO,Grande,Grande,Alta,79.2,94,89,65,39
+205,CastaÃƒÂ±o,Sin descripción.,Grueso,Sra. Hill_x-ch5nr105_awty~2.jpg,Sra. Hill,Palida,285,NO,Muy grande,Muy grande,Mediana,77.3,94,90,60,39
+206,Otros,Sin descripción.,Grueso,Daisy_Daisy.jpg,Daisy,TrigueÃƒÂ±a,331,NO,Muy grande,Muy grande,Baja,70.0,80,90,50,42
+207,Castaño,Sin descripción.,Delgado,Anna_Anna.jpg,Anna,Clara / Trigueña,176,SI,Grande,Estandar,Mediana,85.25,80,95,80,42
+208,Rubio,Nombre flexible,Semi-grueso,Roxxane_Roxxane.jpg,Roxxane,Morena,37,SI,Muy grande,Grande,Mediana,93.75,80,100,95,42
+209,Negro,Sin descripción.,Grueso,Sra Nelson_x-3d19~2.jpg,Sra Nelson,Morena,294,SI,Muy grande,Grande,Mediana,76.0,80,75,75,43
+210,Rubio,Sin descripción.,Semi-grueso,Sra Jones_x-d4165~2.jpg,Sra Jones,TrigueÃƒÂ±a,322,SI,Grande,Grande,Alta,72.0,80,70,70,43
+211,Otros,Sin descripción.,Semi-grueso,Skylar_x-gallery12~2.jpg,Skylar,Morena,205,SI,Grande,Grande,Alta,83.3,80,92,78,43
+212,CastaÃƒÂ±o,Sin descripción.,Semi-grueso,Andrea_x-d457~2.jpg,Andrea,Morena,186,SI,Grande,Estandar,Alta,84.25,80,87,84,43
+213,CastaÃƒÂ±o,Sin descripción.,Grueso,Rosa_x-d3s134~2.jpg,Rosa,Palida,308,SI,Muy grande,Grande,Alta,74.25,80,70,75,43
+214,Otros,Sin descripción.,Grueso,Mira_x-d3s189~2.jpg,Mira,TrigueÃƒÂ±a,275,SI,Muy grande,Muy grande,Mediana,78.25,80,84,73,43
+215,Negro,Sin descripción.,Estandar,Emma_x-b448~2.jpg,Emma,Morena,335,NO,Estandar,Estandar,Mediana,69.75,80,70,65,43
+216,Rubio,Sin descripción.,Delgado,Maddie_Maddie.jpg,Maddie,Palida,267,SI,Estandar,PequeÃƒÂ±as,Baja,79.15,80,84,75,43
+217,Rubio,Sin descripción.,Delgado,Gabriella_Gabriella.jpg,Gabriella,TrigueÃƒÂ±a,336,SI,Estandar,Estandar,Mediana,69.75,80,70,65,43
+218,CastaÃƒÂ±o,Sin descripción.,Semi-grueso,Alice_x-alice_012_143_a~2.jpg,Alice,TrigueÃƒÂ±a,289,NO,Grande,Grande,Alta,76.75,80,90,65,34
+219,Negro,Sin descripción.,Estandar,Nicki_xc.jpg,Nicki,Morena,314,NO,Estandar,Estandar,Baja,73.25,80,80,65,34
+220,Pelirrojo,Sin descripción.,Grueso,Valeria_x-11~2.jpg,Valeria,TrigueÃƒÂ±a,324,NO,Grande,Muy grande,Mediana,71.25,80,100,45,32
+221,CastaÃƒÂ±o,Sin descripción.,Semi-grueso,Lilah_x-27~2.jpg,Lilah,TrigueÃƒÂ±a,297,NO,Muy grande,Grande,Mediana,75.75,80,100,55,32
+222,CastaÃƒÂ±o,Sin descripción.,Grueso,Fiona_x-5~2.jpg,Fiona,TrigueÃƒÂ±a,347,NO,Grande,Grande,Mediana,64.5,80,100,30,32
+223,CastaÃƒÂ±o,Sin descripción.,Semi-grueso,Mira_x-52~2.jpg,Mira,Morena,332,NO,Grande,Estandar,Mediana,70.0,80,90,50,32
+224,Pelirrojo,Sin descripción.,Estandar,Tina_x-71~2.jpg,Tina,TrigueÃƒÂ±a,354,NO,Grande,Estandar,Mediana,61.0,80,90,30,32
+225,Negro,Sin descripción.,Estandar,Lexi_x-33~2.jpg,Lexi,Clara / Trigueña,208,SI,Grande,Estandar,Mediana,83.0,80,95,75,32
+226,Pelirrojo,hubo interaccion pero poca probabilidad de reencuentro,Grueso,Amara_x-10~2.jpg,Amara,TrigueÃƒÂ±a,340,NO,Muy grande,Muy grande,Mediana,66.5,80,80,50,32
+227,Rubio,Sin descripción.,Semi-grueso,Mathilda_x-mathilda s5 - end 03~2.jpg,Mathilda,Palida,121,SI,Grande,Estandar,Mediana,88.8,84,90,90,44
+228,Pelirrojo,Sin descripción.,Estandar,Candrid_x-mathilda s5 - hidden 07~2.jpg,Candrid,Palida,64,SI,Grande,Muy grande,Alta,92.3,84,100,90,44
+229,Pelirrojo,,Estandar,Yrsa_x-v9 dr - 222~2.jpeg,Yrsa,Trigueña,153,SI,Estandar,Estandar,Baja,86.5,84,86,88,44
+230,Pelirrojo,Sin descripción.,Semi-grueso,Sonja_x-v10ww - 303j~2.jpg,Sonja,TrigueÃƒÂ±a,282,SI,Grande,Estandar,Alta,77.45,84,73,78,44
+231,Negro,Sin descripción.,Estandar,Lizgard_x-Lizgard S2w - 03~2.jpeg,Lizgard,Palida,227,SI,Grande,PequeÃƒÂ±as,Mediana,81.9,84,87,77,44
+232,Negro,Sin descripción.,Semi-grueso,Nox_x-main s4 dr - noxhome 13~2.jpeg,Nox,TrigueÃƒÂ±a,215,SI,Grande,Grande,Mediana,82.55,84,85,80,44
+233,Rubio,Sin descripción.,Semi-grueso,Astrja_x-v10ww - 402~2.jpeg,Astrja,Palida,214,SI,Grande,Grande,Baja,82.6,84,80,84,44
+234,Rubio,Sin descripción.,Semi-grueso,Talia_x-v10ww - 927~2.jpeg,Talia,Palida,223,SI,Grande,Grande,Mediana,82.05,84,90,75,44
+235,Pelirrojo,Sin descripción.,Estandar,Helga_x-v8 bb - 368~2.jpeg,Helga,TrigueÃƒÂ±a,242,SI,Estandar,Estandar,Baja,80.8,84,80,80,44
+236,Otros,Sin descripción.,Semi-grueso,Skadi_Skadi.jpeg,Skadi,Palida,259,SI,Grande,Grande,Alta,79.4,84,85,73,44
+237,Pelirrojo,Sin descripción.,Grueso,Monica_x-home_pool_evening_night_monica_daily2~2.jpg,Monica,TrigueÃƒÂ±a,254,NO,Muy grande,Muy grande,Mediana,79.7,100,87,65,45
+238,Castaño,Sin descripción.,Grueso,Anna_x-home_kitchen_event_morning_anna_breakfast_lv1_25~2.jpg,Anna,Clara / Trigueña,217,NO,Muy grande,Muy grande,Mediana,82.5,100,95,65,45
+239,Pelirrojo,Sin descripción.,Grueso,Jenny_x-home_upstairs_event_evening_monica_home_coming_lv1_19~2.jpg,Jenny,TrigueÃƒÂ±a,291,NO,Grande,Grande,Mediana,76.75,100,85,60,45
+240,CastaÃƒÂ±o,Modelo - nombre no confirmado,Estandar,Monique_x-monique_design_floor_studio_event_evening_model_lv1_2~2.jpg,Monique,Palida,218,NO,Grande,Grande,Mediana,82.5,100,95,65,45
+241,Negro,Sin descripción.,Semi-grueso,Kira_x-breakfast_prep_kira_26~2.jpg,Kira,TrigueÃƒÂ±a,252,NO,Grande,Muy grande,Alta,79.75,100,100,55,46
+242,Rubio,Sin descripción.,Semi-grueso,Mira_x-ch1_90~2.jpg,Mira,Palida,298,NO,Grande,Grande,Alta,75.75,100,95,50,46
+243,Negro,Sin descripción.,Estandar,Olivia_x-cr_5~2.jpg,Olivia,TrigueÃƒÂ±a,326,NO,Grande,Muy grande,Alta,71.25,100,95,40,46
+244,Negro,Sin descripción.,Estandar,Becca_x-bar_13~2.jpg,Becca,TrigueÃƒÂ±a,137,SI,Grande,Grande,Mediana,87.85,100,100,73,46
+245,Castaño,Sin descripción.,Estandar,Elsa_x-c2_e4_d4_elsatalk_40~2.jpg,Elsa,Morena,97,SI,Grande,Grande,Alta,90.0,95,100,80,47
+246,Negro,,Estandar,Miranda_7b8a29dd.webp,Miranda,Clara / Trigueña,66,SI,Grande,Grande,Mediana,92.25,95,100,85,47
+247,Negro,Sin descripción.,Semi-grueso,Samara_x-c2_e4_d4_samara_181~2.jpg,Samara,Morena,67,SI,Grande,Estandar,Mediana,92.25,95,100,85,47
+248,Pelirrojo,Sin descripción.,Estandar,Rosa_15bb5c4d.webp,Rosa,Clara / Trigueña,281,NO,Grande,Estandar,Baja,77.5,95,90,60,47
+249,Rubio,Sin descripción.,Estandar,Lana_x-c2_e4_d2_wakeup_17~2.jpg,Lana,TrigueÃƒÂ±a,295,SI,Estandar,Estandar,Mediana,75.9,95,70,72,47
+250,Castaño,Sin descripción.,Estandar,Taylor_x-c2_e4_d2_library_37~2.jpg,Taylor,Clara / Trigueña,68,SI,Grande,Estandar,Mediana,92.25,95,100,85,47
+251,Castaño,Sin descripción.,Estandar,Aurora_558a5a18.webp,Aurora,Clara / Trigueña,22,SI,Grande,Estandar,Baja,94.8,95,97,93,47
+252,Negro,Sin descripción.,Estandar,Olivia_x-c2_e4_d5_class1_22.webp,Olivia,Clara / Trigueña,224,NO,Grande,Estandar,Baja,82.0,95,90,70,47
+253,Negro,Sin descripción.,Estandar,Trisha_x-v3s11g_sex_8.PNG,Trisha,TrigueÃƒÂ±a,152,SI,Grande,Grande,Mediana,86.6,100,90,78,31
+254,Rubio,Sin descripción.,Estandar,Melissa_x-melissa night bj accept 3.PNG,Melissa,TrigueÃƒÂ±a,115,SI,Grande,Estandar,Alta,88.95,87,90,89,35
+255,Rubio,Sin descripción.,Delgado,Isra_x-ti-6.png,Isra,TrigueÃƒÂ±a,270,SI,Muy grande,PequeÃƒÂ±as,Baja,78.7,90,77,75,1
+256,Negro,Sin descripción.,Estandar,Loren_x-e1_227.jpg,Loren,TrigueÃƒÂ±a,185,SI,Grande,Estandar,Mediana,84.3,96,87,77,26
+257,Rubio,Sin descripción.,Estandar,Becky_x-e1_764.jpg,Becky,Palida,132,SI,Grande,Muy grande,Baja,88.1,90,100,78,48
+258,Pelirrojo,Sin descripción.,Estandar,Sam_x-e1_3265.jpg,Sam,TrigueÃƒÂ±a,65,SI,Grande,Grande,Alta,92.25,90,90,95,48
+259,Rubio,Sin descripción.,Semi-grueso,Hailey_x-e1_1994.jpg,Hailey,Morena,18,SI,Muy grande,Estandar,Mediana,95.75,90,100,95,48
+260,CastaÃƒÂ±o,Sin descripción.,Estandar,Eve_x-e1_2353.jpg,Eve,TrigueÃƒÂ±a,130,SI,Grande,Estandar,Alta,88.15,90,95,82,48
+261,Negro,Sin descripción.,Estandar,Sra. May_x-e2_1240.jpg,Sra. May,Clara / Trigueña,77,SI,Estandar,Estandar,Mediana,91.75,90,95,90,48
+262,Rubio,Sin descripción.,Delgado,Felicidad_x-e2_281.jpg,Felicidad,TrigueÃƒÂ±a,182,SI,Estandar,Estandar,Baja,84.45,90,87,80,48
+263,CastaÃƒÂ±o,Sin descripción.,Estandar,Patricia_x-e2_2338.jpg,Patricia,TrigueÃƒÂ±a,138,SI,Estandar,Estandar,Alta,87.75,90,90,85,48
+264,Negro,Sin descripción.,Semi-grueso,Brie_x-ch4s3_bcall_1.jpg,Brie,Clara / Trigueña,195,NO,Grande,Muy grande,Alta,83.65,97,100,65,49
+265,Pelirrojo,Sin descripción.,Semi-grueso,Kylie_x-ch4s12_floint_118.jpg,Kylie,TrigueÃƒÂ±a,166,NO,Grande,Muy grande,Mediana,85.9,97,100,70,49
+266,Rubio,Sin descripción.,Semi-grueso,Alice_x-ch35_aliceunk_s4_12.jpg,Alice,TrigueÃƒÂ±a,313,NO,Grande,Grande,Alta,73.4,97,90,50,49
+267,Negro,Sin descripción.,Estandar,Afina_x-ch4s12_afch4_true_2.jpg,Afina,TrigueÃƒÂ±a,273,NO,Estandar,Estandar,Baja,78.4,97,85,65,49
+268,Pelirrojo,Sin descripción.,Estandar,Triss_x-ch4s9_ext_8.jpg,Triss,TrigueÃƒÂ±a,228,SI,Estandar,Grande,Mediana,81.85,97,82,75,49
+269,Pelirrojo,Sin descripción.,Estandar,Peeper_x-ch4s1_reunion_182.jpg,Peeper,Morena,277,NO,Grande,Grande,Mediana,77.9,97,90,60,49
+270,Pelirrojo,Sin descripción.,Semi-grueso,Evelyn_x-ch35_s10_180.jpg,Evelyn,Palida,178,NO,Muy grande,Muy grande,Alta,85.0,97,100,68,49
+271,Rubio,Sin descripción.,Grueso,Grace_x-ch3s8_39.jpg,Grace,Palida,221,SI,Muy grande,Muy grande,Mediana,82.2,97,83,75,49
+272,Rubio,Sin descripción.,Semi-grueso,Patricia_x-v4s6_pat_8a_patricia_talk.PNG,Patricia,Palida,82,SI,Muy grande,Grande,Mediana,91.0,100,100,80,31
+273,Pelirrojo,Sin descripción.,Estandar,Maxine_e1_707.jpg,Maxine,Palida,231,SI,Grande,Estandar,Mediana,81.7,85,82,80,50
+274,Otros,Sin descripción.,Semi-grueso,Lexi_e1_1541.jpg,Lexi,TrigueÃƒÂ±a,93,SI,Grande,Estandar,Mediana,90.05,85,93,90,50
+275,CastaÃƒÂ±o,Sin descripción.,Estandar,Ariana_e2_1914.jpg,Ariana,TrigueÃƒÂ±a,131,SI,Estandar,Estandar,Baja,88.1,85,90,88,50
+276,Negro,Sin descripción.,Semi-grueso,Lydia_e1_2473.jpg,Lydia,Palida,135,SI,Grande,Grande,Mediana,88.0,85,100,80,50
+277,Castaño,Sin descripción.,Estandar,Jazmin_28park (32).jpg,Jazmin,Clara / Trigueña,117,SI,Estandar,Estandar,Mediana,88.85,78,100,85,22
+278,Negro,Sin descripción.,Grueso,Katherine_887a.jpg,Katherine,Morena,118,SI,Estandar,Estandar,Alta,88.85,78,100,85,22
+279,Castaño,Sin descripción.,Estandar,Allison_29als (5).jpg,Allison,Palida,144,SI,Grande,Estandar,Mediana,87.45,78,96,85,22
+280,Pelirrojo,Sin descripción,Estandar,Bianca_bianca.jpg,Bianca,Clara / Trigueña,194,SI,Estandar,Estandar,Mediana,83.65,93,83,80,51
+281,Pelirrojo,,Estandar,Cathy_cathy.jpg,Cathy,Palida,60,SI,Grande,Estandar,Mediana,92.35,93,95,90,51
+282,Negro,,Grueso,Isabela_ep7_bh10.jpg,Isabela,Morena,5,SI,Muy grande,Muy grande,Mediana,98.6,93,100,100,51
+283,Rubio,,Estandar,Maya_ep7_maya6.jpg,Maya,Palida,88,SI,Grande,Estandar,Alta,90.45,93,87,92,51
+284,Pelirrojo,,Semi-grueso,Sage_ep7_sage_maya23.jpg,Sage,Palida,6,SI,Grande,Muy grande,Mediana,98.6,93,100,100,51
+285,Rubio,,Estandar,Jade_ep8_jade_motel13.jpg,Jade,Clara / Trigueña,20,SI,Grande,Muy grande,Mediana,95.0,93,100,92,51
+286,Rubio,,Grueso,sandy_ep8_sandy1.jpg,sandy,TrigueÃƒÂ±a,162,SI,Muy grande,Muy grande,Mediana,86.1,93,90,80,51
+287,Negro,,Estandar,Camila_ep9_diks_ph2_dcam_event12.jpg,Camila,Negra,24,SI,Muy grande,Estandar,Alta,94.6,93,95,95,51
+288,Negro,,Semi-grueso,ep12_jill_solo_pic3_3436064c.webp,Jill,Palida,7,SI,Grande,Grande,Alta,98.6,93,100,100,51
+289,Rubio,,Grueso,Nora_ep10_nora_lewd7.jpg,Nora,Clara / Trigueña,39,SI,Muy grande,Muy grande,Alta,93.7,93,95,93,51
+290,CastaÃƒÂ±o,,Delgado,Becky_ep11_becky_lewd29.jpg,Becky,Morena,234,SI,Estandar,Estandar,Baja,81.4,93,83,75,51
+291,Rubio,,Blanca,Heather_heather.jpg,Heather,TrigueÃƒÂ±a,309,NO,Estandar,Grande,Mediana,74.1,93,75,65,51
+292,Castaño,,Estandar,Josy_josy.jpg,Josy,Morena,61,SI,Estandar,Estandar,Baja,92.35,93,95,90,51
+293,Rubio,,Delgado,Lily_Lily.jpg,Lily,TrigueÃƒÂ±a,30,SI,Estandar,PequeÃƒÂ±as,Baja,94.1,93,100,90,51
+294,Negro,,Estandar,Melissa_melissa.jpg,Melanie,Morena,175,SI,Grande,Estandar,Mediana,85.4,93,88,80,51
+295,Otros,,Estandar,Quinn_quinn.jpg,Quinn,Palida,92,SI,Grande,Estandar,Mediana,90.05,93,82,95,51
+296,Rubio,,TrigueÃƒÂ±a,Sally_sally.jpg,Sally,TrigueÃƒÂ±a,329,NO,Estandar,PequeÃƒÂ±as,Baja,70.6,93,65,65,51
+297,Negro,,Estandar,Sarah_sarah.jpg,Sarah,Palida,232,SI,Estandar,Estandar,Baja,81.7,93,80,78,51
+298,Rubio,,Estandar,Tara_tara.jpg,Tara,Palida,72,SI,Muy grande,Muy grande,Mediana,91.85,93,100,85,51
+299,Azul,,Estandar,Zoey_zoey.jpg,Zoey,Morena,55,SI,Grande,Estandar,Alta,92.7,93,96,90,51
+300,Rubio,Sin descripción,Semi-grueso,Envy_envy.jpg,Nicole,Clara / Trigueña,62,SI,Estandar,Estandar,Alta,92.35,93,95,90,51
+301,Pelirrojo,,Grueso,Laura_screenshot0001.png,Laura,TrigueÃƒÂ±a,174,SI,Grande,Grande,Mediana,85.45,86,87,84,12
+306,Pelirrojo,,Estandar,Nova_aab 22.jpg,Nova,Palida,158,SI,Grande,Estandar,Mediana,86.4,92,85,85,53
+307,CastaÃƒÂ±o,,Estandar,Annie_ec 157.jpg,Annie,TrigueÃƒÂ±a,187,SI,Grande,Estandar,Baja,84.15,92,85,80,53
+308,Otros,,Semi-grueso,Alex_f 26.jpg,Alex,Palida,69,SI,Grande,Estandar,Mediana,92.15,92,95,90,53
+309,Negro,,Estandar,Luna_ff 6.jpg,Luna,Palida,139,SI,Grande,Estandar,Baja,87.65,92,95,80,53
+310,Rubio,,Grueso,Penelope_ft 92.jpg,Penelope,Palida,9,SI,Grande,Muy grande,Mediana,98.4,92,100,100,53
+311,Negro,,Estandar,Dalia_gx 13.jpg,Dalia,Morena,35,SI,Grande,Estandar,Mediana,93.9,92,100,90,53
+312,Azul,,Grueso,Calipso_qh 7.jpg,Calipso,Palida,103,NO,Muy grande,Muy grande,Mediana,89.4,92,100,80,53
+313,Pelirrojo,Sin descripción,Grueso,Nancy_qp 23.jpg,Nancy,Palida,36,SI,Muy grande,Muy grande,Alta,93.9,92,100,90,53
+314,Rubio,,Estandar,Bella_a656.jpg,Bella,TrigueÃƒÂ±a,154,NO,Estandar,Grande,Mediana,86.5,100,100,70,54
+315,Rubio,,Grueso,Mila_a2062.jpg,Mila,Clara / Trigueña,155,NO,Muy grande,Muy grande,Alta,86.5,100,100,70,54
+316,Rubio,,Estandar,Maja_a4832.jpg,Maja,TrigueÃƒÂ±a,253,NO,Estandar,Estandar,Baja,79.75,100,100,55,54
+317,Rubio,,Semi-grueso,Amber_a5845.jpg,Amber,TrigueÃƒÂ±a,302,NO,Grande,Grande,Alta,75.25,100,100,45,54
+318,Negro,,Estandar,Nojiko_a6023.jpg,Nojiko,TrigueÃƒÂ±a,344,NO,Grande,Estandar,Mediana,65.0,100,90,30,54
+319,Negro,,Estandar,Zara_a6097.jpg,Zara,Palida,123,NO,Grande,Grande,Alta,88.75,100,100,75,54
+320,Negro,,Estandar,Vannesa_a1585.jpg,Vannesa,Palida,226,NO,Estandar,Grande,Alta,82.0,100,100,60,54
+321,Pelirrojo,,Estandar,Nami_a6680.jpg,Nami,Palida,145,NO,Muy grande,Estandar,Mediana,87.4,100,100,72,54
+322,Negro,,Grueso,Bella_x-bellaclothes (26).jpg,Bella,Palida,141,SI,Muy grande,Muy grande,Alta,87.55,94,100,75,2
+323,Negro,,Estandar,Alice_Alice.jpg,Alice,Morena,8,SI,Grande,Estandar,Mediana,98.6,93,100,100,55
+324,Rubio,,Estandar,Amy_Amy.jpg,Amy,TrigueÃƒÂ±a,243,SI,Estandar,Estandar,Mediana,80.8,93,80,76,55
+325,Rubio,,Grueso,Angel_Angel.jpg,Angel,Clara / Trigueña,31,SI,Muy grande,Muy grande,Alta,94.1,93,100,90,55
+326,Rubio,,Delgado,Carol_Carol.jpg,Carol,Palida,32,SI,Grande,Pequeñas,Baja,94.1,93,100,90,55
+327,Rubio,,Estandar,Chloe_7ffa2ecb.png,Chloe,Clara / Trigueña,190,SI,Grande,Estandar,Mediana,83.95,93,80,83,55
+328,Castaño,,Grueso,Elisabeth_Elizabeth.jpg,Elisabeth,Clara / Trigueña,33,SI,Muy grande,Muy grande,Alta,94.1,93,100,90,55
+329,Rubio,,Estandar,Ellie_Ellie.jpg,Ellie,Clara / Trigueña,184,SI,Grande,Estandar,Baja,84.35,93,85,80,55
+330,Rubio,Nombre provisional,Semi-grueso,Sussy_Enfermera.jpg,Sussy,Clara / Trigueña,102,SI,Grande,Grande,Mediana,89.6,93,100,80,55
+331,Negro,Nombre provisional,Semi-grueso,Clarrys_Enfermerra.jpg,Clarrys,Morena,73,SI,Grande,Grande,Mediana,91.85,93,100,85,55
+332,Negro,,Semi-grueso,Jessica_Jessica.jpg,Jessica,TrigueÃƒÂ±a,87,SI,Grande,Estandar,Alta,90.6,93,90,90,55
+333,Otros,,Delgado,Megan_Megan.jpg,Megan,Morena,63,SI,Estandar,Estandar,Baja,92.35,93,95,90,55
+334,Negro,,Semi-grueso,Nicole_Nicole.jpg,Nicole,Clara / Trigueña,21,SI,Grande,Grande,Alta,95.0,93,100,92,55
+335,Castaño,,Semi-grueso,Math_policia.jpg,Math,Clara / Trigueña,286,NO,Grande,Grande,Mediana,77.1,93,90,60,55
+336,Castaño,,Grueso,Rachel_Rachel.jpg,Rachel,Clara / Trigueña,146,SI,Muy grande,Muy grande,Mediana,87.35,93,100,75,55
+337,Otros,,Semi-grueso,Sophie_Sophie.jpg,Sophie,TrigueÃƒÂ±a,56,SI,Grande,Grande,Alta,92.7,93,96,90,55
+338,Rubio,Sin descripción,Semi-grueso,Stefanie_Stefanie.jpg,Stefanie,Trigueña,171,SI,Grande,Grande,Alta,85.6,93,95,75,55
+339,Negro,,Estandar,Pillie_fdsf.jpg,Rosie,Morena,112,SI,Grande,Estandar,Mediana,89.15,97,90,85,25
+340,CastaÃƒÂ±o,,Delgado,Iris_x-3_story_iris_155.jpg,Iris,TrigueÃƒÂ±a,263,SI,Estandar,Estandar,Alta,79.3,93,77,75,15
+341,Pelirrojo,,Semi-grueso,Alice_Alice.png,Alice,Clara / Trigueña,156,NO,Grande,Muy grande,Mediana,86.5,100,100,70,56
+342,Negro,,Estandar,Danielle_Danielle.png,Danielle,Palida,99,SI,Grande,Grande,Mediana,89.75,100,90,85,56
+343,Negro,,Estandar,Lea_Lea.png,Lea,Clara / Trigueña,48,SI,Muy grande,Muy grande,Alta,93.25,100,100,85,56
+344,Negro,,Estandar,Mei_Mei.png,Mei,Palida,199,SI,Grande,Estandar,Mediana,83.5,100,85,75,56
+345,Rubio,,Estandar,Summer_Summer.png,Summer,Clara / Trigueña,160,SI,Grande,Estandar,Mediana,86.3,100,93,75,56
+346,Castaño,,Estandar,Julieta_eeeee.jpg,Julieta,Morena,181,SI,Grande,Estandar,Alta,84.65,97,90,75,25
+347,Castaño,Nombre provisional,Semi-grueso,Eveh_kkk.jpg,Julietta,Clara / Trigueña,49,SI,Grande,Muy grande,Mediana,93.25,100,100,85,56
+348,CastaÃƒÂ±o,,Semi-grueso,Vivian_Vivian_4.png,Vivian,Morena,165,SI,Grande,Muy grande,Mediana,85.95,86,100,75,12
+349,Negro,,Estandar,Cindy_Cindy_1.png,Cindy,TrigueÃƒÂ±a,268,SI,Estandar,Estandar,Baja,78.95,86,80,75,12
+350,Negro,,Estandar,Amanda_x-art_1_full.png,Amanda,Palida,358,NO,Estandar,Estandar,Mediana,59.7,91,80,30,16
+351,Rubio,,Semi-grueso,Laura_x-art_2_full.png,Laura,TrigueÃƒÂ±a,311,NO,Grande,Grande,Mediana,73.95,91,95,50,16
+352,Negro,,Estandar,Mona_x-Monaph.jpg,Mona,Palida,323,NO,Grande,Grande,Alta,71.5,91,88,50,16
+353,Negro,,Semi-grueso,Ashley_x-k1.jpg,Ashley,Palida,348,NO,Grande,Estandar,Mediana,64.2,91,80,40,16
+354,Otros,,Delgado,Artemis_Artemis.jpg,Artemis,TrigueÃƒÂ±a,356,NO,Grande,Estandar,Mediana,60.45,86,85,30,57
+355,CastaÃƒÂ±o,,Grueso,Cassandra_Cassandra.jpg,Cassandra,TrigueÃƒÂ±a,124,SI,Muy grande,Muy grande,Alta,88.7,86,95,85,57
+356,CastaÃƒÂ±o,,Estandar,claire_Claire.jpg,Claire,Palida,327,NO,Grande,Grande,Alta,71.2,86,90,50,57
+357,Pelirrojo,,Semi-grueso,June_June.jpg,June,Clara / Trigueña,41,SI,Grande,Muy grande,Mediana,93.35,86,98,93,57
+358,Negro,,Estandar,Kaze_Kaze.jpg,Victoria,TrigueÃ±a,193,NO,Grande,Grande,Mediana,83.7,86,100,70,57
+359,Negro,,Semi-grueso,Kindra_Kindra.jpg,Kindra,Palida,54,SI,Grande,Muy grande,Baja,92.7,86,100,90,57
+360,Otros,,Estandar,Meg_Meg.jpg,Meg,TrigueÃƒÂ±a,299,SI,Estandar,Estandar,Mediana,75.65,86,77,70,57
+361,Negro,,Semi-grueso,Naomi_Naomi.jpg,Naomi,Palida,320,NO,Grande,Estandar,Alta,72.2,86,80,60,57
+362,Rubio,,Estandar,Paige_Paige.jpg,Paige,Palida,125,SI,Grande,Estandar,Mediana,88.7,86,95,85,57
+363,Pelirrojo,,Estandar,Reina_Reina.jpg,Reina,TrigueÃƒÂ±a,192,SI,Grande,Grande,Mediana,83.8,86,90,78,57
+364,Rubio,,Estandar,Zelda_Zelda.jpg,Zelda,Palida,333,NO,Estandar,Estandar,Mediana,69.95,86,80,55,57
+365,Negro,,Grueso,Zoe_Zoe.jpg,Zoe,Morena,157,SI,Grande,Grande,Alta,86.45,86,95,80,57
+366,Otros,,Estandar,Emma_Emma_4.png,Emma,TrigueÃƒÂ±a,211,SI,Grande,Grande,Baja,82.95,86,85,80,12
+367,Otros,,Grueso,Chloe_Fc3v2.jpg,Chloe,Palida,91,SI,Muy grande,Grande,Baja,90.1,100,100,78,58
+368,Negro,,Estandar,Myra_ch7_scn14_50.jpg,Myra,Palida,246,SI,Grande,Estandar,Baja,80.7,86,85,75,57
+369,Otros,,Grueso,Anna_Anna.jpg,Anna,Morena,276,NO,Muy grande,Estandar,Mediana,78.0,80,100,60,60
+370,Rubio,,Semi-grueso,e4_1547_39d4dc7f.jpg,Chloe,Clara / Trigueña,209,SI,Muy grande,Estandar,Alta,83.0,80,95,75,60
+371,Castaño,,Semi-grueso,Ines_ines.jpg,Ines,Clara / Trigueña,78,SI,Muy grande,Muy grande,Alta,91.5,80,100,90,60
+372,Rubio,,Estandar,Kate_Kate.jpg,Kate,TrigueÃ±a,290,NO,Grande,Estandar,Mediana,76.75,80,90,65,60
+373,Pelirrojo,,Estandar,Laura_Laura.jpg,Laura,TrigueÃ±a,265,NO,Grande,Grande,Alta,79.2,80,97,65,60
+374,CastaÃ±o,,Grueso,Layla_Layla.jpg,Layla,Morena,106,SI,Muy grande,Grande,Mediana,89.25,80,100,85,60
+375,Castaño,,Semi-grueso,Lily_Lily.jpg,Lily,Clara / Trigueña,198,SI,Grande,Grande,Alta,83.5,80,90,80,60
+376,Rubio,,Estandar,Maya_Maya.jpg,Maya,TrigueÃ±a,210,SI,Grande,Grande,Baja,83.0,80,95,75,60
+377,Negro,,Semi-grueso,Michelle_Michelle.jpg,Michelle,Negra,274,SI,Muy grande,Estandar,Mediana,78.3,80,88,70,60
+378,Negro,,Semi-grueso,Riley_Riley.jpg,Riley,Palida,107,SI,Muy grande,Grande,Alta,89.25,80,100,85,60
+379,Pelirrojo,,Grueso,Tess_Tess.jpg,Tess,Palida,256,SI,Muy grande,Muy grande,Baja,79.5,80,85,75,60
+380,Rubio,,Semi-grueso,Chloe_Chloe_5110acd4.jpg,Chloe,Clara / Trigueña,19,SI,Grande,Grande,Baja,95.5,100,100,90,61
+381,Rubio,,Semi-grueso,Emily_Emily.jpg,Emily,Palida,50,SI,Grande,Grande,Mediana,93.25,100,100,85,61
+382,Castaño,,Estandar,Evelyn_Eveln.jpg,Evelyn,Clara,14,SI,Estandar,Estandar,Mediana,97.75,100,100,95,61
+383,Otros,,Semi-grueso,Grace_Grace.jpg,Grace,Clara / Trigueña,83,SI,Muy grande,Muy grande,Mediana,91.0,100,100,80,61
+385,Negro,Sin descripción,Estandar,e7_254_2cfed978.jpg,Mai,Clara / Trigueña,233,SI,Grande,Pequeñas,Baja,81.7,97,79,77,25
+386,Castaño,Sin descripción,Semi-grueso,Junes2_30d49388.jpg,June,Clara / Trigueña,51,SI,Grande,Muy grande,Mediana,93.25,100,100,85,20
+387,Castaño,Sin descripción,Estandar,ch8athena-125_f51af0fb.jpg,Athena,Morena,177,SI,Grande,Estandar,Mediana,85.25,100,90,75,20
+388,Pelirrojo,Sin descripción,Semi-grueso,ch8sm4-222a4_97fc7bf6.webp,Haley,Palida,363,NO,Estandar,Estandar,Mediana,58.75,100,85,20,20
+389,Negro,Sin descripción,Grueso,c8_4_4_21309f4b.webp,Maeve,Palida,200,SI,Grande,Grande,Mediana,83.5,100,85,75,7
+390,Negro,Sin descripción,Estandar,Sienna_9348e8f2.webp,Sienna,Negra,164,SI,Grande,Estandar,Mediana,86.0,95,95,75,47
+391,Pelirrojo,Sin descripción,Semi-grueso,Danielle_07647fbc.webp,Danielle,Clara / Trigueña,264,NO,Estandar,Estandar,Mediana,79.25,95,95,60,47
+392,Negro,Sin descripción,Estandar,Sanna_5847485c.webp,Sanna,Clara / Trigueña,244,SI,Estandar,Estandar,Mediana,80.75,95,80,75,47
+393,Negro,Sin descripción,Delgado,Fangs_01ccb4f1.webp,Fangs,Palida,98,SI,Estandar,Estandar,Mediana,90.0,95,100,80,47
+394,Negro,Sin descripción,Estandar,nicole_3c09797f.webp,Nicole,Clara / Trigueña,126,SI,Estandar,Estandar,Mediana,88.5,85,95,85,62
+395,Rubio,Sin descripción,Estandar,becky_84559b6f.webp,Becky,Clara / Trigueña,127,SI,Estandar,Estandar,Baja,88.5,85,95,85,62
+396,Castaño,Sin descripción,Estandar,e1i251_5_fd2a6906.webp,Christina,Clara / Trigueña,119,SI,Estandar,Estandar,Mediana,88.85,85,96,85,62
+397,Pelirrojo,Sin descripción,Semi-grueso,Diane_428a0ef7.webp,Diane,Clara / Trigueña,58,SI,Muy grande,Muy grande,Mediana,92.5,85,100,90,62
+398,Rubio,Sin descripción,Semi-grueso,eleni_181297a0.webp,Eleni,Clara / Trigueña,136,SI,Muy grande,Grande,Mediana,88.0,85,100,80,62
+399,Pelirrojo,Sin descripción,Estandar,screenshot0001_573fd27b.webp,Lara,Clara / Trigueña,113,SI,Estandar,Estandar,Mediana,89.0,85,90,90,62
+400,Rubio,Sin descripción,Estandar,Cassandra_f2d39d57.webp,Cassandra,Palida,111,SI,Grande,Grande,Mediana,89.2,85,97,85,62
+401,Castaño,Sin descripción,Estandar,c8_9_56_8e255c31.webp,Claire,Clara / Trigueña,201,SI,Grande,Estandar,Mediana,83.5,100,85,75,7

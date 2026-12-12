@@ -1,0 +1,201 @@
+﻿id,tipo,entidad_id,nombre,imagen,puesto_anterior,puesto_nuevo,puntaje_anterior,puntaje_nuevo,puestos_subidos,detalles,fecha_creacion,desplazado_nombre,desplazado_juego,desplazado_imagen,desplazado_id
+1,personaje,47,Haley,haileyy.jpg,9,1,97.50,100.00,8,Juego: The Grey Dream,2026-09-30 11:37:39,Anna,The Grey Dream,Anna_x-Bar25.jpg,49
+2,personaje,49,Anna,Anna_x-Bar25.jpg,15,2,95.00,100.00,13,Juego: The Grey Dream,2026-09-30 11:37:39,Helen,The Grey Dream,Helen_Helenn.png,48
+3,personaje,48,Helen,Helen_Helenn.png,21,3,91.15,98.65,18,Juego: The Grey Dream,2026-09-30 11:37:39,Veronica,Race of Life,Veronica_x-v2s8v_44b~2.jpg,83
+4,personaje,83,Veronica,Veronica_x-v2s8v_44b~2.jpg,27,4,88.65,98.65,23,Juego: Race of Life,2026-09-30 11:37:39,Ivy,Desert Stalker,Joy_x-d11a-36~2.png,156
+5,juego,61,Reclaiming the lost,Reclaming the lost_relost.png,4,1,91.74,94.94,3,Promedio de personajes actualizado,2026-09-30 11:37:39,Race of Life,,Race of Life_RaceOfLife.png,31
+6,juego,31,Race of Life,Race of Life_RaceOfLife.png,6,2,89.44,92.64,4,Promedio de personajes actualizado,2026-09-30 11:37:39,Rent a boyfriend,,Rent a boyfriend_RAB.webp,58
+7,juego,58,Rent a boyfriend,Rent a boyfriend_RAB.webp,8,3,87.80,91.00,5,Promedio de personajes actualizado,2026-09-30 11:37:39,Midnight paradise,,Midnight paradise_Midnight.png,35
+8,personaje,33,Nora,Nora_nora.jpg,97,70,87.90,90.15,27,Juego: Undercover with Nora,2026-09-30 11:51:20,Olivia,Beyond Tomorrow,Olivia_x-a562-EDIT.jpg,110
+9,personaje,34,Paris,Martha_nosefelitarl.jpg,178,156,81.65,83.40,22,Juego: Undercover with Nora,2026-09-30 11:52:01,Leslie,Westview Academy - S2,Leslie_lelsie.jpg,77
+10,juego,25,Undercover with Nora,Undercover with Nora_UnderWNora.png,16,15,84.03,84.46,1,4 personaje(s) promediados,2026-09-30 11:52:01,Law School - S2,,Law School_LawSchool.png,47
+11,personaje,72,Jordana,Jordana_jordania.jpg,16,11,95.50,97.75,5,Juego: Westview Academy - S2,2026-09-30 15:13:34,Chloe,Reclaiming the lost,Chloe_Chloe_5110acd4.jpg,380
+12,personaje,57,Alyssa,Alyssa_x-ch7aly-89~2.jpg,37,17,92.75,95.45,20,Juego: Westview Academy - S2,2026-09-30 15:13:49,Joyce,Midnight paradise,Joyce_x-holiday joyce 3 nsfw nude~2.jpg,127
+13,juego,20,Westview Academy - S2,Westview Academy- S2_WESTA.png,21,20,82.30,82.55,1,11 personaje(s) promediados,2026-09-30 15:13:49,Lust theory -S3,,Lust theory -S3_LustTheory.webp,55
+14,personaje,77,Leslie,Leslie_lelsie.jpg,238,153,78.10,83.50,85,Juego: Westview Academy - S2,2026-09-30 15:14:43,Matilda,Our Home,Matilda_x-152~2.jpg,148
+15,juego,20,Westview Academy - S2,Westview Academy- S2_WESTA.png,20,19,82.55,83.04,1,11 personaje(s) promediados,2026-09-30 15:14:43,Westview Academy - S1,,WESTA.png,14
+16,personaje,76,Katarina,Katarina_x-ch7kat-74~2.jpg,341,31,59.30,93.25,310,Juego: Westview Academy - S2,2026-09-30 15:15:28,Maggie,Race of Life,Maggie_x-v2s6_11b_maggie_talk~2.jpg,82
+17,juego,20,Westview Academy - S2,Westview Academy- S2_WESTA.png,19,13,83.04,86.12,6,11 personaje(s) promediados,2026-09-30 15:15:28,ShackBang,,LustyVerse ShackBang_shmack.png,50
+18,personaje,385,Mai,e7_254_2cfed978.jpg,356,233,0.00,78.50,123,Juego: Undercover with Nora,2026-09-30 15:18:43,Cindy,Returning to Mia,Cindy_Cindy_1.png,349
+19,personaje,251,Aurora,Aurora_x-c2_e4_d1_aurora_156~2.jpg,75,39,89.65,92.80,36,Juego: Law School - S2,2026-09-30 15:25:06,Chloe,Bright Lord,Chloe_x-pic_7_130~2.jpg,62
+20,juego,47,Law School - S2,Law School_LawSchool.png,21,20,82.33,82.72,1,8 personaje(s) promediados,2026-09-30 15:25:06,Lust theory -S3,,Lust theory -S3_LustTheory.webp,55
+21,personaje,246,Miranda,Miranda_x-c2_e4_d2_miranda_53~2.jpg,97,72,88.00,90.25,25,Juego: Law School - S2,2026-09-30 15:25:59,Samara,Law School - S2,Samara_x-c2_e4_d4_samara_181~2.jpg,247
+22,personaje,250,Taylor,Taylor_x-c2_e4_d2_library_37~2.jpg,98,73,88.00,90.25,25,Juego: Law School - S2,2026-09-30 15:26:37,Samara,Law School - S2,Samara_x-c2_e4_d4_samara_181~2.jpg,247
+23,juego,47,Law School - S2,Law School_LawSchool.png,20,17,83.00,83.28,3,8 personaje(s) promediados,2026-09-30 15:26:37,Passions playground,,Passions playground_passionsplaygg.webp,60
+24,personaje,247,Samara,Samara_x-c2_e4_d4_samara_181~2.jpg,193,73,81.25,90.25,120,Juego: Law School - S2,2026-09-30 15:27:06,Taylor,Law School - S2,Taylor_x-c2_e4_d2_library_37~2.jpg,250
+25,personaje,252,Olivia,Olivia_x-c2_e4_d5_class1_22.webp,278,230,74.30,79.00,48,Juego: Law School - S2,2026-09-30 15:28:04,Sonia,Away from home,P_x-1290~2.jpg,46
+26,juego,47,Law School - S2,Law School_LawSchool.png,17,15,84.41,84.99,2,8 personaje(s) promediados,2026-09-30 15:28:04,Thot of Trial,,Thot of Trial_ThotOfTrial.jpg,42
+27,personaje,343,Lea,Lea_Lea.png,61,33,91.00,93.25,28,Juego: Dreamland,2026-09-30 15:47:33,Emily,Reclaiming the lost,Emily_Emily.jpg,381
+28,juego,56,Dreamland,Dreamland_Dreamland.jpg,8,7,87.11,87.48,1,6 personaje(s) promediados,2026-09-30 15:47:34,Growing Things Up,,GTU.jpg,2
+29,personaje,342,Danielle,Danielle_Danielle.png,104,79,87.50,89.75,25,Juego: Dreamland,2026-09-30 15:49:50,Paige,Westview Academy - S1,Paige_x-ch5pg-134~2.jpg,139
+30,personaje,345,Summer,Summer_Summer.png,147,115,84.05,86.30,32,Juego: Dreamland,2026-09-30 15:50:07,Zoey,Being a dick,Zoey_zoey.jpg,299
+31,personaje,341,Alice,Alice_Alice.png,179,114,82.00,86.50,65,Juego: Dreamland,2026-09-30 15:50:26,Zoey,Being a dick,Zoey_zoey.jpg,299
+32,personaje,346,Julieta,Julieta_eeeee.jpg,241,182,78.15,81.65,59,Juego: Undercover with Nora,2026-09-30 21:14:15,Astrja,SnowStorm,Astrja_x-v10ww - 402~2.jpeg,233
+33,personaje,77,Leslie,Leslie_lelsie.jpg,156,137,83.50,84.85,19,Juego: Westview Academy - S2,2026-10-02 10:41:55,Zoe,Domino Beach,Zoe_Screenshot_2025-09-18-09-58-40-157_dominobeach.hotzone18.com~2.jpg,88
+34,personaje,386,June,Junes2_30d49388.jpg,357,35,0.00,93.25,322,Juego: Westview Academy - S2,2026-10-02 11:24:03,June,Artemis,June_June.jpg,357
+35,juego,20,Westview Academy - S2,Westview Academy- S2_WESTA.png,13,11,86.25,86.83,2,12 personaje(s) promediados,2026-10-02 11:24:04,Passion on Display,,LustyVerse - Passion on Display_lp.webp,48
+36,personaje,59,Brooke,broklinS2_415bbbb1.jpg,48,31,91.85,93.25,17,Juego: Westview Academy - S2,2026-10-02 12:00:40,Katarina,Westview Academy - S2,Katarina_x-ch7kat-74~2.jpg,76
+37,juego,20,Westview Academy - S2,Westview Academy- S2_WESTA.png,11,10,86.83,86.95,1,12 personaje(s) promediados,2026-10-02 12:00:41,Bright Lord,,BrightLord.png,3
+38,personaje,387,Athena,ch8athena-125_f51af0fb.jpg,358,135,0.00,85.25,223,Juego: Westview Academy - S2,2026-10-02 12:28:44,Lily,Passions playground,Lily_Lily.jpg,375
+39,personaje,75,Kiara,Kiara_x-ch7june-63~2.jpg,166,102,83.05,87.85,64,Juego: Westview Academy - S2,2026-10-02 16:02:44,Becca,Time Heals,Becca_x-bar_13~2.jpg,244
+40,juego,20,Westview Academy - S2,Westview Academy- S2_WESTA.png,11,9,86.82,87.18,2,13 personaje(s) promediados,2026-10-02 16:02:45,Being a dick,,Being a dick_badk.jpg,51
+41,personaje,79,Alora,Alora_x-ch7kat-130~2.jpg,170,150,82.75,84.15,20,Juego: Westview Academy - S2,2026-10-02 16:03:21,Evelyn,Lust Bound,Evelyn_Monitajsjs.jpg,29
+42,juego,20,Westview Academy - S2,Westview Academy- S2_WESTA.png,9,8,87.18,87.29,1,13 personaje(s) promediados,2026-10-02 16:03:21,Growing Things Up,,GTU.jpg,2
+43,personaje,77,Leslie,ch8s1-41_c7d65ae1.jpg,140,100,84.85,88.35,40,Juego: Westview Academy - S2,2026-10-02 16:15:36,Ain,Desert Stalker,Ain_x-d14a-295~2.png,163
+44,personaje,383,Grace,Grace_Grace.jpg,64,36,91.00,93.25,28,Juego: Reclaiming the lost,2026-10-02 23:04:59,June,Westview Academy - S2,Junes2_30d49388.jpg,386
+45,personaje,30,Anastasia,Anastasia_anastasia.jpg,358,351,46.20,56.70,7,Juego: Lust Bound,2026-10-03 12:40:48,Samara,Law School - S1,Samara_x-c1_e3_d4_expo_96~2.jpg,102
+46,juego,26,Lust Bound,Lust Bound_LustBound.png,33,32,75.97,77.03,1,10 personaje(s) promediados,2026-10-03 12:40:48,Mergin of the Stars,,Mergin of the Stars_Mergin.png,34
+47,personaje,278,Katherine,Katherine_887a.jpg,152,101,84.05,88.05,51,Juego: Away from home,2026-10-03 15:12:30,Ain,Desert Stalker,Ain_x-d14a-295~2.png,163
+48,juego,22,Away from home,Away from home_AFH.png,27,25,80.14,80.41,2,15 personaje(s) promediados,2026-10-03 15:12:30,World of secrets,,World of secrets_WordofSectrets.png,45
+49,personaje,41,Haily,Rebbeca_x-24rebs (90)~2.jpg,154,71,84.00,90.50,83,Juego: Away from home,2026-10-03 15:13:05,Olivia,Beyond Tomorrow,Olivia_x-a562-EDIT.jpg,110
+50,personaje,277,Jazmin,Jazmin_28park (32).jpg,187,102,81.50,88.25,85,Juego: Away from home,2026-10-03 15:13:49,Katherine,Away from home,Katherine_887a.jpg,278
+51,juego,22,Away from home,Away from home_AFH.png,25,23,80.84,81.29,2,15 personaje(s) promediados,2026-10-03 15:13:49,Lesson in Loyalty,,Lesson in Loyalty_LessoninLoyalty.png,7
+52,personaje,40,Eva,Eva_x-28en (5)~2.jpg,173,94,82.55,88.75,79,Juego: Away from home,2026-10-03 15:58:41,Lexi,Rock the Rim,Lexi_x-33~2.jpg,225
+53,personaje,37,Nora,Nora_x-24eva (70)~2.jpg,188,44,81.40,92.75,144,Juego: Away from home,2026-10-03 16:01:39,Candrid,SnowStorm,Candrid_x-mathilda s5 - hidden 07~2.jpg,228
+54,juego,22,Away from home,Away from home_AFH.png,23,22,81.71,82.46,1,15 personaje(s) promediados,2026-10-03 16:01:39,The Grey Dream,,The Gray Dream_A-TheGreyDream.png,19
+55,personaje,43,Janet,Jasmine_Jasmine.jpg,189,171,81.30,83.00,18,Juego: Away from home,2026-10-03 16:02:40,Charlie,Westview Academy - S1,Charlie_x-ch6katFT-02~2.jpg,193
+56,juego,22,Away from home,Away from home_AFH.png,22,21,82.46,82.58,1,15 personaje(s) promediados,2026-10-03 16:02:40,SnowStorm,,SnowStorm_SnowStorm.png,44
+57,personaje,279,Allison,Allison_29als (5).jpg,206,117,80.80,86.85,89,Juego: Away from home,2026-10-03 16:03:23,Bella,Growing Things Up,Bella_x-bellaclothes (26).jpg,322
+58,personaje,46,Sonia,P_x-1290~2.jpg,232,208,79.05,80.75,24,Juego: Away from home,2026-10-03 16:03:43,Annie,ETERNUM,Annie_ec 157.jpg,307
+59,juego,22,Away from home,Away from home_AFH.png,21,20,82.98,83.09,1,15 personaje(s) promediados,2026-10-03 16:03:43,Lust theory -S3,,Lust theory -S3_LustTheory.webp,55
+60,personaje,39,Susan,Susan_x-28sr (23)~2.jpg,247,125,77.35,86.30,122,Juego: Away from home,2026-10-03 16:05:15,Summer,Dreamland,Summer_Summer.png,345
+61,juego,22,Away from home,Away from home_AFH.png,20,19,83.09,83.69,1,15 personaje(s) promediados,2026-10-03 16:05:15,Westview Academy - S1,,WESTA.png,14
+62,personaje,45,Lydia,Lydia_x-28sus (11)~2.jpg,264,234,76.20,79.00,30,Juego: Away from home,2026-10-03 16:07:02,Olivia,Law School - S2,Olivia_x-c2_e4_d5_class1_22.webp,252
+63,personaje,35,Lily,Lily_x-18lily (50)~2.jpg,215,51,80.25,92.05,164,Juego: Away from home,2026-10-03 18:39:02,Nadia,Desert Stalker,Nadia_x-d15a-77x-3~2.png,158
+64,juego,22,Away from home,Away from home_AFH.png,19,17,83.88,84.66,2,15 personaje(s) promediados,2026-10-03 18:39:03,Passions playground,,Passions playground_passionsplaygg.webp,60
+65,personaje,57,Alyssa,aisha_984f81ff.jpg,17,15,95.45,96.85,2,Juego: Westview Academy - S2,2026-10-03 18:52:51,Zahra,Desert Stalker,Zahra_x-d16c-197~2.png,162
+66,personaje,75,Kiara,Kiara_x-ch7june-63~2.jpg,109,97,87.85,88.75,12,Juego: Westview Academy - S2,2026-10-03 19:10:06,Lexi,Rock the Rim,Lexi_x-33~2.jpg,225
+67,personaje,53,Martha,P_x-Mam7~2.jpg,357,347,51.75,58.75,10,Juego: The Grey Dream,2026-10-03 19:27:54,Trixie,Lesson in Loyalty,Trixie_x-c6_105~2.jpg,175
+68,personaje,388,Haley,ch8sm4-222a4_97fc7bf6.webp,359,349,0.00,58.75,10,Juego: Westview Academy - S2,2026-10-03 20:13:37,Jasmine,Beyond Tomorrow,Jasmine_x-ch3_reward_jasmine_1_4K-EDIT.jpg,113
+69,personaje,169,Rosa,Rosa_x-c1_181~2.jpg,308,89,70.50,89.25,219,Juego: Lesson in Loyalty,2026-10-03 23:46:38,Maria,Lesson in Loyalty,Maria_x-c2_129~2.jpg,174
+70,juego,7,Lesson in Loyalty,Lesson in Loyalty_LessoninLoyalty.png,24,20,81.27,83.35,4,9 personaje(s) promediados,2026-10-03 23:46:38,Westview Academy - S1,,WESTA.png,14
+71,personaje,167,Lilie,Lilie_x-c3_133~2.jpg,265,181,76.25,82.50,84,Juego: Lesson in Loyalty,2026-10-03 23:48:59,Anna,World of secrets,Anna_x-home_kitchen_event_morning_anna_breakfast_lv1_25~2.jpg,238
+72,juego,7,Lesson in Loyalty,Lesson in Loyalty_LessoninLoyalty.png,20,19,83.35,84.04,1,9 personaje(s) promediados,2026-10-03 23:48:59,Undercover with Nora,,Undercover with Nora_UnderWNora.png,25
+73,personaje,173,Linda,Linda_x-c4_135~2.jpg,122,84,86.50,89.65,38,Juego: Lesson in Loyalty,2026-10-03 23:49:36,Paige,Westview Academy - S1,Paige_x-ch5pg-134~2.jpg,139
+74,personaje,389,Maeve,c8_4_4_21309f4b.webp,360,169,0.00,83.50,191,Juego: Lesson in Loyalty,2026-10-04 00:41:08,Kylie,Broken promises,Kylie_x-ch4s12_floint_118.jpg,265
+75,personaje,313,Nancy,Nancy_qp 23.jpg,78,42,90.25,92.50,36,Juego: ETERNUM,2026-10-04 07:33:36,Angel,Lust theory -S3,Angel_Angel.jpg,325
+76,personaje,128,Sra. Jane,Sra. Jane_x-tutoring 53~2.jpg,54,19,91.70,94.85,35,Juego: Midnight paradise,2026-10-04 07:37:57,Isabel,Midnight paradise,Isabel_x-isa lust office 5~2.jpg,131
+77,personaje,129,Sofia,Sofia_x-extra aunt ass 4~2.jpg,66,22,90.95,94.45,44,Juego: Midnight paradise,2026-10-04 07:40:47,Jasmine,Race of Life,Jasmine_x-v3s10b_pool_AJN_23b_jasmine~2.jpg,84
+78,personaje,110,Olivia,Olivia_x-a562-EDIT.jpg,74,52,90.45,91.85,22,Juego: Beyond Tomorrow,2026-10-04 07:46:08,Nadia,Desert Stalker,Nadia_x-d15a-77x-3~2.png,158
+79,personaje,155,Neith,Neith_x-d19d-85~2.png,94,61,89.00,91.25,33,Juego: Desert Stalker,2026-10-04 07:52:47,Deborah,Growing Things Up,Deborah_x-arrival (3)~2.jpg,176
+80,personaje,136,June,June_Screenshot_2025-11-22-11-54-29-767_com.google.android.apps.photos~2.jpg,100,72,88.70,90.80,28,Juego: Westview Academy - S1,2026-10-04 07:54:36,Emilia,Desert Stalker,Emilia_x-d18d-156~2.png,165
+81,personaje,261,Sra. May,Sra. May_x-e2_1240.jpg,112,85,87.50,89.75,27,Juego: Passion on Display,2026-10-04 07:57:48,Danielle,Dreamland,Danielle_Danielle.png,342
+82,juego,48,Passion on Display,LustyVerse - Passion on Display_lp.webp,12,11,86.17,86.49,1,7 personaje(s) promediados,2026-10-04 07:57:48,Returning to Mia,,Returning to Mia_RTM.png,12
+83,personaje,161,Pepper,Pepper_x-d17a-51~2.png,114,97,87.20,89.00,17,Juego: Desert Stalker,2026-10-04 07:58:21,Grace,Returning to Mia,Grace_Screenshot_2025-09-02-07-40-06-343_returningtomia.hotzone18.com~2.jpg,186
+84,personaje,362,Paige,Paige_Paige.jpg,129,106,86.25,88.50,23,Juego: Artemis,2026-10-04 08:02:52,Melissa,Midnight paradise,Melissa_x-melissa night bj accept 3.PNG,254
+85,juego,57,Artemis,Artemis_Porta.webp,27,26,80.25,80.43,1,13 personaje(s) promediados,2026-10-04 08:02:52,World of secrets,,World of secrets_WordofSectrets.png,45
+86,personaje,321,Nami,Nami_a6680.jpg,140,116,85.65,87.40,24,Juego: Summer's gone - S2,2026-10-04 08:05:12,Ariana,ShackBang,Ariana_e2_1914.jpg,275
+87,personaje,42,Rebbeca,Rebbeca_x-19reb (147)~2.jpg,196,146,81.30,85.20,50,Juego: Away from home,2026-10-04 08:20:51,Lily,Passions playground,Lily_Lily.jpg,375
+88,personaje,111,Samantha,Samantha_x-a20-EDIT.jpg,204,183,81.15,82.50,21,Juego: Beyond Tomorrow,2026-10-04 08:24:40,Lilie,Lesson in Loyalty,Lilie_x-c3_133~2.jpg,167
+89,personaje,27,Madison,Madison_Madison.jpg,207,187,81.05,82.45,20,Juego: Lust Bound,2026-10-04 08:25:13,Felicidad,Passion on Display,Felicidad_x-e2_281.jpg,262
+90,personaje,329,Ellie,Ellie_Ellie.jpg,218,180,80.50,82.75,38,Juego: Lust theory -S3,2026-10-04 08:26:34,Emma,Returning to Mia,Emma_Emma_4.png,366
+91,personaje,38,Samantha,Samantha_x-1smt (18)~2.jpg,258,219,77.00,80.25,39,Juego: Away from home,2026-10-04 08:31:20,Leia,Where It All Began - S1,Leia_x-z263~2.jpg,122
+92,juego,22,Away from home,Away from home_AFH.png,16,15,84.92,85.14,1,15 personaje(s) promediados,2026-10-04 08:31:20,Law School - S2,,Law School_LawSchool.png,47
+93,personaje,264,Brie,Brie_x-ch4s3_bcall_1.jpg,264,206,76.35,81.25,58,Juego: Broken promises,2026-10-04 08:32:24,Sophia,Away from home,Sophia_x-27sop (27)~2.jpg,36
+94,personaje,69,Beth,beth.jpg,308,227,70.75,79.75,81,Juego: The Grey Dream,2026-10-04 08:36:02,Lilah,Rock the Rim,Lilah_x-27~2.jpg,221
+95,juego,19,The Grey Dream,The Gray Dream_A-TheGreyDream.png,24,23,82.43,83.18,1,12 personaje(s) promediados,2026-10-04 08:36:02,SnowStorm,,SnowStorm_SnowStorm.png,44
+96,personaje,107,Elena,Elena_x-5_story_elena_36_uhd.jpg,319,289,68.85,73.75,30,Juego: Amnesia,2026-10-04 08:38:24,Aurora,Heaven's Door,Aurora_Screenshot_2025-08-10-17-34-06-587_heavensdoor.hotzone18.com~2.jpg,188
+97,juego,15,Amnesia,Amnesia.png,35,34,75.40,76.62,1,4 personaje(s) promediados,2026-10-04 08:38:24,Where It All Began - S1,,Where It All Began - S1_WIAB.png,30
+98,personaje,16,Sonya,Sonya_x-ad1635~2.jpg,330,320,65.00,68.50,10,Juego: Summer's Gone - S1,2026-10-04 08:39:55,Daphne,Where It All Began - S1,Daphne_x-ac252~2.jpg,125
+99,juego,23,Summer's Gone - S1,Summer's Gone - S1_SumersGoneS1.png,45,44,68.84,69.16,1,11 personaje(s) promediados,2026-10-04 08:39:55,Betrayal,,Betrayal_Betrayal.png,16
+100,personaje,282,Isabela,Isabela_ep7_bh10.jpg,9,3,98.00,99.00,6,Juego: Being a dick,2026-10-04 16:47:22,Helen,The Grey Dream,Helen_Helenn.png,48
+101,personaje,288,Jill,Jill_ep10_jt1.jpg,8,7,98.20,98.60,1,Juego: Being a dick,2026-10-04 16:47:54,Giselle,Returning to Mia,Giselle_Screenshot_2025-09-03-10-10-20-791_returningtomia.hotzone18.com~2.jpg,185
+102,personaje,300,Nicole,Envy_envy.jpg,90,57,89.30,91.75,33,Juego: Being a dick,2026-10-05 20:35:22,Isla,Returning to Mia,Isla_Screenshot_2025-09-03-21-40-22-109_returningtomia.hotzone18.com~2.jpg,187
+103,personaje,299,Zoey,Zoey_zoey.jpg,128,66,86.35,91.20,62,Juego: Being a dick,2026-10-05 21:19:34,Sophie,Lust theory -S3,Sophie_Sophie.jpg,337
+104,juego,51,Being a dick,Being a dick_badk.jpg,9,8,87.14,87.37,1,21 personaje(s) promediados,2026-10-05 21:19:34,Growing Things Up,,GTU.jpg,2
+105,personaje,280,Bianca,Bianca_bianca.jpg,329,266,65.50,76.25,63,Juego: Being a dick,2026-10-05 21:20:59,Mira,University Days,Mira_x-d3s189~2.jpg,214
+106,personaje,280,Bianca,Bianca_bianca.jpg,266,202,76.25,81.25,64,Juego: Being a dick,2026-10-05 21:21:29,Gabriella,Bright Lord,Gabriella_x-ep14 picture272~2.jpg,65
+107,personaje,285,Jade,Jade_ep8_jade_motel13.jpg,55,22,91.75,94.50,33,Juego: Being a dick,2026-10-05 21:22:48,Sofia,Midnight paradise,Sofia_x-extra aunt ass 4~2.jpg,129
+108,personaje,284,Sage,Sage_ep7_sage_maya23.jpg,13,9,97.10,98.10,4,Juego: Being a dick,2026-10-05 21:23:16,Shani,Desert Stalker,P_x-d5d-14~2.png,166
+109,personaje,287,Camila,Camila_ep9_diks_ph2_dcam_event12.jpg,25,18,94.00,95.00,7,Juego: Being a dick,2026-10-05 21:23:41,Joyce,Midnight paradise,Joyce_x-holiday joyce 3 nsfw nude~2.jpg,127
+110,juego,51,Being a dick,Being a dick_badk.jpg,8,7,88.30,88.35,1,21 personaje(s) promediados,2026-10-05 21:23:41,ETERNUM,,ETERNUM_eternum.webp,53
+111,personaje,300,Nicole,Envy_envy.jpg,57,44,91.75,92.75,13,Juego: Being a dick,2026-10-05 21:24:24,Dalia,ETERNUM,Dalia_gx 13.jpg,311
+112,personaje,390,Sienna,Sienna_9348e8f2.webp,361,159,0.00,84.20,202,Juego: Law School - S2,2026-10-21 17:28:24,Alora,Westview Academy - S2,Alora_x-ch7kat-130~2.jpg,79
+113,personaje,391,Danielle,Danielle_07647fbc.webp,362,258,0.00,77.25,104,Juego: Law School - S2,2026-10-21 17:35:01,Cassandra,Summer heat,Cassie_x-af13_cassie~2.jpg,202
+114,personaje,392,Sienna,Sanna_5847485c.webp,363,246,0.00,78.75,117,Juego: Law School - S2,2026-10-21 17:39:08,Alice,Mergin of the Stars,Alice_x-alice_012_143_a~2.jpg,218
+115,personaje,393,Fangs,Fangs_01ccb4f1.webp,364,114,0.00,88.00,250,Juego: Law School - S2,2026-10-21 17:44:45,Becca,Time Heals,Becca_x-bar_13~2.jpg,244
+116,juego,47,Law School - S2,Law School_LawSchool.png,20,18,83.65,84.01,2,12 personaje(s) promediados,2026-10-21 17:44:45,Undercover with Nora,,Undercover with Nora_UnderWNora.png,25
+117,personaje,284,Sage,Sage_ep7_sage_maya23.jpg,9,4,98.10,99.00,5,Juego: Being a dick,2026-10-21 19:38:38,Helen,The Grey Dream,Helen_Helenn.png,48
+118,personaje,257,Becky,Becky_x-e1_764.jpg,242,137,79.10,86.10,105,Juego: Passion on Display,2026-10-24 15:56:57,Marta,Our Home,Marta_x-marta_secret_03~2.jpg,144
+119,juego,48,Passion on Display,LustyVerse - Passion on Display_lp.webp,11,9,86.49,87.49,2,7 personaje(s) promediados,2026-10-24 15:56:57,Growing Things Up,,GTU.jpg,2
+120,personaje,394,Nicole,nicole_3c09797f.webp,365,130,0.00,86.35,235,Juego: Carnal contact,2026-11-08 08:22:41,Susan,Away from home,Susan_x-28sr (23)~2.jpg,39
+121,juego,62,Carnal contact,carnalcontact_23128bb0.png,47,13,0.00,86.35,34,1 personaje(s) promediados,2026-11-08 08:22:42,ShackBang,,LustyVerse ShackBang_shmack.png,50
+122,personaje,395,Becky,becky_84559b6f.webp,366,111,0.00,88.10,255,Juego: Carnal contact,2026-11-08 08:24:29,Katherine,Away from home,Katherine_887a.jpg,278
+123,juego,62,Carnal contact,carnalcontact_23128bb0.png,13,10,86.35,87.22,3,2 personaje(s) promediados,2026-11-08 08:24:30,Growing Things Up,,GTU.jpg,2
+124,personaje,396,Christina,e1i251_5_fd2a6906.webp,367,108,0.00,88.45,259,Juego: Carnal contact,2026-11-08 08:25:57,Melissa,Midnight paradise,Melissa_x-melissa night bj accept 3.PNG,254
+125,juego,62,Carnal contact,carnalcontact_23128bb0.png,10,9,87.22,87.63,1,3 personaje(s) promediados,2026-11-08 08:25:57,Passion on Display,,LustyVerse - Passion on Display_lp.webp,48
+126,personaje,397,Diane,Diane_428a0ef7.webp,368,52,0.00,92.10,316,Juego: Carnal contact,2026-11-08 08:28:39,Lily,Away from home,Lily_x-18lily (50)~2.jpg,35
+127,juego,62,Carnal contact,carnalcontact_23128bb0.png,9,6,87.63,88.75,3,4 personaje(s) promediados,2026-11-08 08:28:39,Dreamland,,Dreamland_Dreamland.jpg,56
+128,personaje,398,Eleni,eleni_181297a0.webp,369,120,0.00,87.60,249,Juego: Carnal contact,2026-11-08 08:32:45,Jenny,The Grey Dream,P_x-SbHs31~2.jpg,56
+129,personaje,399,Lara,screenshot0001_573fd27b.webp,370,107,0.00,88.60,263,Juego: Carnal contact,2026-11-08 08:34:00,Cassandra,Artemis,Cassandra_Cassandra.jpg,355
+130,personaje,394,Nicole,nicole_3c09797f.webp,135,114,86.35,88.10,21,Juego: Carnal contact,2026-11-08 09:50:47,Becky,Carnal contact,becky_84559b6f.webp,395
+131,juego,62,Carnal contact,carnalcontact_23128bb0.png,7,6,88.53,88.82,1,6 personaje(s) promediados,2026-11-08 09:50:47,Dreamland,,Dreamland_Dreamland.jpg,56
+132,personaje,400,Cassandra,Cassandra_f2d39d57.webp,371,102,0.00,88.80,269,Juego: Carnal contact,2026-11-08 10:46:26,Eva,Away from home,Eva_x-28en (5)~2.jpg,40
+133,personaje,299,Zoey,Zoey_zoey.jpg,67,53,91.20,92.10,14,Juego: Being a dick,2026-11-15 11:54:59,Lily,Away from home,Lily_x-18lily (50)~2.jpg,35
+134,personaje,285,Jade,Jade_ep8_jade_motel13.jpg,23,18,94.50,95.40,5,Juego: Being a dick,2026-11-15 22:53:35,Camila,Being a dick,Camila_ep9_diks_ph2_dcam_event12.jpg,287
+135,personaje,292,Josy,Josy_josy.jpg,107,60,88.65,91.75,47,Juego: Being a dick,2026-11-16 07:53:40,Isla,Returning to Mia,Isla_Screenshot_2025-09-03-21-40-22-109_returningtomia.hotzone18.com~2.jpg,187
+136,personaje,289,Nora,Nora_ep10_nora_lewd7.jpg,59,27,91.75,93.70,32,Juego: Being a dick,2026-11-16 08:11:43,Lily,Being a dick,Lily_Lily.jpg,293
+137,juego,51,Being a dick,Being a dick_badk.jpg,8,7,88.67,88.76,1,21 personaje(s) promediados,2026-11-16 08:11:43,Dreamland,,Dreamland_Dreamland.jpg,56
+138,personaje,323,Alice,Alice_Alice.jpg,68,16,91.25,96.75,52,Juego: Lust theory -S3,2026-11-16 21:50:19,Zahra,Desert Stalker,Zahra_x-d16c-197~2.png,162
+139,juego,55,Lust theory -S3,Lust theory -S3_LustTheory.webp,23,22,83.21,83.56,1,16 personaje(s) promediados,2026-11-16 21:50:19,Westview Academy - S1,,WESTA.png,14
+140,personaje,323,Alice,Alice_Alice.jpg,16,5,96.75,99.00,11,Juego: Lust theory -S3,2026-11-17 11:39:27,Helen,The Grey Dream,Helen_Helenn.png,48
+141,juego,22,Away from home,Away from home_AFH.png,16,14,85.14,86.29,2,15 personaje(s) promediados,2026-11-17 14:15:28,ShackBang,,LustyVerse ShackBang_shmack.png,50
+142,juego,9,My Best Deal,My Best Deal_MBD.png,39,32,74.23,77.83,7,5 personaje(s) promediados,2026-11-17 14:15:30,Love and temptation - S2,,Love and templation 2_Loveandt.jpg,38
+143,juego,17,Domino Beach,Domino Beach_DB.png,40,39,74.17,74.24,1,6 personaje(s) promediados,2026-11-17 14:15:30,Empress Game,,Empress Game_Empress.png,18
+144,juego,18,Empress Game,Empress Game_Empress.png,40,37,74.24,75.24,3,4 personaje(s) promediados,2026-11-17 14:15:30,University Days,,University Days_UniversityDays.jpg,43
+145,juego,43,University Days,University Days_UniversityDays.jpg,38,36,74.52,76.30,2,9 personaje(s) promediados,2026-11-17 14:15:31,Empress Game,,Empress Game_Empress.png,18
+146,juego,19,The Grey Dream,The Gray Dream_A-TheGreyDream.png,27,17,79.35,83.35,10,12 personaje(s) promediados,2026-11-17 14:32:12,Law School - S2,,Law School_LawSchool.png,47
+147,juego,1,Desert Stalker,DESERT.jpg,5,2,88.31,89.31,3,13 personaje(s) promediados,2026-11-17 14:49:48,Midnight paradise,,Midnight paradise_Midnight.png,35
+148,juego,31,Race of Life,Race of Life_RaceOfLife.png,4,2,88.64,92.64,2,7 personaje(s) promediados,2026-11-17 15:12:20,Desert Stalker,,DESERT.jpg,1
+149,juego,53,ETERNUM,ETERNUM_eternum.webp,5,3,88.34,90.74,2,8 personaje(s) promediados,2026-11-17 15:12:54,Desert Stalker,,DESERT.jpg,1
+150,juego,51,Being a dick,Being a dick_badk.jpg,8,6,86.71,89.31,2,21 personaje(s) promediados,2026-11-17 15:28:04,Carnal contact,,carnalcontact_23128bb0.png,62
+151,juego,48,Passion on Display,LustyVerse - Passion on Display_lp.webp,7,6,87.49,89.49,1,7 personaje(s) promediados,2026-11-17 15:28:37,Being a dick,,Being a dick_badk.jpg,51
+152,juego,7,Lesson in Loyalty,Lesson in Loyalty_LessoninLoyalty.png,24,16,80.31,84.31,8,10 personaje(s) promediados,2026-11-17 15:33:40,Undercover with Nora,,Undercover with Nora_UnderWNora.png,25
+153,juego,20,Westview Academy - S2,Westview Academy- S2_WESTA.png,23,13,82.10,86.10,10,14 personaje(s) promediados,2026-11-17 15:33:51,Rent a boyfriend,,Rent a boyfriend_RAB.webp,58
+154,juego,55,Lust theory -S3,Lust theory -S3_LustTheory.webp,22,16,82.61,85.21,6,16 personaje(s) promediados,2026-11-17 15:34:10,Dreamland,,Dreamland_Dreamland.jpg,56
+155,juego,47,Law School - S2,Law School_LawSchool.png,18,15,83.08,86.08,3,12 personaje(s) promediados,2026-11-17 15:34:27,ShackBang,,LustyVerse ShackBang_shmack.png,50
+156,juego,25,Undercover with Nora,Undercover with Nora_UnderWNora.png,16,9,83.61,87.01,7,5 personaje(s) promediados,2026-11-17 15:35:39,Returning to Mia,,Returning to Mia_RTM.png,12
+157,juego,58,Rent a boyfriend,Rent a boyfriend_RAB.webp,13,6,86.10,90.10,7,1 personaje(s) promediados,2026-11-17 15:35:50,Passion on Display,,LustyVerse - Passion on Display_lp.webp,48
+158,juego,24,Beyond Tomorrow,Beyond Tomorrow_Beyond.png,44,41,69.23,73.23,3,9 personaje(s) promediados,2026-11-17 15:37:38,Where It All Began - S1,,Where It All Began - S1_WIAB.png,30
+159,juego,6,Law School - S1,Law School_LawSchool.png,42,41,70.90,73.90,1,9 personaje(s) promediados,2026-11-17 15:37:56,Beyond Tomorrow,,Beyond Tomorrow_Beyond.png,24
+160,juego,30,Where It All Began - S1,Where It All Began - S1_WIAB.png,41,35,71.66,75.66,6,7 personaje(s) promediados,2026-11-17 15:38:11,Empress Game,,Empress Game_Empress.png,18
+161,juego,38,Love and temptation - S2,Love and templation 2_Loveandt.jpg,39,29,74.16,77.76,10,4 personaje(s) promediados,2026-11-17 15:39:07,Broken promises,,Broken promises_brokenpromises.webp,49
+162,juego,46,Time Heals,TimeHeals.png,37,28,74.65,78.65,9,4 personaje(s) promediados,2026-11-17 15:39:23,My Best Deal,,My Best Deal_MBD.png,9
+163,juego,45,World of secrets,World of secrets_WordofSectrets.png,33,25,76.36,80.36,8,4 personaje(s) promediados,2026-11-17 15:39:50,Heaven's Door,,Heaven's Door_Heaven'sDoor.png,5
+164,juego,26,Lust Bound,Lust Bound_LustBound.png,31,26,76.77,79.97,5,10 personaje(s) promediados,2026-11-17 15:40:04,Heaven's Door,,Heaven's Door_Heaven'sDoor.png,5
+165,juego,15,Amnesia,Amnesia.png,32,30,76.38,78.97,2,4 personaje(s) promediados,2026-11-17 15:42:10,Time Heals,,TimeHeals.png,46
+166,juego,49,Broken promises,Broken promises_brokenpromises.webp,29,25,77.64,81.04,4,8 personaje(s) promediados,2026-11-17 15:42:47,World of secrets,,World of secrets_WordofSectrets.png,45
+167,juego,14,Westview Academy - S1,WESTA.png,26,21,79.38,83.38,5,10 personaje(s) promediados,2026-11-17 15:43:00,The Grey Dream,,The Gray Dream_A-TheGreyDream.png,19
+168,juego,17,Domino Beach,Domino Beach_DB.png,38,37,74.24,76.04,1,6 personaje(s) promediados,2026-11-17 15:43:48,Where It All Began - S1,,Where It All Began - S1_WIAB.png,30
+169,juego,39,Summer heat,Summer heat_SSHH.jpg,40,36,73.99,76.79,4,8 personaje(s) promediados,2026-11-17 15:43:59,University Days,,University Days_UniversityDays.jpg,43
+170,juego,16,Betrayal,Betrayal_Betrayal.png,47,46,65.14,67.34,1,4 personaje(s) promediados,2026-11-17 15:44:18,Summer's Gone - S1,,Summer's Gone - S1_SumersGoneS1.png,23
+171,juego,12,Returning to Mia,Returning to Mia_RTM.png,11,10,86.43,87.63,1,9 personaje(s) promediados,2026-11-17 18:24:16,Undercover with Nora,,Undercover with Nora_UnderWNora.png,25
+172,juego,12,Returning to Mia,Returning to Mia_RTM.png,11,10,87.63,87.63,1,9 personaje(s) promediados,2026-11-17 18:24:28,Undercover with Nora,,Undercover with Nora_UnderWNora.png,25
+173,juego,12,Returning to Mia,Returning to Mia_RTM.png,11,10,87.63,87.63,1,9 personaje(s) promediados,2026-11-17 18:24:53,Growing Things Up,,GTU.jpg,2
+174,juego,2,Growing Things Up,GTU.jpg,14,10,86.21,89.01,4,4 personaje(s) promediados,2026-11-17 19:26:38,Returning to Mia,,Returning to Mia_RTM.png,12
+175,juego,56,Dreamland,Dreamland_Dreamland.jpg,19,11,84.68,88.68,8,6 personaje(s) promediados,2026-11-17 19:28:48,Returning to Mia,,Returning to Mia_RTM.png,12
+176,juego,44,SnowStorm,SnowStorm_SnowStorm.png,25,21,82.64,83.44,4,10 personaje(s) promediados,2026-11-17 19:29:59,Westview Academy - S1,,WESTA.png,14
+177,juego,23,Summer's Gone - S1,Summer's Gone - S1_SumersGoneS1.png,47,45,66.16,69.16,2,11 personaje(s) promediados,2026-11-17 19:30:18,Our Home,,Our Home_OurHome.png,11
+178,juego,54,Summer's gone - S2,Summer's Gone Dv_SGDV.png,35,26,77.39,81.39,9,8 personaje(s) promediados,2026-11-17 19:35:21,Broken promises,,Broken promises_brokenpromises.webp,49
+179,juego,50,ShackBang,LustyVerse ShackBang_shmack.png,17,14,85.96,86.96,3,4 personaje(s) promediados,2026-11-17 19:35:57,Bright Lord,,BrightLord.png,3
+180,personaje,401,Claire,c5_620_6f9a97b2.webp,372,196,0.00,83.50,176,Juego: Lesson in Loyalty,2026-11-17 22:45:58,Naomi,Lust Bound,Naomi_x-e4_195_nc~2.jpg,24
+181,personaje,167,Lilie,Lilie_x-c3_133~2.jpg,212,77,82.50,91.50,135,Juego: Lesson in Loyalty,2026-11-18 12:21:13,Neith,Desert Stalker,Neith_x-d19d-85~2.png,155
+182,personaje,167,Lilie,Lilie_x-c3_133~2.jpg,77,44,91.50,93.25,33,Juego: Lesson in Loyalty,2026-11-18 12:21:46,Lea,Dreamland,Lea_Lea.png,343
+183,juego,7,Lesson in Loyalty,Lesson in Loyalty_LessoninLoyalty.png,20,19,85.05,85.21,1,11 personaje(s) promediados,2026-11-18 12:21:46,Lust theory -S3,,Lust theory -S3_LustTheory.webp,55
+184,personaje,170,Jane,Jane_x-c1_311~2.jpg,62,45,92.35,93.25,17,Juego: Lesson in Loyalty,2026-11-18 12:24:04,Lea,Dreamland,Lea_Lea.png,343
+185,personaje,175,Trixie,Trixie_x-c6_105~2.jpg,362,352,58.75,62.25,10,Juego: Lesson in Loyalty,2026-11-18 17:10:09,Lily,The Grey Dream,P_x-CfGcHz11~2.jpg,54
+186,personaje,280,Bianca,Bianca_bianca.jpg,237,191,80.85,83.65,46,Juego: Being a dick,2026-11-19 10:48:18,Brie,Broken promises,Brie_x-ch4s3_bcall_1.jpg,264
+187,personaje,347,Julietta,Eveh_kkk.jpg,51,47,92.80,93.25,4,Juego: Dreamland,2026-11-21 17:37:39,Emily,Reclaiming the lost,Emily_Emily.jpg,381
+188,personaje,334,Nicole,Nicole_Nicole.jpg,37,20,93.65,95.00,17,Juego: Lust theory -S3,2026-11-28 17:47:06,Aurora,Law School - S2,Aurora_558a5a18.webp,251
+189,personaje,336,Rachel,Rachel_Rachel.jpg,174,143,85.10,87.35,31,Juego: Lust theory -S3,2026-11-28 17:47:47,Marta,Our Home,Marta_x-marta_secret_03~2.jpg,144
+190,personaje,330,Sussy,Sussy_Enfermera.jpg,268,100,78.65,89.60,168,Juego: Lust theory -S3,2026-11-28 17:48:49,Calipso,ETERNUM,Calipso_qh 7.jpg,312
+191,juego,55,Lust theory -S3,Lust theory -S3_LustTheory.webp,20,16,85.43,86.12,4,16 personaje(s) promediados,2026-11-28 17:48:49,Westview Academy - S2,,Westview Academy- S2_WESTA.png,20
+192,personaje,331,Clarrys,Clarrys_Enfermerra.jpg,316,72,72.60,91.85,244,Juego: Lust theory -S3,2026-11-28 17:49:40,Olivia,Beyond Tomorrow,Olivia_x-a562-EDIT.jpg,110
+193,juego,55,Lust theory -S3,Lust theory -S3_LustTheory.webp,16,13,86.12,87.32,3,16 personaje(s) promediados,2026-11-28 17:49:40,Undercover with Nora,,Undercover with Nora_UnderWNora.png,25
+194,personaje,335,Math,Math_policia.jpg,317,285,72.60,77.10,32,Juego: Lust theory -S3,2026-11-28 17:50:03,Alexandra,Amnesia,Alexandra_x-0_story_alexandra_354_2~2.jpg,105
+195,personaje,326,Carol,Carol_Carol.jpg,349,30,63.60,94.10,319,Juego: Lust theory -S3,2026-11-28 17:50:36,Elisabeth,Lust theory -S3,Elisabeth_Elizabeth.jpg,328
+196,juego,55,Lust theory -S3,Lust theory -S3_LustTheory.webp,13,7,87.60,89.51,6,16 personaje(s) promediados,2026-11-28 17:50:36,Passion on Display,,LustyVerse - Passion on Display_lp.webp,48
+197,personaje,259,Hailey,Hailey_x-e1_1994.jpg,33,18,94.00,95.75,15,Juego: Passion on Display,2026-12-05 13:45:24,Chloe,Reclaiming the lost,Chloe_Chloe_5110acd4.jpg,380
+198,juego,48,Passion on Display,LustyVerse - Passion on Display_lp.webp,8,7,89.49,89.74,1,7 personaje(s) promediados,2026-12-05 13:45:25,Lust theory -S3,,Lust theory -S3_LustTheory.webp,55
+199,personaje,58,Paige,Paige_71b0cd02.jpg,78,23,91.50,94.80,55,Juego: Westview Academy - S2,2026-12-06 12:36:47,Camila,Being a dick,Camila_ep9_diks_ph2_dcam_event12.jpg,287
+200,juego,20,Westview Academy - S2,Westview Academy- S2_WESTA.png,17,16,86.10,86.33,1,14 personaje(s) promediados,2026-12-06 12:36:47,Bright Lord,,BrightLord.png,3
